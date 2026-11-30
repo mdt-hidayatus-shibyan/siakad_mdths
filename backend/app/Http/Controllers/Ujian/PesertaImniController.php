@@ -1106,6 +1106,86 @@ class PesertaImniController extends Controller
     }
 
     /**
+     * Cetak Label Identitas Alas Ujian IMNI (Ruangan Asal, NISM, & Nama Murid)
+     */
+    public function cetakLabelAlas(Request $request)
+    {
+        $tahunId = $request->input('tahun_id');
+
+        $daftarTahun = TahunPelajaran::orderBy('id', 'desc')->get();
+        $tahunAktif = TahunPelajaran::where('is_active', true)->first() ?? $daftarTahun->first();
+        $selectedTahunId = $tahunId ?? $tahunAktif?->id;
+        $selectedTahun = $daftarTahun->firstWhere('id', $selectedTahunId) ?? $tahunAktif;
+
+        $query = PesertaImni::with(['murid', 'level.tingkat', 'tingkat', 'ruanganAsal', 'ruanganUjian'])
+            ->select('peserta_imnis.*')
+            ->join('levels', 'peserta_imnis.level_id', '=', 'levels.id')
+            ->join('murids', 'peserta_imnis.murid_id', '=', 'murids.id')
+            ->leftJoin('ruangans as ruangan_asal', 'peserta_imnis.ruangan_asal_id', '=', 'ruangan_asal.id')
+            ->where('peserta_imnis.tahun_pelajaran_id', $selectedTahunId);
+
+        if ($request->filled('peserta_ids')) {
+            $ids = is_array($request->peserta_ids)
+                ? $request->peserta_ids
+                : array_filter(explode(',', (string) $request->peserta_ids));
+            if (!empty($ids)) {
+                $query->whereIn('peserta_imnis.id', $ids);
+            }
+        } else {
+            if ($request->filled('tingkat_id')) {
+                $query->where('peserta_imnis.tingkat_id', $request->tingkat_id);
+            }
+
+            if ($request->filled('level_id')) {
+                $query->where('peserta_imnis.level_id', $request->level_id);
+            }
+
+            if ($request->filled('ruangan_ujian_id')) {
+                $query->where('peserta_imnis.ruangan_ujian_id', $request->ruangan_ujian_id);
+            }
+
+            if ($request->filled('status_administrasi')) {
+                $statusAdmin = $request->status_administrasi;
+                if ($statusAdmin === 'Lunas') {
+                    $query->whereHas('pembayaran', function ($q) {
+                        $q->where('status_pembayaran', 'Lunas');
+                    });
+                } elseif ($statusAdmin === 'Belum Lunas') {
+                    $query->where(function ($q) {
+                        $q->whereHas('pembayaran', function ($pq) {
+                            $pq->where('status_pembayaran', '!=', 'Lunas');
+                        })->orWhereDoesntHave('pembayaran');
+                    })->where('peserta_imnis.status_kelayakan', '!=', 'Dispensasi');
+                } elseif ($statusAdmin === 'Dispensasi') {
+                    $query->where('peserta_imnis.status_kelayakan', 'Dispensasi');
+                }
+            }
+
+            if ($request->filled('search')) {
+                $search = $request->search;
+                $query->where(function ($q) use ($search) {
+                    $q->where('peserta_imnis.nomor_peserta', 'like', "%{$search}%")
+                        ->orWhere('murids.nama_lengkap', 'like', "%{$search}%")
+                        ->orWhere('murids.nism', 'like', "%{$search}%")
+                        ->orWhere('murids.nisn', 'like', "%{$search}%");
+                });
+            }
+        }
+
+        $pesertas = $query
+            ->orderBy('levels.urutan_level', 'asc')
+            ->orderBy('ruangan_asal.nama_ruangan', 'asc')
+            ->orderBy('murids.jenis_kelamin', 'asc')
+            ->orderBy('murids.nama_lengkap', 'asc')
+            ->get();
+
+        return view('ujian.panitia-imni.peserta.cetak-label-alas', compact(
+            'pesertas',
+            'selectedTahun'
+        ));
+    }
+
+    /**
      * Cetak Daftar Nominatif Peserta (DNT) Ujian IMNI
      */
     public function cetakDaftar(Request $request)

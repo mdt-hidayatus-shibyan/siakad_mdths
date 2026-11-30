@@ -640,6 +640,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/cetak-daftar', [PesertaImniController::class, 'cetakDaftar'])->name('cetak-daftar');
         Route::get('/cetak-denah', [PesertaImniController::class, 'cetakDenah'])->name('cetak-denah');
         Route::get('/cetak-label-meja', [PesertaImniController::class, 'cetakLabelMeja'])->name('cetak-label-meja');
+        Route::get('/cetak-label-alas', [PesertaImniController::class, 'cetakLabelAlas'])->name('cetak-label-alas');
     });
 
     // 3.1 Jadwal Ujian IMNI

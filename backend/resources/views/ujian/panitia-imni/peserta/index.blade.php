@@ -68,6 +68,12 @@
                             <i class="bi bi-file-earmark-spreadsheet-fill text-emerald-600"></i>
                             <span>Daftar Nominatif (DNT)</span>
                         </a>
+                        <a href="{{ route('peserta-imni.cetak-label-alas', array_filter(['tahun_id' => $selectedTahunId, 'tingkat_id' => request('tingkat_id'), 'ruangan_ujian_id' => request('ruangan_ujian_id'), 'status_administrasi' => request('status_administrasi'), 'search' => request('search')])) }}"
+                            target="_blank"
+                            class="flex items-center gap-2.5 px-3.5 py-2 text-xs font-bold text-zinc-700 dark:text-zinc-300 hover:bg-primary/10 hover:text-primary transition-colors">
+                            <i class="bi bi-clipboard2-check-fill text-amber-600"></i>
+                            <span>Label Alas Ujian</span>
+                        </a>
                     </div>
                 </div>
 
@@ -315,7 +321,13 @@
                     </label>
 
                     <template x-if="selectedIds.length > 0">
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <a :href="'{{ route('peserta-imni.cetak-label-alas', ['tahun_id' => $selectedTahunId]) }}&peserta_ids=' + selectedIds.join(',')"
+                                target="_blank"
+                                class="px-2.5 py-1 rounded-xl bg-amber-600 text-white text-[11px] font-black flex items-center gap-1 hover:bg-amber-700 transition-all">
+                                <i class="bi bi-clipboard2-check-fill"></i>
+                                <span>Label Alas (<span x-text="selectedIds.length"></span>)</span>
+                            </a>
                             <form action="{{ route('peserta-imni.destroy-bulk') }}" method="POST"
                                 class="delete-ajax inline m-0 p-0" data-refresh-target="#data-table-container">
                                 @csrf

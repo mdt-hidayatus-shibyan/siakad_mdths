@@ -123,7 +123,7 @@
         <!-- JUDUL DOKUMEN -->
         <div class="text-center mb-4">
             <h2 class="text-xs md:text-sm font-black uppercase tracking-wider underline">
-                DAFTAR NOMINATIF TETAP (DNT) PESERTA UJIAN IMNI
+                DAFTAR PESERTA UJIAN IMNI
             </h2>
             <p class="text-[10px] font-bold text-zinc-500 mt-0.5">
                 Total: {{ $pesertas->count() }} Murid Peserta Terdaftar
@@ -140,9 +140,9 @@
                         <th class="border border-zinc-900 py-2 px-2 w-16">NISM</th>
                         <th class="border border-zinc-900 py-2 px-2 text-left">Nama Murid</th>
                         <th class="border border-zinc-900 py-2 px-1 w-7">L/P</th>
-                        <th class="border border-zinc-900 py-2 px-2 w-24">Kelas Asal</th>
-                        <th class="border border-zinc-900 py-2 px-2 w-24">Ruang Ujian</th>
-                        <th class="border border-zinc-900 py-2 px-2 w-28 text-left">Tanda Tangan</th>
+                        <th class="border border-zinc-900 py-2 px-2 w-24">Kelas</th>
+                        <th class="border border-zinc-900 py-2 px-2 w-24">Ruangan</th>
+
                     </tr>
                 </thead>
                 <tbody>
@@ -153,7 +153,7 @@
                             <td
                                 class="border border-zinc-900 py-1.5 px-2 text-center font-black font-mono whitespace-nowrap">
                                 {{ $p->nomor_peserta ?? '-' }}</td>
-                            <td class="border border-zinc-900 py-1.5 px-2 text-center font-mono text-[9px]">
+                            <td class="border border-zinc-900 py-1.5 px-2 text-center font-mono text-[13px]">
                                 {{ $p->murid?->nism ?? '-' }}</td>
                             <td class="border border-zinc-900 py-1.5 px-2 font-bold uppercase truncate max-w-[150px]">
                                 {{ $p->murid?->nama_lengkap ?? '-' }}</td>
@@ -164,9 +164,7 @@
                                 {{ $p->ruanganAsal?->nama_ruangan ?? '-' }}</td>
                             <td class="border border-zinc-900 py-1.5 px-2 text-center font-bold text-emerald-800">
                                 {{ $p->ruanganUjian?->nama_ruangan ?? '-' }}</td>
-                            <td class="border border-zinc-900 py-1.5 px-2 text-[8px] text-zinc-400 font-mono">
-                                {{ $index + 1 }}. ............
-                            </td>
+
                         </tr>
                     @empty
                         <tr>
