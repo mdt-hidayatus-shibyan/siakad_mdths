@@ -997,6 +997,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // -- Pembayaran Tagihan / Syahriyah --
     Route::prefix('pembayaran-tagihan')->name('pembayaran-tagihan.')->controller(PembayaranTagihanController::class)->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::get('/dashboard', 'dashboard')->name('dashboard');
+        Route::get('/dashboard/cetak', 'cetakDashboard')->name('dashboard.cetak');
         Route::post('/proses', 'proses')->name('proses');
         Route::post('/batal/{id}', 'batalTransaksi')->name('batal');
         Route::get('/cetak-rekap-spp/{murid_id}/{tahun_id}', 'cetakRekapSpp')->name('cetak-rekap-spp');

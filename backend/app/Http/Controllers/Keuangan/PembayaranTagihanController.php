@@ -408,6 +408,264 @@ class PembayaranTagihanController extends Controller
         return view('cetak-baru.cetak_donatur', compact('pembayaran', 'bulanTagihan', 'sekretaris', 'pengasuh'));
     }
 
+    /**
+     * Dashboard Laporan Pembayaran Khusus Tagihan SPP / Syahriyah
+     */
+    public function dashboard(Request $request)
+    {
+        $payload = $this->buildSppDashboardData($request);
+        return view('tagihan-murid.dashboard-spp', $payload);
+    }
+
+    /**
+     * Cetak Rekap Dashboard Pembayaran Tagihan SPP (A4)
+     */
+    public function cetakDashboard(Request $request)
+    {
+        $payload = $this->buildSppDashboardData($request);
+        $payload['pengasuh'] = Pengurus::getAktifByJabatan('Pengasuh');
+        $payload['bendahara'] = Pengurus::getAktifByJabatan('Bendahara')
+            ?? Pengurus::getAktifByJabatan('Sekretaris Jenderal');
+
+        return view('cetak-baru.cetak_laporan_pembayaran_spp', $payload);
+    }
+
+    /**
+     * Helper penyusun data agregasi dashboard khusus tagihan SPP / Syahriyah
+     */
+    private function buildSppDashboardData(Request $request): array
+    {
+        $daftarTahun = TahunPelajaran::orderBy('id', 'asc')->get();
+        $tahunPelajaranId = $request->tahun_id ?? TahunPelajaran::where('is_active', true)->value('id') ?? $daftarTahun->first()?->id;
+        $tahunPelajaran = $daftarTahun->firstWhere('id', $tahunPelajaranId);
+
+        $daftarRuangan = Ruangan::with(['level.tingkat', 'waliRuangan'])
+            ->where('tahun_pelajaran_id', $tahunPelajaranId)
+            ->berdasarkanHakAkses()
+            ->orderBy('level_id', 'asc')
+            ->orderBy('nama_ruangan', 'asc')
+            ->get();
+
+        $allowedRuanganIds = $daftarRuangan->pluck('id')->toArray();
+        $selectedRuanganId = $request->filled('ruangan_id') ? (int) $request->ruangan_id : null;
+        if ($selectedRuanganId && !in_array($selectedRuanganId, $allowedRuanganIds, true)) {
+            $selectedRuanganId = null;
+        }
+        $ruanganTerpilih = $selectedRuanganId ? $daftarRuangan->firstWhere('id', $selectedRuanganId) : null;
+
+        // Daftar Bulan Hijriyah di Tahun Pelajaran terpilih
+        $daftarBulan = BulanHijriyah::where('tahun_pelajaran_id', $tahunPelajaranId)
+            ->orderBy('urutan', 'asc')
+            ->get();
+
+        $selectedBulanId = $request->filled('bulan_id') ? (int) $request->bulan_id : null;
+        if ($selectedBulanId && !$daftarBulan->contains('id', $selectedBulanId)) {
+            $selectedBulanId = null;
+        }
+        $bulanTerpilih = $selectedBulanId ? $daftarBulan->firstWhere('id', $selectedBulanId) : null;
+
+        // Master Pengaturan Tagihan khusus SPP / Syahriyah (sasaran murid)
+        $masterSpp = PengaturanTagihan::with('level.tingkat')
+            ->where('tahun_pelajaran_id', $tahunPelajaranId)
+            ->where(function ($q) {
+                $q->whereNull('sasaran')->orWhere('sasaran', 'murid');
+            })
+            ->where(function ($q) {
+                $q->where('kode_tagihan', 'SPP')
+                    ->orWhere('kode_tagihan', 'LIKE', '%SPP%')
+                    ->orWhere('nama_tagihan', 'LIKE', '%SPP%')
+                    ->orWhere('nama_tagihan', 'LIKE', '%Syahriyah%');
+            })
+            ->orderBy('id', 'asc')
+            ->get();
+
+        $masterSppIds = $masterSpp->pluck('id')->toArray();
+        $defaultSppPengaturanId = $masterSpp->first()?->id;
+
+        $targetRuanganIds = $selectedRuanganId
+            ? [$selectedRuanganId]
+            : $allowedRuanganIds;
+
+        // Ambil seluruh TagihanMurid khusus SPP / Syahriyah pada ruangan yang diizinkan
+        $allSppTagihans = collect();
+        if (!empty($targetRuanganIds)) {
+            $allSppTagihans = TagihanMurid::with(['pengaturanTagihan', 'ruangan.level.tingkat', 'bulanHijriyah'])
+                ->whereIn('ruangan_id', $targetRuanganIds)
+                ->where(function ($q) use ($masterSppIds) {
+                    $q->where('nama_tagihan_spesifik', 'LIKE', '%SPP%')
+                        ->orWhere('nama_tagihan_spesifik', 'LIKE', '%Syahriyah%');
+                    if (!empty($masterSppIds)) {
+                        $q->orWhereIn('pengaturan_tagihan_id', $masterSppIds);
+                    }
+                })
+                ->where(function ($q) {
+                    $q->where('status_bayar', 'Lunas')
+                        ->orWhereHas('murid', function ($mq) {
+                            $mq->where('status', 'Aktif');
+                        });
+                })
+                ->get();
+        }
+
+        // 1. Rekapitulasi Per Bulan Hijriyah (selalu tampilkan seluruh bulan agar bisa dibanding/dipilih)
+        $rekapPerBulan = $daftarBulan->map(function ($bulan) use ($allSppTagihans) {
+            $items = $allSppTagihans->where('bulan_hijriyah_id', $bulan->id);
+
+            $totalCount = $items->count();
+            $lunasItems = $items->where('status_bayar', 'Lunas');
+            $belumItems = $items->where('status_bayar', 'Belum Lunas');
+            $donaturItems = $items->where('status_bayar', 'Ditanggung Donatur');
+
+            $lunasCount = $lunasItems->count();
+            $belumCount = $belumItems->count();
+            $donaturCount = $donaturItems->count();
+
+            $targetNominal = (float) $items->sum('nominal_tagihan');
+            $terbayarNominal = (float) $lunasItems->sum('nominal_tagihan');
+            $tunggakanNominal = (float) $belumItems->sum('nominal_tagihan');
+            $donaturNominal = (float) $donaturItems->sum('nominal_tagihan');
+
+            $persenLunas = $totalCount > 0 ? round(($lunasCount / $totalCount) * 100, 1) : 0;
+            $persenNominal = $targetNominal > 0 ? round(($terbayarNominal / $targetNominal) * 100, 1) : 0;
+
+            return (object) [
+                'bulan_id'          => $bulan->id,
+                'urutan'            => $bulan->urutan,
+                'nama_bulan'        => $bulan->nama_bulan,
+                'total_count'       => $totalCount,
+                'lunas_count'       => $lunasCount,
+                'belum_lunas_count' => $belumCount,
+                'donatur_count'     => $donaturCount,
+                'target_nominal'    => $targetNominal,
+                'terbayar_nominal'  => $terbayarNominal,
+                'tunggakan_nominal' => $tunggakanNominal,
+                'donatur_nominal'   => $donaturNominal,
+                'persen_lunas'      => $persenLunas,
+                'persen_nominal'    => $persenNominal,
+            ];
+        });
+
+        // 2. Filter Tagihan Terpilih (semua bulan vs bulan spesifik)
+        $filteredTagihans = $selectedBulanId
+            ? $allSppTagihans->where('bulan_hijriyah_id', $selectedBulanId)
+            : $allSppTagihans;
+
+        $totalCount = $filteredTagihans->count();
+        $lunasItems = $filteredTagihans->where('status_bayar', 'Lunas');
+        $belumItems = $filteredTagihans->where('status_bayar', 'Belum Lunas');
+        $donaturItems = $filteredTagihans->where('status_bayar', 'Ditanggung Donatur');
+
+        $targetNominal = (float) $filteredTagihans->sum('nominal_tagihan');
+        $terbayarNominal = (float) $lunasItems->sum('nominal_tagihan');
+        $tunggakanNominal = (float) $belumItems->sum('nominal_tagihan');
+        $donaturNominal = (float) $donaturItems->sum('nominal_tagihan');
+
+        $summary = (object) [
+            'jumlah_bulan'      => $selectedBulanId ? 1 : $daftarBulan->count(),
+            'total_count'       => $totalCount,
+            'lunas_count'       => $lunasItems->count(),
+            'belum_lunas_count' => $belumItems->count(),
+            'donatur_count'     => $donaturItems->count(),
+            'target_nominal'    => $targetNominal,
+            'terbayar_nominal'  => $terbayarNominal,
+            'tunggakan_nominal' => $tunggakanNominal,
+            'donatur_nominal'   => $donaturNominal,
+            'persen_lunas'      => $totalCount > 0 ? round(($lunasItems->count() / $totalCount) * 100, 1) : 0,
+            'persen_nominal'    => $targetNominal > 0 ? round(($terbayarNominal / $targetNominal) * 100, 1) : 0,
+        ];
+
+        // 3. Rincian Per Ruangan
+        $ruangansForBreakdown = $selectedRuanganId
+            ? $daftarRuangan->where('id', $selectedRuanganId)
+            : $daftarRuangan;
+
+        $rekapPerRuangan = $ruangansForBreakdown->map(function ($ruangan) use ($filteredTagihans, $defaultSppPengaturanId) {
+            $items = $filteredTagihans->where('ruangan_id', $ruangan->id);
+            if ($items->isEmpty()) {
+                return null;
+            }
+
+            $total = $items->count();
+            $lunas = $items->where('status_bayar', 'Lunas');
+            $belum = $items->where('status_bayar', 'Belum Lunas');
+            $donatur = $items->where('status_bayar', 'Ditanggung Donatur');
+
+            $targetNom = (float) $items->sum('nominal_tagihan');
+            $terbayarNom = (float) $lunas->sum('nominal_tagihan');
+            $tunggakanNom = (float) $belum->sum('nominal_tagihan');
+            $donaturNom = (float) $donatur->sum('nominal_tagihan');
+
+            return (object) [
+                'ruangan_id'            => $ruangan->id,
+                'nama_ruangan'          => $ruangan->nama_ruangan,
+                'level_id'              => $ruangan->level_id,
+                'nama_level'            => $ruangan->level->nama_level ?? '-',
+                'tingkat_id'            => $ruangan->level->tingkat_id ?? null,
+                'nama_tingkat'          => $ruangan->level->tingkat->nama_tingkat ?? '-',
+                'wali_ruangan'          => $ruangan->waliRuangan->nama_lengkap ?? '-',
+                'pengaturan_tagihan_id' => $items->first()?->pengaturan_tagihan_id ?? $defaultSppPengaturanId,
+                'total_count'           => $total,
+                'lunas_count'           => $lunas->count(),
+                'belum_lunas_count'     => $belum->count(),
+                'donatur_count'         => $donatur->count(),
+                'target_nominal'        => $targetNom,
+                'terbayar_nominal'      => $terbayarNom,
+                'tunggakan_nominal'     => $tunggakanNom,
+                'donatur_nominal'       => $donaturNom,
+                'persen_lunas'          => $total > 0 ? round(($lunas->count() / $total) * 100, 1) : 0,
+                'persen_nominal'        => $targetNom > 0 ? round(($terbayarNom / $targetNom) * 100, 1) : 0,
+            ];
+        })->filter()->values();
+
+        // 4. Rincian Per Level
+        $rekapPerLevel = $rekapPerRuangan->groupBy('level_id')->map(function ($rows) {
+            $first = $rows->first();
+            $total = $rows->sum('total_count');
+            $lunas = $rows->sum('lunas_count');
+            $belum = $rows->sum('belum_lunas_count');
+            $donatur = $rows->sum('donatur_count');
+            $targetNom = (float) $rows->sum('target_nominal');
+            $terbayarNom = (float) $rows->sum('terbayar_nominal');
+            $tunggakanNom = (float) $rows->sum('tunggakan_nominal');
+            $donaturNom = (float) $rows->sum('donatur_nominal');
+
+            return (object) [
+                'level_id'          => $first->level_id,
+                'nama_level'        => $first->nama_level,
+                'nama_tingkat'      => $first->nama_tingkat,
+                'jumlah_ruangan'    => $rows->count(),
+                'total_count'       => $total,
+                'lunas_count'       => $lunas,
+                'belum_lunas_count' => $belum,
+                'donatur_count'     => $donatur,
+                'target_nominal'    => $targetNom,
+                'terbayar_nominal'  => $terbayarNom,
+                'tunggakan_nominal' => $tunggakanNom,
+                'donatur_nominal'   => $donaturNom,
+                'persen_lunas'      => $total > 0 ? round(($lunas / $total) * 100, 1) : 0,
+                'persen_nominal'    => $targetNom > 0 ? round(($terbayarNom / $targetNom) * 100, 1) : 0,
+            ];
+        })->values();
+
+        return compact(
+            'daftarTahun',
+            'tahunPelajaranId',
+            'tahunPelajaran',
+            'daftarRuangan',
+            'selectedRuanganId',
+            'ruanganTerpilih',
+            'daftarBulan',
+            'selectedBulanId',
+            'bulanTerpilih',
+            'masterSpp',
+            'defaultSppPengaturanId',
+            'rekapPerBulan',
+            'summary',
+            'rekapPerRuangan',
+            'rekapPerLevel'
+        );
+    }
+
     // 7. Cetak Kwitansi Pembayaran Per Transaksi (SPP / Syahriyah / Tagihan Lainnya)
     public function cetakKwitansi($id)
     {
