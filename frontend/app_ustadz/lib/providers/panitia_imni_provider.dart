@@ -441,6 +441,7 @@ class PanitiaImniProvider extends ChangeNotifier {
               ustadzPenggantiNama: _presensiData!.pengawas!.ustadzPenggantiNama,
               status: _presensiData!.pengawas!.status,
               catatanBeritaAcara: _presensiData!.pengawas!.catatanBeritaAcara,
+              isPlotted: _presensiData!.pengawas!.isPlotted,
             )
           : null;
     } catch (e) {
@@ -451,39 +452,39 @@ class PanitiaImniProvider extends ChangeNotifier {
     }
   }
 
-  void setPresensiKategori(String kategori) {
+  Future<void> setPresensiKategori(String kategori) async {
     if (_presensiKategori == kategori) return;
     _presensiKategori = kategori;
     _presensiRuanganId = null;
     _presensiJadwalId = null;
     _presensiTanggalUjian = null;
     _presensiRuanganImniId = null;
-    fetchPresensiData(kategori: kategori);
+    await fetchPresensiData(kategori: kategori);
   }
 
-  void selectPresensiRuangan(int ruanganId) {
+  Future<void> selectPresensiRuangan(int ruanganId) async {
     if (_presensiRuanganId == ruanganId) return;
     _presensiRuanganId = ruanganId;
     _presensiJadwalId = null;
-    fetchPresensiData(kategori: 'tpq', ruanganId: ruanganId);
+    await fetchPresensiData(kategori: 'tpq', ruanganId: ruanganId);
   }
 
-  void selectPresensiJadwal(int jadwalId) {
+  Future<void> selectPresensiJadwal(int jadwalId) async {
     if (_presensiJadwalId == jadwalId) return;
     _presensiJadwalId = jadwalId;
-    fetchPresensiData(kategori: 'tpq', jadwalUjianId: jadwalId);
+    await fetchPresensiData(kategori: 'tpq', jadwalUjianId: jadwalId);
   }
 
-  void selectPresensiTanggal(String tanggal) {
+  Future<void> selectPresensiTanggal(String tanggal) async {
     if (_presensiTanggalUjian == tanggal) return;
     _presensiTanggalUjian = tanggal;
-    fetchPresensiData(kategori: 'imni', tanggalUjian: tanggal);
+    await fetchPresensiData(kategori: 'imni', tanggalUjian: tanggal);
   }
 
-  void selectPresensiRuanganImni(int ruanganImniId) {
+  Future<void> selectPresensiRuanganImni(int ruanganImniId) async {
     if (_presensiRuanganImniId == ruanganImniId) return;
     _presensiRuanganImniId = ruanganImniId;
-    fetchPresensiData(kategori: 'imni', ruanganImniId: ruanganImniId);
+    await fetchPresensiData(kategori: 'imni', ruanganImniId: ruanganImniId);
   }
 
   void setPresensiStatus(int muridId, String? status) {
@@ -586,13 +587,11 @@ class PanitiaImniProvider extends ChangeNotifier {
       final presensiPayload = <String, dynamic>{};
 
       for (var m in _presensiMuridList) {
-        if (m.status != null) {
-          presensiPayload[m.muridId.toString()] = {
-            'status': m.status,
-            'catatan': m.catatan,
-            'tingkat_id': m.tingkatId,
-          };
-        }
+        presensiPayload[m.muridId.toString()] = {
+          'status': m.status,
+          'catatan': m.catatan,
+          'tingkat_id': m.tingkatId,
+        };
       }
 
       final pengawasPayload = _presensiPengawas?.toJson();

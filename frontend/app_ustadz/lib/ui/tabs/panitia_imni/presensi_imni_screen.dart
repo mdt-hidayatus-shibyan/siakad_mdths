@@ -122,8 +122,9 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
             SegmentedTabBar(
               margin: const EdgeInsets.only(bottom: 14),
               selectedIndex: isTpq ? 0 : 1,
-              onTabChanged: (idx) {
-                provider.setPresensiKategori(idx == 0 ? 'tpq' : 'imni');
+              onTabChanged: (idx) async {
+                await provider.setPresensiKategori(idx == 0 ? 'tpq' : 'imni');
+                if (!mounted) return;
                 if (provider.presensiPengawas?.catatanBeritaAcara != null) {
                   _beritaAcaraController.text =
                       provider.presensiPengawas!.catatanBeritaAcara!;
@@ -212,15 +213,14 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                           ),
                         );
                       }).toList(),
-                      onChanged: (val) {
+                      onChanged: (val) async {
                         if (val != null) {
                           HapticHelper.light();
-                          provider.selectPresensiRuangan(val);
-                          if (provider.presensiPengawas?.catatanBeritaAcara !=
-                              null) {
-                            _beritaAcaraController.text =
-                                provider.presensiPengawas!.catatanBeritaAcara!;
-                          }
+                          await provider.selectPresensiRuangan(val);
+                          if (!mounted) return;
+                          _beritaAcaraController.text =
+                              provider.presensiPengawas?.catatanBeritaAcara ??
+                              '';
                         }
                       },
                     ),
@@ -263,16 +263,14 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                             ),
                           );
                         }).toList(),
-                        onChanged: (val) {
+                        onChanged: (val) async {
                           if (val != null) {
                             HapticHelper.light();
-                            provider.selectPresensiJadwal(val);
-                            if (provider.presensiPengawas?.catatanBeritaAcara !=
-                                null) {
-                              _beritaAcaraController.text = provider
-                                  .presensiPengawas!
-                                  .catatanBeritaAcara!;
-                            }
+                            await provider.selectPresensiJadwal(val);
+                            if (!mounted) return;
+                            _beritaAcaraController.text =
+                                provider.presensiPengawas?.catatanBeritaAcara ??
+                                '';
                           }
                         },
                       ),
@@ -286,6 +284,15 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 20),
                   child: ShimmerLoadingList(count: 5, height: 90),
+                )
+              else if (provider.errorMessage != null &&
+                  provider.presensiData == null)
+                _buildErrorEmptyState(
+                  context,
+                  isDark,
+                  primaryColor,
+                  onPrimaryColor,
+                  provider,
                 )
               else if (provider.presensiDaftarRuangan.isEmpty)
                 _buildBelumAdaRuanganEmptyState(
@@ -526,8 +533,17 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                                 'Digantikan') ...[
                           const SizedBox(height: 10),
                           DropdownButtonFormField<int>(
+                            key: ValueKey(
+                              'badal_tpq_${provider.presensiPengawas!.ustadzPenggantiId}',
+                            ),
                             initialValue:
-                                provider.presensiPengawas!.ustadzPenggantiId,
+                                provider.presensiDaftarBadal.any(
+                                  (b) =>
+                                      b['id'] ==
+                                      provider.presensiPengawas!.ustadzPenggantiId,
+                                )
+                                ? provider.presensiPengawas!.ustadzPenggantiId
+                                : null,
                             decoration: const InputDecoration(
                               labelText: 'Pilih Ustadz Pengganti (Badal)',
                               prefixIcon: Icon(
@@ -739,16 +755,14 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                             ),
                           );
                         }).toList(),
-                        onChanged: (val) {
+                        onChanged: (val) async {
                           if (val != null) {
                             HapticHelper.light();
-                            provider.selectPresensiTanggal(val);
-                            if (provider.presensiPengawas?.catatanBeritaAcara !=
-                                null) {
-                              _beritaAcaraController.text = provider
-                                  .presensiPengawas!
-                                  .catatanBeritaAcara!;
-                            }
+                            await provider.selectPresensiTanggal(val);
+                            if (!mounted) return;
+                            _beritaAcaraController.text =
+                                provider.presensiPengawas?.catatanBeritaAcara ??
+                                '';
                           }
                         },
                       ),
@@ -792,16 +806,14 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                             ),
                           );
                         }).toList(),
-                        onChanged: (val) {
+                        onChanged: (val) async {
                           if (val != null) {
                             HapticHelper.light();
-                            provider.selectPresensiRuanganImni(val);
-                            if (provider.presensiPengawas?.catatanBeritaAcara !=
-                                null) {
-                              _beritaAcaraController.text = provider
-                                  .presensiPengawas!
-                                  .catatanBeritaAcara!;
-                            }
+                            await provider.selectPresensiRuanganImni(val);
+                            if (!mounted) return;
+                            _beritaAcaraController.text =
+                                provider.presensiPengawas?.catatanBeritaAcara ??
+                                '';
                           }
                         },
                       ),
@@ -815,6 +827,15 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 20),
                   child: ShimmerLoadingList(count: 5, height: 90),
+                )
+              else if (provider.errorMessage != null &&
+                  provider.presensiData == null)
+                _buildErrorEmptyState(
+                  context,
+                  isDark,
+                  primaryColor,
+                  onPrimaryColor,
+                  provider,
                 )
               else if (provider.presensiDaftarRuanganImni.isEmpty)
                 _buildBelumAdaRuanganEmptyState(
@@ -1138,8 +1159,17 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                                 'Digantikan') ...[
                           const SizedBox(height: 10),
                           DropdownButtonFormField<int>(
+                            key: ValueKey(
+                              'badal_imni_${provider.presensiSelectedTanggal}_${provider.presensiSelectedRuanganImniId}_${provider.presensiPengawas!.ustadzPenggantiId}',
+                            ),
                             initialValue:
-                                provider.presensiPengawas!.ustadzPenggantiId,
+                                provider.presensiDaftarBadal.any(
+                                  (b) =>
+                                      b['id'] ==
+                                      provider.presensiPengawas!.ustadzPenggantiId,
+                                )
+                                ? provider.presensiPengawas!.ustadzPenggantiId
+                                : null,
                             decoration: const InputDecoration(
                               labelText: 'Pilih Ustadz Pengganti (Badal)',
                               prefixIcon: Icon(
@@ -1630,6 +1660,50 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _buildErrorEmptyState(
+    BuildContext context,
+    bool isDark,
+    Color primaryColor,
+    Color onPrimaryColor,
+    PanitiaImniProvider provider,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 8),
+      child: GlassCard(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.error_outline_rounded,
+              size: 46,
+              color: AppColors.roseDanger,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              provider.errorMessage ?? 'Gagal memuat data presensi IMNI.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13.5, height: 1.4),
+            ),
+            const SizedBox(height: 18),
+            ElevatedButton.icon(
+              onPressed: () => provider.fetchPresensiData(),
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Coba Lagi'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primaryColor,
+                foregroundColor: onPrimaryColor,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

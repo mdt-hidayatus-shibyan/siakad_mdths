@@ -41,16 +41,16 @@ class AppVersionConfig {
   // ---------------------------------------------------------------------------
   static const String appTitle = 'Ustadz - MDTHS';
   static const String appSubtitle = 'MDT Hidayatus Shibyan';
-  static const String version = '3.6.0';
-  static const String buildNumber = '2026.10.06';
-  static const String releaseDate = 'November 2026';
+  static const String version = '3.6.1';
+  static const String buildNumber = '2026.12.07';
+  static const String releaseDate = 'Desember 2026';
   static const String statusBadge = 'Versi Stabil';
   static const bool isLatest = true;
 
   // ---------------------------------------------------------------------------
   // 2. CATATAN RILIS (CHANGELOG)
   // ---------------------------------------------------------------------------
-  static const String releaseSubtitle = 'Stable Release - November 2026';
+  static const String releaseSubtitle = 'Stable Release - Desember 2026';
   static const String releaseBadge = 'Stable Version';
 
   /// Ubah / tambahkan fitur baru di sini:
@@ -94,6 +94,11 @@ class AppVersionConfig {
       title: 'Perbaikan Sistem',
       description:
           'Pemberitahuan untuk Sesi Login yang telah berakhir agar pengguna dapat masuk kembali dengan lancar.',
+    ),
+    ChangelogEntry(
+      title: 'Perbaikan Presensi IMNI',
+      description:
+          'Perbaikan sistem presensi IMNI agar lebih akurat dan efisien, termasuk perbaikan bug terkait pencatatan kehadiran.',
     ),
   ];
 

@@ -650,169 +650,169 @@ class _FormPresensiScreenState extends State<FormPresensiScreen> {
                     margin: const EdgeInsets.only(bottom: 12),
                     padding: const EdgeInsets.all(14),
                     child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Baris Atas: Nomor, Nama Murid (Full Width), NISM, & Badge Status
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          // Avatar Nomor dengan Status Ring
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              color: isFilled
-                                  ? (isDark
-                                        ? AppColors.primaryContainerDark
-                                        : AppColors.primaryContainerLight)
-                                  : (isDark
-                                        ? AppColors.surfaceContainerHighDark
-                                        : const Color(0xFFF1F5F9)),
-                              border: Border.all(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Baris Atas: Nomor, Nama Murid (Full Width), NISM, & Badge Status
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            // Avatar Nomor dengan Status Ring
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(12),
                                 color: isFilled
                                     ? (isDark
-                                          ? AppColors.primaryDark
-                                          : AppColors.primaryLight)
+                                          ? AppColors.primaryContainerDark
+                                          : AppColors.primaryContainerLight)
                                     : (isDark
-                                          ? AppColors.outlineDark
-                                          : AppColors.outlineLight),
-                                width: isFilled ? 1.5 : 1.0,
-                              ),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              '${muridIndex + 1}',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: isFilled
-                                    ? (isDark
-                                          ? AppColors.onPrimaryContainerDark
-                                          : AppColors.onPrimaryContainerLight)
-                                    : (isDark
-                                          ? Colors.white60
-                                          : const Color(0xFF73796E)),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-
-                          // Nama Murid & NISM (Spacious & Jelas)
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  murid.nama,
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: -0.2,
-                                  ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
+                                          ? AppColors.surfaceContainerHighDark
+                                          : const Color(0xFFF1F5F9)),
+                                border: Border.all(
+                                  color: isFilled
+                                      ? (isDark
+                                            ? AppColors.primaryDark
+                                            : AppColors.primaryLight)
+                                      : (isDark
+                                            ? AppColors.outlineDark
+                                            : AppColors.outlineLight),
+                                  width: isFilled ? 1.5 : 1.0,
                                 ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  'NISM: ${murid.nism} • ${murid.jenisKelamin == "L" ? "Putra" : "Putri"}',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: isDark
-                                        ? const Color(0xFF8D9387)
-                                        : const Color(0xFF73796E),
-                                  ),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                '${muridIndex + 1}',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: isFilled
+                                      ? (isDark
+                                            ? AppColors.onPrimaryContainerDark
+                                            : AppColors.onPrimaryContainerLight)
+                                      : (isDark
+                                            ? Colors.white60
+                                            : const Color(0xFF73796E)),
                                 ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-
-                          // Badge Status Kehadiran Terpilih / Belum
-                          _buildStatusBadge(murid.status, isDark),
-                        ],
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      // Garis Pembatas Halus
-                      Divider(
-                        height: 1,
-                        thickness: 0.8,
-                        color: isDark
-                            ? AppColors.outlineDark.withValues(alpha: 0.4)
-                            : AppColors.outlineLight.withValues(alpha: 0.7),
-                      ),
-
-                      const SizedBox(height: 10),
-
-                      // Baris 5 Tombol Presensi (H, S, I, A, D) Fleksibel & Mudah Ditekan
-                      Row(
-                        children: [
-                          Expanded(
-                            child: StatusPresensiChip(
-                              status: 'H',
-                              label: 'Hadir',
-                              isSelected: murid.status == 'Hadir',
-                              onTap: () => presensi.updateMuridStatus(
-                                murid.muridId,
-                                'Hadir',
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: StatusPresensiChip(
-                              status: 'S',
-                              label: 'Sakit',
-                              isSelected: murid.status == 'Sakit',
-                              onTap: () => presensi.updateMuridStatus(
-                                murid.muridId,
-                                'Sakit',
+                            const SizedBox(width: 12),
+
+                            // Nama Murid & NISM (Spacious & Jelas)
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    murid.nama,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: -0.2,
+                                    ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    'NISM: ${murid.nism} • ${murid.jenisKelamin == "L" ? "Putra" : "Putri"}',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: isDark
+                                          ? const Color(0xFF8D9387)
+                                          : const Color(0xFF73796E),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: StatusPresensiChip(
-                              status: 'I',
-                              label: 'Izin',
-                              isSelected: murid.status == 'Izin',
-                              onTap: () => presensi.updateMuridStatus(
-                                murid.muridId,
-                                'Izin',
+                            const SizedBox(width: 8),
+
+                            // Badge Status Kehadiran Terpilih / Belum
+                            _buildStatusBadge(murid.status, isDark),
+                          ],
+                        ),
+
+                        const SizedBox(height: 12),
+
+                        // Garis Pembatas Halus
+                        Divider(
+                          height: 1,
+                          thickness: 0.8,
+                          color: isDark
+                              ? AppColors.outlineDark.withValues(alpha: 0.4)
+                              : AppColors.outlineLight.withValues(alpha: 0.7),
+                        ),
+
+                        const SizedBox(height: 10),
+
+                        // Baris 5 Tombol Presensi (H, S, I, A, D) Fleksibel & Mudah Ditekan
+                        Row(
+                          children: [
+                            Expanded(
+                              child: StatusPresensiChip(
+                                status: 'H',
+                                label: 'Hadir',
+                                isSelected: murid.status == 'Hadir',
+                                onTap: () => presensi.updateMuridStatus(
+                                  murid.muridId,
+                                  'Hadir',
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: StatusPresensiChip(
-                              status: 'A',
-                              label: 'Alpha',
-                              isSelected: murid.status == 'Alpha',
-                              onTap: () => presensi.updateMuridStatus(
-                                murid.muridId,
-                                'Alpha',
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: StatusPresensiChip(
+                                status: 'S',
+                                label: 'Sakit',
+                                isSelected: murid.status == 'Sakit',
+                                onTap: () => presensi.updateMuridStatus(
+                                  murid.muridId,
+                                  'Sakit',
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: StatusPresensiChip(
-                              status: 'D',
-                              label: 'Dispen',
-                              isSelected: murid.status == 'Dispensasi',
-                              onTap: () => presensi.updateMuridStatus(
-                                murid.muridId,
-                                'Dispensasi',
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: StatusPresensiChip(
+                                status: 'I',
+                                label: 'Izin',
+                                isSelected: murid.status == 'Izin',
+                                onTap: () => presensi.updateMuridStatus(
+                                  murid.muridId,
+                                  'Izin',
+                                ),
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ],
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: StatusPresensiChip(
+                                status: 'A',
+                                label: 'Alpha',
+                                isSelected: murid.status == 'Alpha',
+                                onTap: () => presensi.updateMuridStatus(
+                                  murid.muridId,
+                                  'Alpha',
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: StatusPresensiChip(
+                                status: 'D',
+                                label: 'Dispen',
+                                isSelected: murid.status == 'Dispensasi',
+                                onTap: () => presensi.updateMuridStatus(
+                                  murid.muridId,
+                                  'Dispensasi',
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
                 );
               },
             ),

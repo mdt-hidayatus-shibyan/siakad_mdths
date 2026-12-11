@@ -28,6 +28,8 @@ class AppMotion {
   static const Duration durationMedium2 = Duration(milliseconds: 320);
   static const Duration durationLong1 = Duration(milliseconds: 450);
   static const Duration durationLong2 = Duration(milliseconds: 600);
+
+  static Duration get durationFast => Duration(milliseconds: 100);
 }
 
 /// Reusable M3E Micro-Scale Press & Bounce Rebound Interaction
@@ -67,14 +69,14 @@ class _M3ScaleOnPressState extends State<M3ScaleOnPress>
       duration: AppMotion.durationShort2,
       reverseDuration: AppMotion.durationMedium1,
     );
-    _scaleAnimation = Tween<double>(
-      begin: 1.0,
-      end: widget.pressedScale,
-    ).animate(CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeInOutCubic,
-      reverseCurve: AppMotion.expressiveSpring,
-    ));
+    _scaleAnimation = Tween<double>(begin: 1.0, end: widget.pressedScale)
+        .animate(
+          CurvedAnimation(
+            parent: _controller,
+            curve: Curves.easeInOutCubic,
+            reverseCurve: AppMotion.expressiveSpring,
+          ),
+        );
   }
 
   @override
@@ -166,13 +168,16 @@ class _M3StaggeredFadeSlideState extends State<M3StaggeredFadeSlide>
       curve: AppMotion.emphasizedDecelerate,
     );
 
-    _slideAnimation = Tween<Offset>(
-      begin: Offset(0, widget.slideOffset),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: _controller,
-      curve: AppMotion.emphasizedDecelerate,
-    ));
+    _slideAnimation =
+        Tween<Offset>(
+          begin: Offset(0, widget.slideOffset),
+          end: Offset.zero,
+        ).animate(
+          CurvedAnimation(
+            parent: _controller,
+            curve: AppMotion.emphasizedDecelerate,
+          ),
+        );
 
     // Stagger delay based on index (capped at max 8 items to prevent delay lag)
     final effectiveIndex = widget.index.clamp(0, 8);
@@ -208,4 +213,3 @@ class _M3StaggeredFadeSlideState extends State<M3StaggeredFadeSlide>
     );
   }
 }
-

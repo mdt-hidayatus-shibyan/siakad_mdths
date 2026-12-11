@@ -1003,10 +1003,15 @@ class PanitiaImniApiController extends Controller
             ->where('tipe_ujian', 'IMNI')
             ->first();
 
-        // 1. Jadwal Ujian IMNI (6 IBT & 3 TSA)
+        // 1. Jadwal Ujian IMNI khusus Kelas 6 IBT & 3 TSA
         $jadwalUjianList = JadwalUjian::with(['mataPelajaran', 'level.tingkat'])
             ->whereIn('ujian_id', $imniUjianIds)
             ->whereNotNull('tanggal_ujian')
+            ->whereHas('level', function ($q) {
+                $q->whereIn('tingkat_id', [2, 3])
+                    ->orWhere('nama_level', 'like', '%6%')
+                    ->orWhere('nama_level', 'like', '%3 TSA%');
+            })
             ->orderBy('tanggal_ujian', 'asc')
             ->orderBy('waktu_mulai', 'asc')
             ->get();
@@ -1101,12 +1106,37 @@ class PanitiaImniApiController extends Controller
             ])
                 ->where('tahun_pelajaran_id', $tahunId)
                 ->where('ruangan_imni_id', $selectedRuanganImni->id)
-                ->where('tanggal_ujian', $selectedTanggal)
+                ->whereDate('tanggal_ujian', $selectedTanggal)
+                ->whereHas('pesertaImni', fn($q) => $q->whereIn('tingkat_id', [2, 3]))
                 ->get();
+
+            // Fallback ke plotting default (tanggal_ujian = NULL) jika belum ada plotting khusus hari tersebut
+            if ($pesertaPlotted->isEmpty()) {
+                $hasDailyPlottingOnDate = PesertaRuanganImni::where('tahun_pelajaran_id', $tahunId)
+                    ->whereDate('tanggal_ujian', $selectedTanggal)
+                    ->whereHas('pesertaImni', fn($q) => $q->whereIn('tingkat_id', [2, 3]))
+                    ->exists();
+
+                if (!$hasDailyPlottingOnDate) {
+                    $pesertaPlotted = PesertaRuanganImni::with([
+                        'pesertaImni.murid.waliMurid.kampung',
+                        'pesertaImni.tingkat',
+                        'pesertaImni.level',
+                        'pesertaImni.ruanganAsal',
+                        'pesertaImni.pembayaran',
+                        'murid',
+                    ])
+                        ->where('tahun_pelajaran_id', $tahunId)
+                        ->where('ruangan_imni_id', $selectedRuanganImni->id)
+                        ->whereNull('tanggal_ujian')
+                        ->whereHas('pesertaImni', fn($q) => $q->whereIn('tingkat_id', [2, 3]))
+                        ->get();
+                }
+            }
 
             // Presensi Existing
             $presensiExisting = PresensiUjian::where('ruangan_imni_id', $selectedRuanganImni->id)
-                ->where('tanggal_ujian', $selectedTanggal)
+                ->whereDate('tanggal_ujian', $selectedTanggal)
                 ->get()
                 ->keyBy('murid_id');
         }
@@ -1121,10 +1151,16 @@ class PanitiaImniApiController extends Controller
                 ->first();
         }
 
-        // Pengawas Presensi yang tersimpan di presensi_pengawas_ujians
+        // Pengawas Presensi yang tersimpan di presensi_pengawas_ujians pada tanggal terpilih
+        $jadwalHariIniIds = $jadwalUjianList
+            ->filter(fn($j) => Carbon::parse($j->tanggal_ujian)->format('Y-m-d') === $selectedTanggal)
+            ->pluck('id')
+            ->toArray();
+
         $presensiPengawas = null;
-        if ($selectedRuanganImni?->ruangan_id) {
+        if ($selectedRuanganImni?->ruangan_id && !empty($jadwalHariIniIds)) {
             $presensiPengawas = PresensiPengawasUjian::with(['ustadz', 'ustadzPengganti'])
+                ->whereIn('jadwal_ujian_id', $jadwalHariIniIds)
                 ->where('ruangan_id', $selectedRuanganImni->ruangan_id)
                 ->first();
         }
@@ -1302,7 +1338,7 @@ class PanitiaImniApiController extends Controller
             $validator = Validator::make($request->all(), [
                 'ruangan_id' => 'required|exists:ruangans,id',
                 'jadwal_ujian_id' => 'required|exists:jadwal_ujians,id',
-                'presensi' => 'required|array',
+                'presensi' => 'present|array',
             ]);
 
             if ($validator->fails()) {
@@ -1331,6 +1367,11 @@ class PanitiaImniApiController extends Controller
                 $disimpan = 0;
 
                 foreach ($request->presensi as $muridId => $item) {
+                    $muridId = (int) $muridId;
+                    if ($muridId <= 0) {
+                        continue;
+                    }
+
                     $status = is_array($item) ? ($item['status'] ?? null) : $item;
                     $catatan = is_array($item) ? ($item['catatan'] ?? null) : null;
 
@@ -1358,18 +1399,30 @@ class PanitiaImniApiController extends Controller
                     }
                 }
 
-                if ($request->has('pengawas')) {
+                if ($request->has('pengawas') && is_array($request->pengawas)) {
                     $pData = $request->pengawas;
+                    $rawStatusPengawas = $pData['status'] ?? 'Hadir';
+                    $statusPengawas = ($rawStatusPengawas === 'Badal') ? 'Digantikan' : $rawStatusPengawas;
+                    if (!in_array($statusPengawas, ['Hadir', 'Izin', 'Sakit', 'Alpha', 'Digantikan'], true)) {
+                        $statusPengawas = 'Hadir';
+                    }
+
+                    $ustadzId = !empty($pData['ustadz_id']) ? (int) $pData['ustadz_id'] : null;
+                    $penggantiId = ($statusPengawas === 'Digantikan' && !empty($pData['ustadz_pengganti_id']))
+                        ? (int) $pData['ustadz_pengganti_id']
+                        : null;
+
                     PresensiPengawasUjian::updateOrCreate(
                         [
                             'jadwal_ujian_id' => $jadwalUjianId,
                             'ruangan_id'      => $ruanganId,
                         ],
                         [
-                            'ustadz_id'            => $pData['ustadz_id'] ?? null,
-                            'ustadz_pengganti_id'  => $pData['ustadz_pengganti_id'] ?? null,
-                            'status'               => $pData['status'] ?? 'Hadir',
+                            'ustadz_id'            => $ustadzId,
+                            'ustadz_pengganti_id'  => $penggantiId,
+                            'status'               => $statusPengawas,
                             'catatan_berita_acara' => $pData['catatan_berita_acara'] ?? null,
+                            'diinput_oleh'         => $user->id,
                         ]
                     );
                 }
@@ -1395,7 +1448,7 @@ class PanitiaImniApiController extends Controller
         $validator = Validator::make($request->all(), [
             'ruangan_imni_id' => 'required|exists:ruangan_imnis,id',
             'tanggal_ujian' => 'required|date',
-            'presensi' => 'required|array',
+            'presensi' => 'present|array',
         ]);
 
         if ($validator->fails()) {
@@ -1424,66 +1477,151 @@ class PanitiaImniApiController extends Controller
         $jadwalHariIni = JadwalUjian::with('level.tingkat')
             ->whereIn('ujian_id', $imniUjianIds)
             ->whereDate('tanggal_ujian', $tanggal)
+            ->whereHas('level', function ($q) {
+                $q->whereIn('tingkat_id', [2, 3])
+                    ->orWhere('nama_level', 'like', '%6%')
+                    ->orWhere('nama_level', 'like', '%3 TSA%');
+            })
             ->get();
 
         $jadwalIbt = $jadwalHariIni->firstWhere(fn($j) => $j->level?->tingkat_id == 2 || str_contains($j->level?->nama_level ?? '', '6'));
         $jadwalTsa = $jadwalHariIni->firstWhere(fn($j) => $j->level?->tingkat_id == 3 || str_contains($j->level?->nama_level ?? '', '3 TSA'));
-        $defaultUjianId = $imniUjianIds->first() ?? 1;
+
+        $fallbackJadwal = $jadwalIbt ?? $jadwalTsa
+            ?? JadwalUjian::whereIn('ujian_id', $imniUjianIds)
+                ->whereHas('level', function ($q) {
+                    $q->whereIn('tingkat_id', [2, 3])
+                        ->orWhere('nama_level', 'like', '%6%')
+                        ->orWhere('nama_level', 'like', '%3 TSA%');
+                })
+                ->orderBy('tanggal_ujian', 'asc')
+                ->first()
+            ?? JadwalUjian::whereIn('ujian_id', $imniUjianIds)->orderBy('tanggal_ujian', 'asc')->first()
+            ?? JadwalUjian::first();
+
+        if (!$fallbackJadwal) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Jadwal Ujian IMNI belum dibuat oleh admin. Silakan buat jadwal ujian IMNI terlebih dahulu.',
+            ], 422);
+        }
+
+        $defaultRuanganFisikId = $ruanganImni->ruangan_id
+            ?? Ruangan::where('tahun_pelajaran_id', $tahunId)->value('id')
+            ?? Ruangan::value('id');
+
+        if (!$defaultRuanganFisikId) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Data master ruangan kelas belum tersedia.',
+            ], 422);
+        }
+
+        $pesertaImniByMurid = PesertaImni::where('tahun_pelajaran_id', $tahunId)
+            ->whereIn('murid_id', array_keys($request->presensi))
+            ->get()
+            ->keyBy('murid_id');
 
         DB::beginTransaction();
         try {
             $disimpan = 0;
 
             foreach ($request->presensi as $muridId => $item) {
+                $muridId = (int) $muridId;
+                if ($muridId <= 0) {
+                    continue;
+                }
+
                 $status = is_array($item) ? ($item['status'] ?? null) : $item;
                 $catatan = is_array($item) ? ($item['catatan'] ?? null) : null;
-                $tingkatId = is_array($item) ? ($item['tingkat_id'] ?? null) : null;
+                $peserta = $pesertaImniByMurid->get($muridId);
+                $tingkatId = (is_array($item) ? ($item['tingkat_id'] ?? null) : null) ?? $peserta?->tingkat_id;
+
+                $jadwalTarget = ($tingkatId == 3)
+                    ? ($jadwalTsa ?? $jadwalIbt ?? $fallbackJadwal)
+                    : ($jadwalIbt ?? $jadwalTsa ?? $fallbackJadwal);
+
+                $jadwalId = $jadwalTarget->id;
+                $ujianId = $jadwalTarget->ujian_id;
+                $ruanganIdForRow = $ruanganImni->ruangan_id
+                    ?? $peserta?->ruangan_ujian_id
+                    ?? $peserta?->ruangan_asal_id
+                    ?? $defaultRuanganFisikId;
 
                 if ($status) {
-                    $jadwalTarget = ($tingkatId == 3) ? ($jadwalTsa ?? $jadwalIbt) : ($jadwalIbt ?? $jadwalTsa);
-                    $jadwalId = $jadwalTarget?->id ?? 0;
-                    $ujianId = $jadwalTarget?->ujian_id ?? $defaultUjianId;
+                    $existingRow = PresensiUjian::where('ruangan_imni_id', $ruanganImni->id)
+                        ->whereDate('tanggal_ujian', $tanggal)
+                        ->where('murid_id', $muridId)
+                        ->first();
 
-                    PresensiUjian::updateOrCreate(
-                        [
-                            'jadwal_ujian_id' => $jadwalId ?: 1,
-                            'ruangan_id'      => $ruanganImni->ruangan_id ?: 1,
-                            'murid_id'        => $muridId,
-                        ],
-                        [
-                            'ujian_id'        => $ujianId ?: 1,
+                    if ($existingRow) {
+                        $existingRow->update([
+                            'ujian_id'        => $ujianId,
+                            'jadwal_ujian_id' => $jadwalId,
+                            'ruangan_id'      => $ruanganIdForRow,
                             'ruangan_imni_id' => $ruanganImni->id,
                             'tanggal_ujian'   => $tanggal,
                             'status'          => $status,
                             'catatan'         => $catatan,
                             'diinput_oleh'    => $user->id,
-                        ]
-                    );
+                        ]);
+                    } else {
+                        PresensiUjian::updateOrCreate(
+                            [
+                                'jadwal_ujian_id' => $jadwalId,
+                                'ruangan_id'      => $ruanganIdForRow,
+                                'murid_id'        => $muridId,
+                            ],
+                            [
+                                'ujian_id'        => $ujianId,
+                                'ruangan_imni_id' => $ruanganImni->id,
+                                'tanggal_ujian'   => $tanggal,
+                                'status'          => $status,
+                                'catatan'         => $catatan,
+                                'diinput_oleh'    => $user->id,
+                            ]
+                        );
+                    }
                     $disimpan++;
                 } else {
-                    PresensiUjian::where([
-                        'ruangan_imni_id' => $ruanganImni->id,
-                        'tanggal_ujian'   => $tanggal,
-                        'murid_id'        => $muridId,
-                    ])->delete();
+                    PresensiUjian::where('ruangan_imni_id', $ruanganImni->id)
+                        ->whereDate('tanggal_ujian', $tanggal)
+                        ->where('murid_id', $muridId)
+                        ->delete();
+
+                    PresensiUjian::where('jadwal_ujian_id', $jadwalId)
+                        ->where('ruangan_id', $ruanganIdForRow)
+                        ->where('murid_id', $muridId)
+                        ->delete();
                 }
             }
 
-            if ($request->has('pengawas')) {
+            if ($request->has('pengawas') && is_array($request->pengawas) && $ruanganImni->ruangan_id) {
                 $pData = $request->pengawas;
-                if ($ruanganImni->ruangan_id) {
-                    PresensiPengawasUjian::updateOrCreate(
-                        [
-                            'ruangan_id' => $ruanganImni->ruangan_id,
-                        ],
-                        [
-                            'ustadz_id'            => $pData['ustadz_id'] ?? null,
-                            'ustadz_pengganti_id'  => $pData['ustadz_pengganti_id'] ?? null,
-                            'status'               => $pData['status'] ?? 'Hadir',
-                            'catatan_berita_acara' => $pData['catatan_berita_acara'] ?? null,
-                        ]
-                    );
+                $rawStatusPengawas = $pData['status'] ?? 'Hadir';
+                $statusPengawas = ($rawStatusPengawas === 'Badal') ? 'Digantikan' : $rawStatusPengawas;
+                if (!in_array($statusPengawas, ['Hadir', 'Izin', 'Sakit', 'Alpha', 'Digantikan'], true)) {
+                    $statusPengawas = 'Hadir';
                 }
+
+                $ustadzId = !empty($pData['ustadz_id']) ? (int) $pData['ustadz_id'] : null;
+                $penggantiId = ($statusPengawas === 'Digantikan' && !empty($pData['ustadz_pengganti_id']))
+                    ? (int) $pData['ustadz_pengganti_id']
+                    : null;
+
+                PresensiPengawasUjian::updateOrCreate(
+                    [
+                        'jadwal_ujian_id' => ($jadwalIbt ?? $jadwalTsa ?? $fallbackJadwal)->id,
+                        'ruangan_id'      => $ruanganImni->ruangan_id,
+                    ],
+                    [
+                        'ustadz_id'            => $ustadzId,
+                        'ustadz_pengganti_id'  => $penggantiId,
+                        'status'               => $statusPengawas,
+                        'catatan_berita_acara' => $pData['catatan_berita_acara'] ?? null,
+                        'diinput_oleh'         => $user->id,
+                    ]
+                );
             }
 
             DB::commit();
