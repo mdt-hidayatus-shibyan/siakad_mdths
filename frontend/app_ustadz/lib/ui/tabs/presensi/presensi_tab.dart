@@ -5,11 +5,13 @@ import '../../../core/theme/app_motion.dart';
 import '../../../core/utils/date_helper.dart';
 import '../../../core/utils/haptic_helper.dart';
 import '../../../data/models/presensi_model.dart';
+import '../../../providers/auth_provider.dart';
 import '../../../providers/presensi_provider.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/segmented_tab_bar.dart';
 import '../../widgets/shimmer_loading.dart';
+import '../panitia_imni/presensi_imni_screen.dart';
 import 'checkin_ustadz_sheet.dart';
 import 'form_presensi_screen.dart';
 import 'badal_presensi_screen.dart';
@@ -121,6 +123,292 @@ class _PresensiTabState extends State<PresensiTab>
     );
   }
 
+  Widget _buildUjianFullStateCard({
+    required BuildContext context,
+    required bool isDark,
+    required bool isImni,
+    required String? namaUjian,
+    required bool isMuridTab,
+    required bool isPanitiaImni,
+  }) {
+    final accentColor = isImni ? AppColors.amberAccent : AppColors.violetAccent;
+    return GlassCard(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 76,
+            height: 76,
+            decoration: BoxDecoration(
+              color: isImni
+                  ? (isDark ? const Color(0xFF382305) : const Color(0xFFFEF3C7))
+                  : (isDark
+                        ? const Color(0xFF2E1065)
+                        : const Color(0xFFF3E8FF)),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: accentColor.withValues(alpha: 0.5),
+                width: 1.5,
+              ),
+            ),
+            child: Icon(
+              isImni
+                  ? Icons.school_rounded
+                  : Icons.assignment_turned_in_rounded,
+              size: 40,
+              color: accentColor,
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            isImni ? 'Kelas Ini Masa Ujian IMNI' : 'Masa Ujian Madrasah',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: isImni
+                  ? (isDark ? Colors.white : const Color(0xFF92400E))
+                  : (isDark ? Colors.white : const Color(0xFF581C87)),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              color: isImni
+                  ? (isDark ? const Color(0xFF241505) : const Color(0xFFFDE68A))
+                  : (isDark
+                        ? const Color(0xFF1E0A3C)
+                        : const Color(0xFFE9D5FF)),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              namaUjian ??
+                  (isImni
+                      ? 'Ujian IMNI Sedang Berlangsung'
+                      : 'Ujian Madrasah Sedang Berlangsung'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: isImni
+                    ? (isDark
+                          ? AppColors.amberAccent
+                          : const Color(0xFF78350F))
+                    : (isDark
+                          ? const Color(0xFFD8B4FE)
+                          : const Color(0xFF6B21A8)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            isImni
+                ? (isMuridTab
+                      ? 'Kelas akhir ini bertepatan dengan masa Ujian IMNI, sehingga presensi KBM reguler tidak diberlakukan. Kelas selain IMNI tetap tampil seperti biasa.'
+                      : 'Kelas akhir ini bertepatan dengan masa Ujian IMNI, sehingga presensi mengajar reguler tidak diberlakukan. Kelas selain IMNI tetap tampil seperti biasa.')
+                : (isMuridTab
+                      ? 'Presensi KBM reguler dinonaktifkan pada tanggal pelaksanaan ujian. Silakan gunakan modul Presensi Ujian untuk mencatat kehadiran murid.'
+                      : 'Presensi mengajar reguler ditiadakan pada tanggal pelaksanaan ujian. Silakan gunakan modul Presensi Pengawas Ujian untuk mencatat kehadiran dan berita acara.'),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12,
+              color: isDark ? const Color(0xFF8D9387) : const Color(0xFF73796E),
+            ),
+          ),
+          if (!isImni) ...[
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              onPressed: () {
+                HapticHelper.medium();
+                if (widget.onNavigateToUjian != null) {
+                  widget.onNavigateToUjian!();
+                }
+              },
+              icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+              label: const Text('Buka Presensi Ujian'),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.violetAccent,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 22,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
+            ),
+          ] else if (isPanitiaImni) ...[
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              onPressed: () {
+                HapticHelper.medium();
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const PresensiImniScreen()),
+                );
+              },
+              icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+              label: const Text('Buka Presensi IMNI'),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.amberAccent,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 22,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
+            ),
+          ] else ...[
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.red.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.red.withValues(alpha: 0.28)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.lock_outline_rounded,
+                    size: 16,
+                    color: Colors.redAccent,
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      'Anda bukan panitia — Guru yang bukan panitia IMNI tidak dapat melakukan presensi murid/ustadz pada masa ujian IMNI.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: isDark
+                            ? const Color(0xFFFCA5A5)
+                            : const Color(0xFFB91C1C),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSessionUjianNotice({
+    required BuildContext context,
+    required bool isDark,
+    required bool isImni,
+    required String? namaUjian,
+    required bool isPanitiaImni,
+  }) {
+    final accentColor = isImni ? AppColors.amberAccent : AppColors.violetAccent;
+    final label = isImni
+        ? 'Kelas ini masa ujian IMNI${namaUjian != null && namaUjian.isNotEmpty ? ' ($namaUjian)' : ''}'
+        : 'Kelas ini masa ujian${namaUjian != null && namaUjian.isNotEmpty ? ' ($namaUjian)' : ''}';
+    final canRedirect = !isImni || isPanitiaImni;
+    return InkWell(
+      onTap: canRedirect
+          ? () {
+              HapticHelper.light();
+              if (isImni) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const PresensiImniScreen()),
+                );
+              } else {
+                widget.onNavigateToUjian?.call();
+              }
+            }
+          : null,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(
+          color: accentColor.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: accentColor.withValues(alpha: 0.28)),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              isImni ? Icons.school_rounded : Icons.assignment_turned_in_rounded,
+              size: 14,
+              color: accentColor,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  color: isImni
+                      ? (isDark ? AppColors.amberAccent : const Color(0xFFB45309))
+                      : (isDark
+                            ? const Color(0xFFD8B4FE)
+                            : const Color(0xFF6B21A8)),
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (canRedirect) ...[
+              const SizedBox(width: 6),
+              Text(
+                isImni ? 'Presensi IMNI →' : 'Presensi Ujian →',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  color: accentColor,
+                ),
+              ),
+            ] else ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.red.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.lock_outline_rounded,
+                      size: 11,
+                      color: Colors.redAccent,
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      'Anda bukan panitia',
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.bold,
+                        color: isDark
+                            ? const Color(0xFFFCA5A5)
+                            : const Color(0xFFB91C1C),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildMiniStat(String label, int count, Color color) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
@@ -160,6 +448,8 @@ class _PresensiTabState extends State<PresensiTab>
     final isDark = theme.brightness == Brightness.dark;
     final colorScheme = theme.colorScheme;
     final presensi = context.watch<PresensiProvider>();
+    final isPanitiaImni =
+        context.watch<AuthProvider>().user?.isPanitiaImni ?? false;
 
     return Scaffold(
       appBar: CustomAppBar(titleText: 'Presensi'),
@@ -525,111 +815,15 @@ class _PresensiTabState extends State<PresensiTab>
                         ],
                       ],
 
-                      // 1. Kondisi Khusus: MASA UJIAN MADRASAH (Tampilkan State Khusus & Jangan Tampilkan Presensi KBM)
+                      // 1. Kondisi Khusus: MASA UJIAN MADRASAH / IMNI
                       if (presensi.isUjian) ...[
-                        GlassCard(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 32,
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Container(
-                                width: 76,
-                                height: 76,
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? const Color(0xFF2E1065)
-                                      : const Color(0xFFF3E8FF),
-                                  borderRadius: BorderRadius.circular(22),
-                                  border: Border.all(
-                                    color: AppColors.violetAccent.withValues(
-                                      alpha: 0.5,
-                                    ),
-                                    width: 1.5,
-                                  ),
-                                ),
-                                child: const Icon(
-                                  Icons.assignment_turned_in_rounded,
-                                  size: 40,
-                                  color: AppColors.violetAccent,
-                                ),
-                              ),
-                              const SizedBox(height: 18),
-                              Text(
-                                'Masa Ujian Madrasah',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: isDark
-                                      ? Colors.white
-                                      : const Color(0xFF581C87),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? const Color(0xFF1E0A3C)
-                                      : const Color(0xFFE9D5FF),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  presensi.namaUjian ??
-                                      'Ujian Madrasah Sedang Berlangsung',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: isDark
-                                        ? const Color(0xFFD8B4FE)
-                                        : const Color(0xFF6B21A8),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              Text(
-                                'Presensi KBM reguler dinonaktifkan pada tanggal pelaksanaan ujian. Silakan gunakan modul Presensi Ujian untuk mencatat kehadiran murid.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: isDark
-                                      ? const Color(0xFF8D9387)
-                                      : const Color(0xFF73796E),
-                                ),
-                              ),
-                              const SizedBox(height: 20),
-                              FilledButton.icon(
-                                onPressed: () {
-                                  HapticHelper.medium();
-                                  if (widget.onNavigateToUjian != null) {
-                                    widget.onNavigateToUjian!();
-                                  }
-                                },
-                                icon: const Icon(
-                                  Icons.arrow_forward_rounded,
-                                  size: 16,
-                                ),
-                                label: const Text('Buka Presensi Ujian'),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: AppColors.violetAccent,
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 22,
-                                    vertical: 12,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                        _buildUjianFullStateCard(
+                          context: context,
+                          isDark: isDark,
+                          isImni: presensi.isUjianImni,
+                          namaUjian: presensi.namaUjian,
+                          isMuridTab: true,
+                          isPanitiaImni: isPanitiaImni,
                         ),
                       ] else if (presensi.isLibur) ...[
                         GlassCard(
@@ -834,75 +1028,107 @@ class _PresensiTabState extends State<PresensiTab>
                                                       vertical: 3,
                                                     ),
                                                 decoration: BoxDecoration(
-                                                  color: sesi.isBebasKbm
-                                                      ? AppColors.amberAccent
-                                                            .withValues(
-                                                              alpha: 0.15,
-                                                            )
-                                                      : (sesi.sudahAbsen
-                                                            ? (isDark
-                                                                  ? AppColors
-                                                                        .hadirBgDark
-                                                                  : AppColors
-                                                                        .hadirBgLight)
-                                                            : (isDark
-                                                                  ? const Color(
-                                                                      0xFF451A03,
-                                                                    )
-                                                                  : const Color(
-                                                                      0xFFFEF3C7,
-                                                                    ))),
+                                                  color: sesi.isUjian
+                                                      ? (sesi.isUjianImni
+                                                            ? AppColors
+                                                                  .amberAccent
+                                                            : AppColors
+                                                                  .violetAccent)
+                                                          .withValues(
+                                                            alpha: 0.15,
+                                                          )
+                                                      : (sesi.isBebasKbm
+                                                            ? AppColors
+                                                                  .amberAccent
+                                                                  .withValues(
+                                                                    alpha: 0.15,
+                                                                  )
+                                                            : (sesi.sudahAbsen
+                                                                  ? (isDark
+                                                                        ? AppColors
+                                                                              .hadirBgDark
+                                                                        : AppColors
+                                                                              .hadirBgLight)
+                                                                  : (isDark
+                                                                        ? const Color(
+                                                                            0xFF451A03,
+                                                                          )
+                                                                        : const Color(
+                                                                            0xFFFEF3C7,
+                                                                          )))),
                                                   borderRadius:
                                                       BorderRadius.circular(8),
                                                   border: Border.all(
-                                                    color: sesi.isBebasKbm
-                                                        ? AppColors.amberAccent
-                                                              .withValues(
-                                                                alpha: 0.4,
-                                                              )
-                                                        : (sesi.sudahAbsen
-                                                                  ? (isDark
-                                                                        ? AppColors
-                                                                              .hadirTextDark
-                                                                        : const Color(
-                                                                            0xFF86EFAC,
-                                                                          ))
-                                                                  : (isDark
-                                                                        ? AppColors
-                                                                              .sakitTextDark
-                                                                        : const Color(
-                                                                            0xFFFDE68A,
-                                                                          )))
-                                                              .withValues(
-                                                                alpha: 0.5,
-                                                              ),
+                                                    color: sesi.isUjian
+                                                        ? (sesi.isUjianImni
+                                                              ? AppColors
+                                                                    .amberAccent
+                                                              : AppColors
+                                                                    .violetAccent)
+                                                            .withValues(
+                                                              alpha: 0.4,
+                                                            )
+                                                        : (sesi.isBebasKbm
+                                                              ? AppColors
+                                                                    .amberAccent
+                                                                    .withValues(
+                                                                      alpha:
+                                                                          0.4,
+                                                                    )
+                                                              : (sesi.sudahAbsen
+                                                                    ? (isDark
+                                                                          ? AppColors
+                                                                                .hadirTextDark
+                                                                          : const Color(
+                                                                              0xFF86EFAC,
+                                                                            ))
+                                                                    : (isDark
+                                                                          ? AppColors
+                                                                                .sakitTextDark
+                                                                          : const Color(
+                                                                              0xFFFDE68A,
+                                                                            )))
+                                                                  .withValues(
+                                                                    alpha: 0.5,
+                                                                  )),
                                                     width: 0.8,
                                                   ),
                                                 ),
                                                 child: Text(
-                                                  sesi.isBebasKbm
-                                                      ? '⏸ Bebas KBM'
-                                                      : (sesi.sudahAbsen
-                                                            ? (sesi.isEvent
-                                                                  ? '✓ Selesai (${sesi.hadirCount}/${sesi.totalMurid})'
-                                                                  : '✓ Selesai')
-                                                            : '● Belum Presensi'),
+                                                  sesi.isUjian
+                                                      ? (sesi.isUjianImni
+                                                            ? '🎓 Ujian IMNI'
+                                                            : '📝 Masa Ujian')
+                                                      : (sesi.isBebasKbm
+                                                            ? '⏸ Bebas KBM'
+                                                            : (sesi.sudahAbsen
+                                                                  ? (sesi.isEvent
+                                                                        ? '✓ Selesai (${sesi.hadirCount}/${sesi.totalMurid})'
+                                                                        : '✓ Selesai')
+                                                                  : '● Belum Presensi')),
                                                   style: TextStyle(
                                                     fontSize: 11,
                                                     fontWeight: FontWeight.bold,
-                                                    color: sesi.isBebasKbm
-                                                        ? AppColors.amberAccent
-                                                        : (sesi.sudahAbsen
-                                                              ? (isDark
-                                                                    ? AppColors
-                                                                          .hadirTextDark
-                                                                    : AppColors
-                                                                          .hadirTextLight)
-                                                              : (isDark
-                                                                    ? AppColors
-                                                                          .sakitTextDark
-                                                                    : AppColors
-                                                                          .sakitTextLight)),
+                                                    color: sesi.isUjian
+                                                        ? (sesi.isUjianImni
+                                                              ? AppColors
+                                                                    .amberAccent
+                                                              : AppColors
+                                                                    .violetAccent)
+                                                        : (sesi.isBebasKbm
+                                                              ? AppColors
+                                                                    .amberAccent
+                                                              : (sesi.sudahAbsen
+                                                                    ? (isDark
+                                                                          ? AppColors
+                                                                                .hadirTextDark
+                                                                          : AppColors
+                                                                                .hadirTextLight)
+                                                                    : (isDark
+                                                                          ? AppColors
+                                                                                .sakitTextDark
+                                                                          : AppColors
+                                                                                .sakitTextLight))),
                                                   ),
                                                 ),
                                               ),
@@ -1038,6 +1264,16 @@ class _PresensiTabState extends State<PresensiTab>
                                               ),
                                             ),
                                           ],
+                                          if (sesi.isUjian) ...[
+                                            const SizedBox(height: 8),
+                                            _buildSessionUjianNotice(
+                                              context: context,
+                                              isDark: isDark,
+                                              isImni: sesi.isUjianImni,
+                                              namaUjian: sesi.namaUjian,
+                                              isPanitiaImni: isPanitiaImni,
+                                            ),
+                                          ],
                                           if (sesi.isMilikWali &&
                                               !sesi.isEvent) ...[
                                             const SizedBox(height: 6),
@@ -1085,7 +1321,8 @@ class _PresensiTabState extends State<PresensiTab>
                                               ),
                                             ),
                                           ],
-                                          if (!sesi.isBebasKbm) ...[
+                                          if (!sesi.isBebasKbm &&
+                                              !sesi.isUjian) ...[
                                             const SizedBox(height: 14),
                                             SizedBox(
                                               width: double.infinity,
@@ -1499,111 +1736,15 @@ class _PresensiTabState extends State<PresensiTab>
                         ],
                       ],
 
-                      // 1. Kondisi Khusus: MASA UJIAN MADRASAH (Tampilkan State Khusus & Jangan Tampilkan Presensi Mengajar KBM)
+                      // 1. Kondisi Khusus: MASA UJIAN MADRASAH / IMNI
                       if (presensi.isUjianUstadz) ...[
-                        GlassCard(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 32,
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Container(
-                                width: 76,
-                                height: 76,
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? const Color(0xFF2E1065)
-                                      : const Color(0xFFF3E8FF),
-                                  borderRadius: BorderRadius.circular(22),
-                                  border: Border.all(
-                                    color: AppColors.violetAccent.withValues(
-                                      alpha: 0.5,
-                                    ),
-                                    width: 1.5,
-                                  ),
-                                ),
-                                child: const Icon(
-                                  Icons.assignment_turned_in_rounded,
-                                  size: 40,
-                                  color: AppColors.violetAccent,
-                                ),
-                              ),
-                              const SizedBox(height: 18),
-                              Text(
-                                'Masa Ujian Madrasah',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: isDark
-                                      ? Colors.white
-                                      : const Color(0xFF581C87),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? const Color(0xFF1E0A3C)
-                                      : const Color(0xFFE9D5FF),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  presensi.namaUjianUstadz ??
-                                      'Ujian Madrasah Sedang Berlangsung',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: isDark
-                                        ? const Color(0xFFD8B4FE)
-                                        : const Color(0xFF6B21A8),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              Text(
-                                'Presensi mengajar reguler ditiadakan pada tanggal pelaksanaan ujian. Silakan gunakan modul Presensi Pengawas Ujian untuk mencatat kehadiran dan berita acara.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: isDark
-                                      ? const Color(0xFF8D9387)
-                                      : const Color(0xFF73796E),
-                                ),
-                              ),
-                              const SizedBox(height: 20),
-                              FilledButton.icon(
-                                onPressed: () {
-                                  HapticHelper.medium();
-                                  if (widget.onNavigateToUjian != null) {
-                                    widget.onNavigateToUjian!();
-                                  }
-                                },
-                                icon: const Icon(
-                                  Icons.arrow_forward_rounded,
-                                  size: 16,
-                                ),
-                                label: const Text('Buka Presensi Ujian'),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: AppColors.violetAccent,
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 22,
-                                    vertical: 12,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                        _buildUjianFullStateCard(
+                          context: context,
+                          isDark: isDark,
+                          isImni: presensi.isUjianImniUstadz,
+                          namaUjian: presensi.namaUjianUstadz,
+                          isMuridTab: false,
+                          isPanitiaImni: isPanitiaImni,
                         ),
                       ] else if (presensi.isLiburUstadz) ...[
                         GlassCard(
@@ -1810,88 +1951,127 @@ class _PresensiTabState extends State<PresensiTab>
                                                     ),
                                                 decoration: BoxDecoration(
                                                   color:
-                                                      sesi.isBebasKbm &&
+                                                      sesi.isUjian &&
                                                           !sesi.sudahCheckin
-                                                      ? AppColors.amberAccent
+                                                      ? (sesi.isUjianImni
+                                                                ? AppColors
+                                                                      .amberAccent
+                                                                : AppColors
+                                                                      .violetAccent)
                                                             .withValues(
                                                               alpha: 0.15,
                                                             )
-                                                      : (sesi.sudahCheckin &&
-                                                                sesi.status ==
-                                                                    'Hadir'
-                                                            ? (isDark
-                                                                  ? AppColors
-                                                                        .hadirBgDark
-                                                                  : AppColors
-                                                                        .hadirBgLight)
-                                                            : (isDark
-                                                                  ? const Color(
-                                                                      0xFF451A03,
-                                                                    )
-                                                                  : const Color(
-                                                                      0xFFFEF3C7,
-                                                                    ))),
-                                                  borderRadius:
-                                                      BorderRadius.circular(8),
-                                                  border: Border.all(
-                                                    color:
-                                                        sesi.isBebasKbm &&
-                                                            !sesi.sudahCheckin
-                                                        ? AppColors.amberAccent
-                                                              .withValues(
-                                                                alpha: 0.4,
-                                                              )
-                                                        : (sesi.sudahCheckin &&
+                                                      : (sesi.isBebasKbm &&
+                                                                !sesi
+                                                                    .sudahCheckin
+                                                            ? AppColors
+                                                                  .amberAccent
+                                                                  .withValues(
+                                                                    alpha: 0.15,
+                                                                  )
+                                                            : (sesi.sudahCheckin &&
                                                                       sesi.status ==
                                                                           'Hadir'
                                                                   ? (isDark
                                                                         ? AppColors
-                                                                              .hadirTextDark
-                                                                        : const Color(
-                                                                            0xFF86EFAC,
-                                                                          ))
+                                                                              .hadirBgDark
+                                                                        : AppColors
+                                                                              .hadirBgLight)
                                                                   : (isDark
-                                                                        ? AppColors
-                                                                              .sakitTextDark
+                                                                        ? const Color(
+                                                                            0xFF451A03,
+                                                                          )
                                                                         : const Color(
-                                                                            0xFFFDE68A,
-                                                                          )))
+                                                                            0xFFFEF3C7,
+                                                                          )))),
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
+                                                  border: Border.all(
+                                                    color:
+                                                        sesi.isUjian &&
+                                                            !sesi.sudahCheckin
+                                                        ? (sesi.isUjianImni
+                                                                  ? AppColors
+                                                                        .amberAccent
+                                                                  : AppColors
+                                                                        .violetAccent)
                                                               .withValues(
-                                                                alpha: 0.5,
-                                                              ),
+                                                                alpha: 0.4,
+                                                              )
+                                                        : (sesi.isBebasKbm &&
+                                                                  !sesi
+                                                                      .sudahCheckin
+                                                              ? AppColors
+                                                                    .amberAccent
+                                                                    .withValues(
+                                                                      alpha:
+                                                                          0.4,
+                                                                    )
+                                                              : (sesi.sudahCheckin &&
+                                                                            sesi.status ==
+                                                                                'Hadir'
+                                                                        ? (isDark
+                                                                              ? AppColors.hadirTextDark
+                                                                              : const Color(
+                                                                                  0xFF86EFAC,
+                                                                                ))
+                                                                        : (isDark
+                                                                              ? AppColors.sakitTextDark
+                                                                              : const Color(
+                                                                                  0xFFFDE68A,
+                                                                                )))
+                                                                    .withValues(
+                                                                      alpha:
+                                                                          0.5,
+                                                                    )),
                                                     width: 0.8,
                                                   ),
                                                 ),
                                                 child: Text(
-                                                  sesi.isBebasKbm &&
+                                                  sesi.isUjian &&
                                                           !sesi.sudahCheckin
-                                                      ? '⏸ Bebas KBM'
-                                                      : (sesi.sudahCheckin
-                                                            ? (sesi.status ==
-                                                                      'Hadir'
-                                                                  ? '✓ Hadir'
-                                                                  : '● ${sesi.status}')
-                                                            : '● Belum Check-In'),
+                                                      ? (sesi.isUjianImni
+                                                            ? '🎓 Ujian IMNI'
+                                                            : '📝 Masa Ujian')
+                                                      : (sesi.isBebasKbm &&
+                                                                !sesi
+                                                                    .sudahCheckin
+                                                            ? '⏸ Bebas KBM'
+                                                            : (sesi.sudahCheckin
+                                                                  ? (sesi.status ==
+                                                                            'Hadir'
+                                                                        ? '✓ Hadir'
+                                                                        : '● ${sesi.status}')
+                                                                  : '● Belum Check-In')),
                                                   style: TextStyle(
                                                     fontSize: 11,
                                                     fontWeight: FontWeight.bold,
                                                     color:
-                                                        sesi.isBebasKbm &&
+                                                        sesi.isUjian &&
                                                             !sesi.sudahCheckin
-                                                        ? AppColors.amberAccent
-                                                        : (sesi.sudahCheckin &&
-                                                                  sesi.status ==
-                                                                      'Hadir'
-                                                              ? (isDark
-                                                                    ? AppColors
-                                                                          .hadirTextDark
-                                                                    : AppColors
-                                                                          .hadirTextLight)
-                                                              : (isDark
-                                                                    ? AppColors
-                                                                          .sakitTextDark
-                                                                    : AppColors
-                                                                          .sakitTextLight)),
+                                                        ? (sesi.isUjianImni
+                                                              ? AppColors
+                                                                    .amberAccent
+                                                              : AppColors
+                                                                    .violetAccent)
+                                                        : (sesi.isBebasKbm &&
+                                                                  !sesi
+                                                                      .sudahCheckin
+                                                              ? AppColors
+                                                                    .amberAccent
+                                                              : (sesi.sudahCheckin &&
+                                                                        sesi.status ==
+                                                                            'Hadir'
+                                                                    ? (isDark
+                                                                          ? AppColors
+                                                                                .hadirTextDark
+                                                                          : AppColors
+                                                                                .hadirTextLight)
+                                                                    : (isDark
+                                                                          ? AppColors
+                                                                                .sakitTextDark
+                                                                          : AppColors
+                                                                                .sakitTextLight))),
                                                   ),
                                                 ),
                                               ),
@@ -1976,6 +2156,16 @@ class _PresensiTabState extends State<PresensiTab>
                                               ),
                                             ),
                                           ],
+                                          if (sesi.isUjian) ...[
+                                            const SizedBox(height: 8),
+                                            _buildSessionUjianNotice(
+                                              context: context,
+                                              isDark: isDark,
+                                              isImni: sesi.isUjianImni,
+                                              namaUjian: sesi.namaUjian,
+                                              isPanitiaImni: isPanitiaImni,
+                                            ),
+                                          ],
                                           if (sesi.isMilikWali &&
                                               !sesi.isEvent) ...[
                                             const SizedBox(height: 6),
@@ -2055,7 +2245,8 @@ class _PresensiTabState extends State<PresensiTab>
                                           const SizedBox(height: 14),
 
                                           // Actions Row
-                                          if (!sesi.isBebasKbm) ...[
+                                          if (!sesi.isBebasKbm &&
+                                              !sesi.isUjian) ...[
                                             if (!sesi.sudahCheckin) ...[
                                               Row(
                                                 children: [

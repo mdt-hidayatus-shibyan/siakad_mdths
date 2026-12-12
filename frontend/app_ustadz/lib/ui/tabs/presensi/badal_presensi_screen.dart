@@ -4,10 +4,12 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_helper.dart';
 import '../../../core/utils/haptic_helper.dart';
 import '../../../data/models/badal_model.dart';
+import '../../../providers/auth_provider.dart';
 import '../../../providers/badal_provider.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/shimmer_loading.dart';
+import '../panitia_imni/presensi_imni_screen.dart';
 import 'form_presensi_screen.dart';
 
 class BadalPresensiScreen extends StatefulWidget {
@@ -1075,48 +1077,132 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                 ),
               ),
             ] else if (badal.isUjian) ...[
-              GlassCard(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 28,
-                ),
-                child: Column(
-                  children: [
-                    Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? const Color(0xFF2E1065)
-                            : const Color(0xFFF3E8FF),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Icon(
-                        Icons.assignment_turned_in_rounded,
-                        size: 32,
-                        color: AppColors.violetAccent,
-                      ),
+              Builder(
+                builder: (context) {
+                  final isPanitiaImni =
+                      context.watch<AuthProvider>().user?.isPanitiaImni ??
+                      false;
+                  return GlassCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 28,
                     ),
-                    const SizedBox(height: 14),
-                    const Text(
-                      'Masa Ujian Madrasah',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            color: badal.isUjianImni
+                                ? (isDark
+                                      ? const Color(0xFF382305)
+                                      : const Color(0xFFFEF3C7))
+                                : (isDark
+                                      ? const Color(0xFF2E1065)
+                                      : const Color(0xFFF3E8FF)),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Icon(
+                            badal.isUjianImni
+                                ? Icons.school_rounded
+                                : Icons.assignment_turned_in_rounded,
+                            size: 32,
+                            color: badal.isUjianImni
+                                ? AppColors.amberAccent
+                                : AppColors.violetAccent,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          badal.isUjianImni
+                              ? 'Kelas Ini Masa Ujian IMNI'
+                              : 'Masa Ujian Madrasah',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          badal.namaUjian ??
+                              (badal.isUjianImni
+                                  ? 'Kelas ini sedang dalam masa Ujian IMNI, sehingga jadwal KBM reguler ditiadakan.'
+                                  : 'Jadwal KBM Reguler ditiadakan selama masa ujian.'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isDark ? Colors.white60 : Colors.black54,
+                          ),
+                        ),
+                        if (badal.isUjianImni) ...[
+                          const SizedBox(height: 16),
+                          if (isPanitiaImni)
+                            FilledButton.icon(
+                              onPressed: () {
+                                HapticHelper.medium();
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const PresensiImniScreen(),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 16,
+                              ),
+                              label: const Text('Buka Presensi IMNI'),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppColors.amberAccent,
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                              ),
+                            )
+                          else
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.red.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: Colors.red.withValues(alpha: 0.25),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.lock_outline_rounded,
+                                    size: 15,
+                                    color: Colors.redAccent,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      'Anda bukan panitia — tidak dapat mepresensi murid/ustadz di Presensi IMNI.',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: isDark
+                                            ? const Color(0xFFFCA5A5)
+                                            : const Color(0xFFB91C1C),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ],
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      badal.namaUjian ??
-                          'Jadwal KBM Reguler ditiadakan selama masa ujian.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDark ? Colors.white60 : Colors.black54,
-                      ),
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
             ] else if (badal.jadwalList.isEmpty) ...[
               GlassCard(

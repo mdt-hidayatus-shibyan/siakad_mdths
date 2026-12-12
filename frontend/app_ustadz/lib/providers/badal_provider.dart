@@ -31,6 +31,7 @@ class BadalProvider extends ChangeNotifier {
   bool get isLibur => _jadwalData?.isLibur ?? false;
   String? get keteranganLibur => _jadwalData?.keteranganLibur;
   bool get isUjian => _jadwalData?.isUjian ?? false;
+  bool get isUjianImni => _jadwalData?.isUjianImni ?? false;
   String? get namaUjian => _jadwalData?.namaUjian;
   int? get ujianId => _jadwalData?.ujianId;
 

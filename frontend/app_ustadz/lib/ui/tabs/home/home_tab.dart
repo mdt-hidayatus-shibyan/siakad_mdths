@@ -43,11 +43,13 @@ import 'widgets/customizable_menu_grid.dart';
 class HomeTab extends StatefulWidget {
   final VoidCallback? onNavigateToPresensiGuru;
   final VoidCallback? onNavigateToPresensiMurid;
+  final VoidCallback? onNavigateToUjian;
 
   const HomeTab({
     super.key,
     this.onNavigateToPresensiGuru,
     this.onNavigateToPresensiMurid,
+    this.onNavigateToUjian,
   });
 
   @override
@@ -681,23 +683,225 @@ class _HomeTabState extends State<HomeTab> {
                     ],
                   ),
                 )
+              else if (dashboard.dashboardData?.isUjianHariIni ?? false)
+                Builder(
+                  builder: (context) {
+                    final data = dashboard.dashboardData!;
+                    final isImni = data.isUjianImniHariIni;
+                    final isPanitia = user?.isPanitiaImni ?? false;
+                    final accentColor = isImni
+                        ? AppColors.amberAccent
+                        : AppColors.violetAccent;
+                    return GlassCard(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 20,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: isImni
+                                      ? (isDark
+                                            ? const Color(0xFF382305)
+                                            : const Color(0xFFFEF3C7))
+                                      : (isDark
+                                            ? const Color(0xFF2E1065)
+                                            : const Color(0xFFF3E8FF)),
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: Icon(
+                                  isImni
+                                      ? Icons.school_rounded
+                                      : Icons.assignment_turned_in_rounded,
+                                  size: 24,
+                                  color: accentColor,
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      isImni
+                                          ? 'Kelas Ini Masa Ujian IMNI'
+                                          : 'Masa Ujian Madrasah',
+                                      style: TextStyle(
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: isImni
+                                            ? (isDark
+                                                  ? Colors.white
+                                                  : const Color(0xFF92400E))
+                                            : (isDark
+                                                  ? Colors.white
+                                                  : const Color(0xFF581C87)),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      data.namaUjianHariIni ??
+                                          (isImni
+                                              ? 'Ujian IMNI sedang berlangsung'
+                                              : 'Ujian Madrasah sedang berlangsung'),
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: accentColor,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      isImni
+                                          ? 'Presensi KBM reguler untuk kelas akhir ini dialihkan ke Presensi IMNI.'
+                                          : 'Presensi KBM reguler dialihkan ke modul Presensi Ujian.',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        color: isDark
+                                            ? const Color(0xFF8D9387)
+                                            : const Color(0xFF73796E),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          if (isImni && !isPanitia)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.red.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: Colors.red.withValues(alpha: 0.25),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.lock_outline_rounded,
+                                    size: 15,
+                                    color: Colors.redAccent,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'Anda bukan panitia — Guru yang bukan panitia IMNI tidak dapat melakukan presensi murid/ustadz di Presensi IMNI.',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: isDark
+                                            ? const Color(0xFFFCA5A5)
+                                            : const Color(0xFFB91C1C),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          else
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton.icon(
+                                onPressed: () {
+                                  HapticHelper.medium();
+                                  if (isImni) {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            const PresensiImniScreen(),
+                                      ),
+                                    );
+                                  } else {
+                                    widget.onNavigateToUjian?.call();
+                                  }
+                                },
+                                icon: const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 16,
+                                ),
+                                label: Text(
+                                  isImni
+                                      ? 'Buka Presensi IMNI'
+                                      : 'Buka Presensi Ujian',
+                                ),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: accentColor,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  },
+                )
               else if (dashboard.dashboardData?.jadwalHariIniList.isEmpty ??
                   true)
-                const GlassCard(
-                  padding: EdgeInsets.all(18),
-                  child: Center(
-                    child: Text(
-                      'Tidak ada jadwal mengajar pada hari ini.',
-                      style: TextStyle(fontSize: 13),
-                    ),
+                GlassCard(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    children: [
+                      const Center(
+                        child: Text(
+                          'Tidak ada jadwal mengajar pada hari ini.',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                      ),
+                      if (dashboard.dashboardData?.hasActiveImniHariIni ??
+                          false) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          'Info: Kelas akhir (3 TPQ / 6 IBT / 3 TSA) sedang dalam masa Ujian IMNI.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: isDark
+                                ? AppColors.amberAccent
+                                : const Color(0xFFB45309),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 )
               else
                 ...dashboard.dashboardData!.jadwalHariIniList.map(
                   (j) => ScheduleCard(
                     item: j,
+                    isPanitiaImni: user?.isPanitiaImni ?? false,
                     onPresensiGuruTap: () => _handlePresensiGuru(j),
                     onAbsenTap: () => _handleAbsenMurid(j),
+                    onUjianTap: () {
+                      HapticHelper.medium();
+                      if (j.isUjianImni) {
+                        if (user?.isPanitiaImni ?? false) {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const PresensiImniScreen(),
+                            ),
+                          );
+                        }
+                      } else {
+                        widget.onNavigateToUjian?.call();
+                      }
+                    },
                   ),
                 ),
               const SizedBox(height: 22),

@@ -3,6 +3,11 @@ import '../../core/utils/jam_order_helper.dart';
 class DashboardModel {
   final bool isLiburHariIni;
   final String? keteranganLiburHariIni;
+  final bool isUjianHariIni;
+  final bool isUjianImniHariIni;
+  final String? namaUjianHariIni;
+  final int? ujianIdHariIni;
+  final bool hasActiveImniHariIni;
   final int totalJadwalMingguan;
   final int jadwalHariIni;
   final int presensiSelesaiHariIni;
@@ -14,6 +19,11 @@ class DashboardModel {
   DashboardModel({
     this.isLiburHariIni = false,
     this.keteranganLiburHariIni,
+    this.isUjianHariIni = false,
+    this.isUjianImniHariIni = false,
+    this.namaUjianHariIni,
+    this.ujianIdHariIni,
+    this.hasActiveImniHariIni = false,
     required this.totalJadwalMingguan,
     required this.jadwalHariIni,
     required this.presensiSelesaiHariIni,
@@ -32,6 +42,11 @@ class DashboardModel {
     return DashboardModel(
       isLiburHariIni: json['is_libur_hari_ini'] ?? false,
       keteranganLiburHariIni: json['keterangan_libur_hari_ini'],
+      isUjianHariIni: json['is_ujian_hari_ini'] ?? false,
+      isUjianImniHariIni: json['is_ujian_imni_hari_ini'] ?? false,
+      namaUjianHariIni: json['nama_ujian_hari_ini'],
+      ujianIdHariIni: json['ujian_id_hari_ini'],
+      hasActiveImniHariIni: json['has_active_imni_hari_ini'] ?? false,
       totalJadwalMingguan: stats['total_jadwal_mingguan'] ?? 0,
       jadwalHariIni: stats['jadwal_hari_ini'] ?? 0,
       presensiSelesaiHariIni: stats['presensi_selesai_hari_ini'] ?? 0,
@@ -95,6 +110,10 @@ class JadwalHariIniItem {
   final String statusPresensiUstadz;
   final bool isBebasKbm;
   final String? keteranganBebasKbm;
+  final bool isUjian;
+  final bool isUjianImni;
+  final String? namaUjian;
+  final int? ujianId;
 
   JadwalHariIniItem({
     required this.id,
@@ -112,6 +131,10 @@ class JadwalHariIniItem {
     this.statusPresensiUstadz = 'Belum Absen',
     this.isBebasKbm = false,
     this.keteranganBebasKbm,
+    this.isUjian = false,
+    this.isUjianImni = false,
+    this.namaUjian,
+    this.ujianId,
   });
 
   factory JadwalHariIniItem.fromJson(Map<String, dynamic> json) {
@@ -139,6 +162,10 @@ class JadwalHariIniItem {
           (ustadzAbsen ? 'Hadir' : 'Belum Absen'),
       isBebasKbm: json['is_bebas_kbm'] ?? false,
       keteranganBebasKbm: json['keterangan_bebas_kbm'],
+      isUjian: json['is_ujian'] ?? false,
+      isUjianImni: json['is_ujian_imni'] ?? false,
+      namaUjian: json['nama_ujian'],
+      ujianId: json['ujian_id'],
     );
   }
 }

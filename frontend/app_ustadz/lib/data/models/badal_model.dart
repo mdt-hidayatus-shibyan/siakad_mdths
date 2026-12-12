@@ -120,6 +120,7 @@ class BadalJadwalResponse {
   final bool isLibur;
   final String? keteranganLibur;
   final bool isUjian;
+  final bool isUjianImni;
   final String? namaUjian;
   final int? ujianId;
   final List<BadalJadwalItem> data;
@@ -131,6 +132,7 @@ class BadalJadwalResponse {
     required this.isLibur,
     this.keteranganLibur,
     required this.isUjian,
+    this.isUjianImni = false,
     this.namaUjian,
     this.ujianId,
     required this.data,
@@ -154,6 +156,7 @@ class BadalJadwalResponse {
       isLibur: json['is_libur'] ?? false,
       keteranganLibur: json['keterangan_libur'],
       isUjian: json['is_ujian'] ?? false,
+      isUjianImni: json['is_ujian_imni'] ?? false,
       namaUjian: json['nama_ujian'],
       ujianId: json['ujian_id'],
       data: list,

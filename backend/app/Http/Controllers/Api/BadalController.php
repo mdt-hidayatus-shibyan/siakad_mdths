@@ -121,19 +121,11 @@ class BadalController extends Controller
         $isLibur = $checkLibur['is_libur'] && $checkLibur['is_seharian'];
         $keteranganLibur = $isLibur ? $checkLibur['keterangan'] : null;
 
-        // 2. Cek Masa Ujian Madrasah
-        $ujian = \App\Models\Ujian\Ujian::whereDate('tanggal_mulai', '<=', $tanggal)
-            ->whereDate('tanggal_selesai', '>=', $tanggal)
-            ->first();
-
-        if (!$ujian) {
-            $jadwalUjianAda = \App\Models\Ujian\JadwalUjian::whereDate('tanggal_ujian', $tanggal)->first();
-            if ($jadwalUjianAda) {
-                $ujian = $jadwalUjianAda->ujian;
-            }
-        }
+        // 2. Cek Masa Ujian Madrasah / Ujian IMNI berdasarkan level ruangan terpilih
+        $ujian = \App\Models\Ujian\Ujian::resolveForTanggalAndLevel($tanggal, $ruangan->level);
 
         $isUjian = ($ujian != null);
+        $isUjianImni = $ujian ? $ujian->isImni() : false;
         $namaUjian = $ujian ? $ujian->nama_ujian : null;
         $ujianId = $ujian ? $ujian->id : null;
 
@@ -251,6 +243,7 @@ class BadalController extends Controller
             'is_libur' => $isLibur,
             'keterangan_libur' => $keteranganLibur,
             'is_ujian' => $isUjian,
+            'is_ujian_imni' => $isUjianImni,
             'nama_ujian' => $namaUjian,
             'ujian_id' => $ujianId,
             'data' => $data

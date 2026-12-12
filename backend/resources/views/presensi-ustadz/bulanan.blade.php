@@ -119,24 +119,39 @@
                 @endif
 
                 @if ($examDatesInMonth->isNotEmpty())
+                    @php $hasImniInMonth = $examDatesInMonth->contains('is_ujian_imni', true); @endphp
                     <div
-                        class="m-4 p-3.5 rounded-2xl bg-violet-500/10 border border-violet-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div class="flex items-center gap-2.5 text-violet-800 dark:text-violet-300">
-                            <div class="w-8 h-8 rounded-xl bg-violet-500/20 flex items-center justify-center shrink-0">
-                                <i class="bi bi-card-checklist text-sm text-violet-600 dark:text-violet-400"></i>
+                        class="m-4 p-3.5 rounded-2xl {{ $hasImniInMonth ? 'bg-amber-500/10 border-amber-500/20' : 'bg-violet-500/10 border-violet-500/20' }} border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5 {{ $hasImniInMonth ? 'text-amber-800 dark:text-amber-300' : 'text-violet-800 dark:text-violet-300' }}">
+                            <div class="w-8 h-8 rounded-xl {{ $hasImniInMonth ? 'bg-amber-500/20' : 'bg-violet-500/20' }} flex items-center justify-center shrink-0">
+                                <i class="bi {{ $hasImniInMonth ? 'bi-mortarboard-fill text-amber-600 dark:text-amber-400' : 'bi-card-checklist text-violet-600 dark:text-violet-400' }} text-sm"></i>
                             </div>
                             <div class="text-xs font-bold leading-relaxed">
-                                Terdapat tanggal pelaksanaan ujian madrasah pada bulan ini. Presensi mengajar reguler
-                                dialihkan ke <strong>Presensi Pengawas Ujian</strong>.
+                                @if ($hasImniInMonth)
+                                    Kelas ini sedang dalam <strong>Masa Ujian IMNI</strong> pada tanggal bertanda <strong>IMNI</strong>. Presensi mengajar reguler dialihkan ke pelaksanaan Ujian IMNI.
+                                @else
+                                    Terdapat tanggal pelaksanaan ujian madrasah pada bulan ini. Presensi mengajar reguler
+                                    dialihkan ke <strong>Presensi Pengawas Ujian</strong>.
+                                @endif
                             </div>
                         </div>
-                        @can('create presensi-ujian')
-                            <a href="{{ route('presensi-ujian.input') }}"
-                                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-black text-xs shadow-xs transition-colors shrink-0">
-                                <i class="bi bi-arrow-right-circle"></i>
-                                <span>Buka Presensi Ujian</span>
-                            </a>
-                        @endcan
+                        @if ($hasImniInMonth)
+                            @if (Route::has('presensi-imni.index'))
+                                <a href="{{ route('presensi-imni.index') }}"
+                                    class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs shadow-xs transition-colors shrink-0">
+                                    <i class="bi bi-arrow-right-circle"></i>
+                                    <span>Buka Presensi IMNI</span>
+                                </a>
+                            @endif
+                        @else
+                            @can('create presensi-ujian')
+                                <a href="{{ route('presensi-ujian.input') }}"
+                                    class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-black text-xs shadow-xs transition-colors shrink-0">
+                                    <i class="bi bi-arrow-right-circle"></i>
+                                    <span>Buka Presensi Ujian</span>
+                                </a>
+                            @endcan
+                        @endif
                     </div>
                 @endif
 
@@ -194,23 +209,39 @@
                                             </div>
                                         </td>
                                     @elseif (!empty($info['is_ujian']))
+                                        @php $isImniRow = !empty($info['is_ujian_imni']); @endphp
                                         <!-- MASA UJIAN -->
                                         <td colspan="4"
-                                            class="py-3 px-5 bg-violet-500/5 dark:bg-violet-500/10 align-middle">
+                                            class="py-3 px-5 {{ $isImniRow ? 'bg-amber-500/5 dark:bg-amber-500/10' : 'bg-violet-500/5 dark:bg-violet-500/10' }} align-middle">
                                             <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5">
                                                 <div
-                                                    class="flex items-center gap-2 text-violet-600 dark:text-violet-400 font-black text-[11px] uppercase tracking-wider">
-                                                    <i class="bi bi-card-checklist text-sm"></i>
-                                                    <span>Masa Ujian: {{ $info['nama_ujian'] }} (Dialihkan ke Presensi
-                                                        Ujian)</span>
+                                                    class="flex items-center gap-2 {{ $isImniRow ? 'text-amber-700 dark:text-amber-400' : 'text-violet-600 dark:text-violet-400' }} font-black text-[11px] uppercase tracking-wider">
+                                                    <i class="bi {{ $isImniRow ? 'bi-mortarboard-fill' : 'bi-card-checklist' }} text-sm"></i>
+                                                    <span>
+                                                        @if ($isImniRow)
+                                                            Kelas ini masa ujian IMNI ({{ $info['nama_ujian'] }})
+                                                        @else
+                                                            Masa Ujian: {{ $info['nama_ujian'] }} (Dialihkan ke Presensi Ujian)
+                                                        @endif
+                                                    </span>
                                                 </div>
-                                                @can('create presensi-ujian')
-                                                    <a href="{{ route('presensi-ujian.input') }}"
-                                                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-violet-600 hover:bg-violet-700 text-white font-black text-[10px] tracking-wide shadow-2xs transition-colors shrink-0">
-                                                        <i class="bi bi-arrow-right-circle"></i>
-                                                        <span>Buka Presensi Ujian</span>
-                                                    </a>
-                                                @endcan
+                                                @if ($isImniRow)
+                                                    @if (Route::has('presensi-imni.index'))
+                                                        <a href="{{ route('presensi-imni.index') }}"
+                                                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-black text-[10px] tracking-wide shadow-2xs transition-colors shrink-0">
+                                                            <i class="bi bi-arrow-right-circle"></i>
+                                                            <span>Buka Presensi IMNI</span>
+                                                        </a>
+                                                    @endif
+                                                @else
+                                                    @can('create presensi-ujian')
+                                                        <a href="{{ route('presensi-ujian.input') }}"
+                                                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-violet-600 hover:bg-violet-700 text-white font-black text-[10px] tracking-wide shadow-2xs transition-colors shrink-0">
+                                                            <i class="bi bi-arrow-right-circle"></i>
+                                                            <span>Buka Presensi Ujian</span>
+                                                        </a>
+                                                    @endcan
+                                                @endif
                                             </div>
                                         </td>
                                     @elseif (!empty($info['is_event']))

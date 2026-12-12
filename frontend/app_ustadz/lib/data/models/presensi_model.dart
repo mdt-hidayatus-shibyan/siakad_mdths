@@ -37,6 +37,7 @@ class SesiPresensiResponse {
   final bool isLibur;
   final String? keteranganLibur;
   final bool isUjian;
+  final bool isUjianImni;
   final String? namaUjian;
   final int? ujianId;
   final bool isEvent;
@@ -47,6 +48,7 @@ class SesiPresensiResponse {
     required this.isLibur,
     this.keteranganLibur,
     this.isUjian = false,
+    this.isUjianImni = false,
     this.namaUjian,
     this.ujianId,
     this.isEvent = false,
@@ -65,6 +67,7 @@ class SesiPresensiResponse {
       isLibur: json['is_libur'] ?? false,
       keteranganLibur: json['keterangan_libur'],
       isUjian: json['is_ujian'] ?? false,
+      isUjianImni: json['is_ujian_imni'] ?? false,
       namaUjian: json['nama_ujian'],
       ujianId: json['ujian_id'],
       isEvent: isEvent,
@@ -99,6 +102,10 @@ class SesiPresensiItem {
   final bool sudahAbsen;
   final bool isBebasKbm;
   final String? keteranganBebasKbm;
+  final bool isUjian;
+  final bool isUjianImni;
+  final String? namaUjian;
+  final int? ujianId;
   final bool isEvent;
   final int? kalendarPendidikanId;
   final String? sesi;
@@ -123,6 +130,10 @@ class SesiPresensiItem {
     required this.sudahAbsen,
     this.isBebasKbm = false,
     this.keteranganBebasKbm,
+    this.isUjian = false,
+    this.isUjianImni = false,
+    this.namaUjian,
+    this.ujianId,
     this.isEvent = false,
     this.kalendarPendidikanId,
     this.sesi,
@@ -149,6 +160,10 @@ class SesiPresensiItem {
       sudahAbsen: json['sudah_absen'] ?? false,
       isBebasKbm: json['is_bebas_kbm'] ?? false,
       keteranganBebasKbm: json['keterangan_bebas_kbm'],
+      isUjian: json['is_ujian'] ?? false,
+      isUjianImni: json['is_ujian_imni'] ?? false,
+      namaUjian: json['nama_ujian'],
+      ujianId: json['ujian_id'],
       isEvent: json['is_event'] ?? false,
       kalendarPendidikanId: json['kalendar_pendidikan_id'],
       sesi: json['sesi'],
@@ -264,6 +279,7 @@ class SesiPresensiUstadzResponse {
   final bool isLibur;
   final String? keteranganLibur;
   final bool isUjian;
+  final bool isUjianImni;
   final String? namaUjian;
   final int? ujianId;
   final bool isEvent;
@@ -274,6 +290,7 @@ class SesiPresensiUstadzResponse {
     required this.isLibur,
     this.keteranganLibur,
     this.isUjian = false,
+    this.isUjianImni = false,
     this.namaUjian,
     this.ujianId,
     this.isEvent = false,
@@ -292,6 +309,7 @@ class SesiPresensiUstadzResponse {
       isLibur: json['is_libur'] ?? false,
       keteranganLibur: json['keterangan_libur'],
       isUjian: json['is_ujian'] ?? false,
+      isUjianImni: json['is_ujian_imni'] ?? false,
       namaUjian: json['nama_ujian'],
       ujianId: json['ujian_id'],
       isEvent: isEvent,
@@ -333,6 +351,10 @@ class SesiPresensiUstadzItem {
   final String status;
   final bool isBebasKbm;
   final String? keteranganBebasKbm;
+  final bool isUjian;
+  final bool isUjianImni;
+  final String? namaUjian;
+  final int? ujianId;
   final int? ustadzPenggantiId;
   final String? ustadzPenggantiNama;
   final String? keterangan;
@@ -356,6 +378,10 @@ class SesiPresensiUstadzItem {
     required this.status,
     this.isBebasKbm = false,
     this.keteranganBebasKbm,
+    this.isUjian = false,
+    this.isUjianImni = false,
+    this.namaUjian,
+    this.ujianId,
     this.ustadzPenggantiId,
     this.ustadzPenggantiNama,
     this.keterangan,
@@ -384,6 +410,10 @@ class SesiPresensiUstadzItem {
       status: json['status_kehadiran'] ?? json['status'] ?? 'Belum Absen',
       isBebasKbm: json['is_bebas_kbm'] ?? false,
       keteranganBebasKbm: json['keterangan_bebas_kbm'],
+      isUjian: json['is_ujian'] ?? false,
+      isUjianImni: json['is_ujian_imni'] ?? false,
+      namaUjian: json['nama_ujian'],
+      ujianId: json['ujian_id'],
       ustadzPenggantiId: json['ustadz_pengganti_id'],
       ustadzPenggantiNama: json['ustadz_pengganti_nama'],
       keterangan: json['keterangan'],

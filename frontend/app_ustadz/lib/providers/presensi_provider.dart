@@ -15,6 +15,7 @@ class PresensiProvider extends ChangeNotifier {
   bool _isLibur = false;
   String? _keteranganLibur;
   bool _isUjian = false;
+  bool _isUjianImni = false;
   String? _namaUjian;
   int? _ujianId;
   bool _isEvent = false;
@@ -29,6 +30,7 @@ class PresensiProvider extends ChangeNotifier {
   bool get isLibur => _isLibur;
   String? get keteranganLibur => _keteranganLibur;
   bool get isUjian => _isUjian;
+  bool get isUjianImni => _isUjianImni;
   String? get namaUjian => _namaUjian;
   int? get ujianId => _ujianId;
   bool get isEvent => _isEvent;
@@ -67,6 +69,7 @@ class PresensiProvider extends ChangeNotifier {
       _isLibur = response.isLibur;
       _keteranganLibur = response.keteranganLibur;
       _isUjian = response.isUjian;
+      _isUjianImni = response.isUjianImni;
       _namaUjian = response.namaUjian;
       _ujianId = response.ujianId;
       _isEvent = response.isEvent;
@@ -233,6 +236,7 @@ class PresensiProvider extends ChangeNotifier {
   bool _isLiburUstadz = false;
   String? _keteranganLiburUstadz;
   bool _isUjianUstadz = false;
+  bool _isUjianImniUstadz = false;
   String? _namaUjianUstadz;
   int? _ujianIdUstadz;
   bool _isEventUstadz = false;
@@ -247,6 +251,7 @@ class PresensiProvider extends ChangeNotifier {
   bool get isLiburUstadz => _isLiburUstadz;
   String? get keteranganLiburUstadz => _keteranganLiburUstadz;
   bool get isUjianUstadz => _isUjianUstadz;
+  bool get isUjianImniUstadz => _isUjianImniUstadz;
   String? get namaUjianUstadz => _namaUjianUstadz;
   int? get ujianIdUstadz => _ujianIdUstadz;
   bool get isEventUstadz => _isEventUstadz;
@@ -271,6 +276,7 @@ class PresensiProvider extends ChangeNotifier {
       _isLiburUstadz = response.isLibur;
       _keteranganLiburUstadz = response.keteranganLibur;
       _isUjianUstadz = response.isUjian;
+      _isUjianImniUstadz = response.isUjianImni;
       _namaUjianUstadz = response.namaUjian;
       _ujianIdUstadz = response.ujianId;
       _isEventUstadz = response.isEvent;
@@ -409,6 +415,7 @@ class PresensiProvider extends ChangeNotifier {
     _isLibur = false;
     _keteranganLibur = null;
     _isUjian = false;
+    _isUjianImni = false;
     _namaUjian = null;
     _ujianId = null;
     _isEvent = false;
@@ -424,6 +431,7 @@ class PresensiProvider extends ChangeNotifier {
     _isLiburUstadz = false;
     _keteranganLiburUstadz = null;
     _isUjianUstadz = false;
+    _isUjianImniUstadz = false;
     _namaUjianUstadz = null;
     _ujianIdUstadz = null;
     _isEventUstadz = false;

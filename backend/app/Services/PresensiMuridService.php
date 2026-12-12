@@ -8,7 +8,9 @@ use App\Models\JadwalPelajaran;
 use App\Models\KalendarPendidikan;
 use App\Models\PresensiKegiatanMurid;
 use App\Models\PresensiMurid;
+use App\Models\Ruangan;
 use App\Models\Semester;
+use App\Models\Ujian\Ujian;
 use App\Repositories\MuridRuanganRepository;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +31,7 @@ class PresensiMuridService
     {
         $bulanTerpilih = BulanHijriyah::findOrFail($bulanId);
         $tahun_pelajaran_id = $bulanTerpilih->tahun_pelajaran_id;
+        $ruanganObj = Ruangan::with('level')->find($ruanganId);
 
         $murids = $this->muridRuanganRepo->getMuridByRuanganAndTahun($ruanganId, $tahun_pelajaran_id, 'Aktif');
 
@@ -118,30 +121,19 @@ class PresensiMuridService
                 }
             }
 
-            // Cek Ujian
+            // Cek Ujian sesuai level ruangan (IMNI hanya untuk kelas akhir IMNI)
             $isUjian = false;
+            $isUjianImni = false;
             $namaUjian = null;
             $ujianId = null;
 
             if (!$isLiburMadrasah && $hariIndo !== 'Jumat') {
-                foreach ($ujians as $u) {
-                    $uMulai = Carbon::parse($u->tanggal_mulai)->format('Y-m-d');
-                    $uSelesai = Carbon::parse($u->tanggal_selesai)->format('Y-m-d');
-                    if ($tglMasehi >= $uMulai && $tglMasehi <= $uSelesai) {
-                        $isUjian = true;
-                        $namaUjian = $u->nama_ujian;
-                        $ujianId = $u->id;
-                        break;
-                    }
-                }
-
-                if (!$isUjian) {
-                    $jUjian = $jadwalUjians->firstWhere('tanggal_ujian', $tglMasehi);
-                    if ($jUjian) {
-                        $isUjian = true;
-                        $namaUjian = $jUjian->ujian->nama_ujian ?? 'Ujian Madrasah';
-                        $ujianId = $jUjian->ujian_id;
-                    }
+                $ujianMatched = Ujian::resolveForTanggalAndLevel($tglMasehi, $ruanganObj?->level, $ujians, $jadwalUjians);
+                if ($ujianMatched) {
+                    $isUjian = true;
+                    $isUjianImni = $ujianMatched->isImni();
+                    $namaUjian = $ujianMatched->nama_ujian;
+                    $ujianId = $ujianMatched->id;
                 }
             }
 
@@ -169,6 +161,7 @@ class PresensiMuridService
                 'is_libur_madrasah' => $isLiburMadrasah,
                 'keterangan_libur'  => $keteranganLibur,
                 'is_ujian'          => $isUjian,
+                'is_ujian_imni'     => $isUjianImni,
                 'nama_ujian'        => $namaUjian,
                 'ujian_id'          => $ujianId,
                 'is_event'          => $isEvent,

@@ -41,8 +41,8 @@ class AppVersionConfig {
   // ---------------------------------------------------------------------------
   static const String appTitle = 'Ustadz - MDTHS';
   static const String appSubtitle = 'MDT Hidayatus Shibyan';
-  static const String version = '3.6.1';
-  static const String buildNumber = '2026.12.07';
+  static const String version = '3.6.2';
+  static const String buildNumber = '2026.12.08';
   static const String releaseDate = 'Desember 2026';
   static const String statusBadge = 'Versi Stabil';
   static const bool isLatest = true;
@@ -97,6 +97,11 @@ class AppVersionConfig {
     ),
     ChangelogEntry(
       title: 'Perbaikan Presensi IMNI',
+      description:
+          'Perbaikan sistem presensi IMNI agar lebih akurat dan efisien, termasuk perbaikan bug terkait pencatatan kehadiran.',
+    ),
+    ChangelogEntry(
+      title: 'Perbaikan Presensi Murid dan Ustadz Waktu IMNI',
       description:
           'Perbaikan sistem presensi IMNI agar lebih akurat dan efisien, termasuk perbaikan bug terkait pencatatan kehadiran.',
     ),

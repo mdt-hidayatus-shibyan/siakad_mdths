@@ -170,26 +170,41 @@
                     @endif
 
                     @if ($examDatesInMonth->isNotEmpty())
+                        @php $hasImniInMonth = $examDatesInMonth->contains('is_ujian_imni', true); @endphp
                         <div
-                            class="m-4 p-3.5 rounded-2xl bg-violet-500/10 border border-violet-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div class="flex items-center gap-2.5 text-violet-800 dark:text-violet-300">
+                            class="m-4 p-3.5 rounded-2xl {{ $hasImniInMonth ? 'bg-amber-500/10 border-amber-500/20' : 'bg-violet-500/10 border-violet-500/20' }} border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5 {{ $hasImniInMonth ? 'text-amber-800 dark:text-amber-300' : 'text-violet-800 dark:text-violet-300' }}">
                                 <div
-                                    class="w-8 h-8 rounded-xl bg-violet-500/20 flex items-center justify-center shrink-0">
-                                    <i class="bi bi-card-checklist text-sm text-violet-600 dark:text-violet-400"></i>
+                                    class="w-8 h-8 rounded-xl {{ $hasImniInMonth ? 'bg-amber-500/20' : 'bg-violet-500/20' }} flex items-center justify-center shrink-0">
+                                    <i class="bi {{ $hasImniInMonth ? 'bi-mortarboard-fill text-amber-600 dark:text-amber-400' : 'bi-card-checklist text-violet-600 dark:text-violet-400' }} text-sm"></i>
                                 </div>
                                 <div class="text-xs font-bold leading-relaxed">
-                                    Terdapat tanggal pelaksanaan ujian madrasah pada bulan ini. Presensi pada tanggal
-                                    tersebut dinonaktifkan di KBM reguler dan dialihkan ke <strong>Presensi
-                                        Ujian</strong>.
+                                    @if ($hasImniInMonth)
+                                        Kelas ini sedang dalam <strong>Masa Ujian IMNI</strong> pada tanggal bertanda <strong>IMNI</strong>. Presensi KBM reguler dialihkan ke pelaksanaan Ujian IMNI.
+                                    @else
+                                        Terdapat tanggal pelaksanaan ujian madrasah pada bulan ini. Presensi pada tanggal
+                                        tersebut dinonaktifkan di KBM reguler dan dialihkan ke <strong>Presensi
+                                            Ujian</strong>.
+                                    @endif
                                 </div>
                             </div>
-                            @can('create presensi-ujian')
-                                <a href="{{ route('presensi-ujian.input') }}"
-                                    class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-black text-xs shadow-xs transition-colors shrink-0">
-                                    <i class="bi bi-arrow-right-circle"></i>
-                                    <span>Buka Presensi Ujian</span>
-                                </a>
-                            @endcan
+                            @if ($hasImniInMonth)
+                                @if (Route::has('presensi-imni.index'))
+                                    <a href="{{ route('presensi-imni.index') }}"
+                                        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs shadow-xs transition-colors shrink-0">
+                                        <i class="bi bi-arrow-right-circle"></i>
+                                        <span>Buka Presensi IMNI</span>
+                                    </a>
+                                @endif
+                            @else
+                                @can('create presensi-ujian')
+                                    <a href="{{ route('presensi-ujian.input') }}"
+                                        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-black text-xs shadow-xs transition-colors shrink-0">
+                                        <i class="bi bi-arrow-right-circle"></i>
+                                        <span>Buka Presensi Ujian</span>
+                                    </a>
+                                @endcan
+                            @endif
                         </div>
                     @endif
 
@@ -224,14 +239,15 @@
                                                 </div>
                                             </th>
                                         @elseif (!empty($data['is_ujian']))
-                                            <th class="p-2 text-center sticky top-0 z-20 border-r border-b border-zinc-200 dark:border-zinc-800 min-w-[48px] bg-violet-500/10 text-violet-600 dark:text-violet-400"
-                                                title="Masa Ujian: {{ $data['nama_ujian'] }} (Dialihkan ke Presensi Ujian)">
+                                            @php $isImniCol = !empty($data['is_ujian_imni']); @endphp
+                                            <th class="p-2 text-center sticky top-0 z-20 border-r border-b border-zinc-200 dark:border-zinc-800 min-w-[48px] {{ $isImniCol ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400' : 'bg-violet-500/10 text-violet-600 dark:text-violet-400' }}"
+                                                title="{{ $isImniCol ? 'Kelas ini masa ujian IMNI' : 'Masa Ujian' }}: {{ $data['nama_ujian'] }}">
                                                 <div class="text-[9px] uppercase font-bold opacity-75">
                                                     {{ substr($data['hari'], 0, 3) }}</div>
                                                 <div class="text-xs font-black">{{ $tgl }}</div>
-                                                <div class="text-[8px] font-black text-violet-600 dark:text-violet-400 mt-0.5 uppercase tracking-wider truncate max-w-[45px] mx-auto"
+                                                <div class="text-[8px] font-black {{ $isImniCol ? 'text-amber-600 dark:text-amber-400' : 'text-violet-600 dark:text-violet-400' }} mt-0.5 uppercase tracking-wider truncate max-w-[45px] mx-auto"
                                                     title="{{ $data['nama_ujian'] }}">
-                                                    Ujian
+                                                    {{ $isImniCol ? 'IMNI' : 'Ujian' }}
                                                 </div>
                                             </th>
                                         @elseif (!empty($data['is_event']))
@@ -299,13 +315,14 @@
                                                     </div>
                                                 </td>
                                             @elseif (!empty($data['is_ujian']))
+                                                @php $isImniCell = !empty($data['is_ujian_imni']); @endphp
                                                 <!-- Sel Ujian (Dialihkan) -->
-                                                <td class="p-1 text-center border-r border-zinc-100 dark:border-zinc-800/60 align-middle bg-violet-500/5 dark:bg-violet-500/10"
-                                                    title="Masa Ujian: {{ $data['nama_ujian'] }} (Dialihkan ke Presensi Ujian)">
+                                                <td class="p-1 text-center border-r border-zinc-100 dark:border-zinc-800/60 align-middle {{ $isImniCell ? 'bg-amber-500/5 dark:bg-amber-500/10' : 'bg-violet-500/5 dark:bg-violet-500/10' }}"
+                                                    title="{{ $isImniCell ? 'Kelas ini masa ujian IMNI' : 'Masa Ujian' }}: {{ $data['nama_ujian'] }}">
                                                     <div
-                                                        class="w-8 h-7 mx-auto rounded flex items-center justify-center text-[10px] font-black text-violet-600 dark:text-violet-400 select-none bg-violet-500/10 dark:bg-violet-500/20">
-                                                        <i class="bi bi-card-checklist text-xs"
-                                                            title="Masa Ujian (Dialihkan ke Presensi Ujian)"></i>
+                                                        class="w-8 h-7 mx-auto rounded flex items-center justify-center text-[10px] font-black {{ $isImniCell ? 'text-amber-600 dark:text-amber-400 bg-amber-500/15 dark:bg-amber-500/20' : 'text-violet-600 dark:text-violet-400 bg-violet-500/10 dark:bg-violet-500/20' }} select-none">
+                                                        <i class="bi {{ $isImniCell ? 'bi-mortarboard-fill' : 'bi-card-checklist' }} text-xs"
+                                                            title="{{ $isImniCell ? 'Kelas ini masa ujian IMNI' : 'Masa Ujian' }}"></i>
                                                     </div>
                                                 </td>
                                             @elseif (!empty($data['is_event']))

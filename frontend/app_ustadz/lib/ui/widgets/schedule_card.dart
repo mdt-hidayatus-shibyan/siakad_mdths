@@ -8,12 +8,16 @@ class ScheduleCard extends StatelessWidget {
   final JadwalHariIniItem item;
   final VoidCallback? onAbsenTap;
   final VoidCallback? onPresensiGuruTap;
+  final VoidCallback? onUjianTap;
+  final bool isPanitiaImni;
 
   const ScheduleCard({
     super.key,
     required this.item,
     this.onAbsenTap,
     this.onPresensiGuruTap,
+    this.onUjianTap,
+    this.isPanitiaImni = false,
   });
 
   @override
@@ -78,7 +82,52 @@ class ScheduleCard extends StatelessWidget {
               const SizedBox(width: 6),
 
               // Status Presensi Compact
-              if (item.isBebasKbm)
+              if (item.isUjian)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: (item.isUjianImni
+                            ? AppColors.amberAccent
+                            : AppColors.violetAccent)
+                        .withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: (item.isUjianImni
+                              ? AppColors.amberAccent
+                              : AppColors.violetAccent)
+                          .withValues(alpha: 0.35),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        item.isUjianImni
+                            ? Icons.school_rounded
+                            : Icons.assignment_turned_in_rounded,
+                        size: 11,
+                        color: item.isUjianImni
+                            ? AppColors.amberAccent
+                            : AppColors.violetAccent,
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        item.isUjianImni ? 'Ujian IMNI' : 'Masa Ujian',
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          color: item.isUjianImni
+                              ? (isDark
+                                  ? AppColors.amberAccent
+                                  : const Color(0xFFB45309))
+                              : AppColors.violetAccent,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else if (item.isBebasKbm)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                   decoration: BoxDecoration(
@@ -279,6 +328,125 @@ class ScheduleCard extends StatelessWidget {
             ],
           ),
 
+          // Ujian / IMNI Notice Banner
+          if (item.isUjian) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: (item.isUjianImni
+                        ? AppColors.amberAccent
+                        : AppColors.violetAccent)
+                    .withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: (item.isUjianImni
+                          ? AppColors.amberAccent
+                          : AppColors.violetAccent)
+                      .withValues(alpha: 0.28),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        item.isUjianImni
+                            ? Icons.school_rounded
+                            : Icons.assignment_turned_in_rounded,
+                        size: 14,
+                        color: item.isUjianImni
+                            ? AppColors.amberAccent
+                            : AppColors.violetAccent,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          item.isUjianImni
+                              ? 'Kelas ini masa ujian IMNI${item.namaUjian != null && item.namaUjian!.isNotEmpty ? ' (${item.namaUjian})' : ''}'
+                              : 'Masa Ujian${item.namaUjian != null && item.namaUjian!.isNotEmpty ? ' (${item.namaUjian})' : ''} • Dialihkan ke Presensi Ujian',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: item.isUjianImni
+                                ? (isDark
+                                    ? AppColors.amberAccent
+                                    : const Color(0xFFB45309))
+                                : (isDark
+                                    ? const Color(0xFFD8B4FE)
+                                    : const Color(0xFF6B21A8)),
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (item.isUjianImni && !isPanitiaImni) ...[
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.lock_outline_rounded,
+                          size: 12,
+                          color: Colors.redAccent,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            'Anda bukan panitia — tidak dapat mepresensi murid/ustadz di Presensi IMNI.',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: isDark
+                                  ? const Color(0xFFFCA5A5)
+                                  : const Color(0xFFB91C1C),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ] else if (onUjianTap != null) ...[
+                    const SizedBox(height: 6),
+                    InkWell(
+                      onTap: onUjianTap,
+                      borderRadius: BorderRadius.circular(6),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              item.isUjianImni
+                                  ? 'Buka Presensi IMNI'
+                                  : 'Buka Presensi Ujian',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.bold,
+                                color: item.isUjianImni
+                                    ? AppColors.amberAccent
+                                    : AppColors.violetAccent,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 13,
+                              color: item.isUjianImni
+                                  ? AppColors.amberAccent
+                                  : AppColors.violetAccent,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+
           // Bebas KBM Notice Banner
           if (item.isBebasKbm) ...[
             const SizedBox(height: 8),
@@ -323,7 +491,8 @@ class ScheduleCard extends StatelessWidget {
 
           // 4. Baris Tombol Aksi Compact
           if ((onAbsenTap != null || onPresensiGuruTap != null) &&
-              !item.isBebasKbm) ...[
+              !item.isBebasKbm &&
+              !item.isUjian) ...[
             const SizedBox(height: 10),
             if (onAbsenTap != null && onPresensiGuruTap != null)
               Row(

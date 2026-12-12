@@ -121,6 +121,143 @@ class Ujian extends Model
         return true;
     }
 
+    public function isImni(): bool
+    {
+        return strtoupper((string) $this->tipe_ujian) === 'IMNI';
+    }
+
+    public function appliesToLevelInPresensi($level): bool
+    {
+        if (is_numeric($level)) {
+            $level = \App\Models\Level::find($level);
+        }
+        if (!$level) {
+            return !$this->isImni();
+        }
+
+        if ($this->isImni()) {
+            if (!self::isKelasAkhir($level->nama_level ?? null)) {
+                return false;
+            }
+            if ($this->tingkat_id !== null && $level->tingkat_id !== null && (int) $this->tingkat_id !== (int) $level->tingkat_id) {
+                return false;
+            }
+            return true;
+        }
+
+        return $this->isBerlakuUntukLevel($level);
+    }
+
+    public static function resolveForTanggalAndLevel(
+        string $tanggal,
+        $level = null,
+        $ujiansOnDate = null,
+        $jadwalUjiansOnDate = null
+    ): ?self {
+        if (is_numeric($level)) {
+            $level = \App\Models\Level::find($level);
+        }
+        if (!$level) {
+            return self::findGlobalNonImniForTanggal($tanggal, $ujiansOnDate, $jadwalUjiansOnDate);
+        }
+
+        $tglStr = \Carbon\Carbon::parse($tanggal)->format('Y-m-d');
+
+        $ujians = $ujiansOnDate !== null
+            ? $ujiansOnDate->filter(function ($u) use ($tglStr) {
+                $mulai = $u->tanggal_mulai ? \Carbon\Carbon::parse($u->tanggal_mulai)->format('Y-m-d') : null;
+                $selesai = $u->tanggal_selesai ? \Carbon\Carbon::parse($u->tanggal_selesai)->format('Y-m-d') : null;
+                return $mulai && $selesai && $tglStr >= $mulai && $tglStr <= $selesai;
+            })
+            : self::whereDate('tanggal_mulai', '<=', $tglStr)
+                ->whereDate('tanggal_selesai', '>=', $tglStr)
+                ->get();
+
+        $jadwalUjians = $jadwalUjiansOnDate !== null
+            ? $jadwalUjiansOnDate->filter(function ($ju) use ($tglStr, $level) {
+                $tglJu = $ju->tanggal_ujian ? \Carbon\Carbon::parse($ju->tanggal_ujian)->format('Y-m-d') : null;
+                return $tglJu === $tglStr && (int) $ju->level_id === (int) $level->id;
+            })
+            : JadwalUjian::with('ujian')
+                ->whereDate('tanggal_ujian', $tglStr)
+                ->where('level_id', $level->id)
+                ->get();
+
+        // 1. Prioritaskan deteksi Masa Ujian IMNI jika level merupakan kelas IMNI (3 TPQ / 6 IBT / 3 TSA)
+        if (self::isKelasAkhir($level->nama_level ?? null)) {
+            $imniUjian = $ujians->first(fn($u) => $u->isImni() && $u->appliesToLevelInPresensi($level));
+            if ($imniUjian) {
+                return $imniUjian;
+            }
+
+            $jadwalImni = $jadwalUjians->first(fn($ju) => $ju->ujian && $ju->ujian->isImni() && $ju->ujian->appliesToLevelInPresensi($level));
+            if ($jadwalImni) {
+                return $jadwalImni->ujian;
+            }
+        }
+
+        // 2. Cek Ujian Madrasah reguler (IMDA 1/2/3) sesuai level
+        $regulerUjian = $ujians->first(fn($u) => !$u->isImni() && $u->appliesToLevelInPresensi($level));
+        if ($regulerUjian) {
+            return $regulerUjian;
+        }
+
+        $jadwalReguler = $jadwalUjians->first(fn($ju) => $ju->ujian && !$ju->ujian->isImni() && $ju->ujian->appliesToLevelInPresensi($level));
+        return $jadwalReguler?->ujian;
+    }
+
+    public static function findGlobalNonImniForTanggal(
+        string $tanggal,
+        $ujiansOnDate = null,
+        $jadwalUjiansOnDate = null
+    ): ?self {
+        $tglStr = \Carbon\Carbon::parse($tanggal)->format('Y-m-d');
+
+        $ujians = $ujiansOnDate !== null
+            ? $ujiansOnDate->filter(function ($u) use ($tglStr) {
+                $mulai = $u->tanggal_mulai ? \Carbon\Carbon::parse($u->tanggal_mulai)->format('Y-m-d') : null;
+                $selesai = $u->tanggal_selesai ? \Carbon\Carbon::parse($u->tanggal_selesai)->format('Y-m-d') : null;
+                return $mulai && $selesai && $tglStr >= $mulai && $tglStr <= $selesai;
+            })
+            : self::whereDate('tanggal_mulai', '<=', $tglStr)
+                ->whereDate('tanggal_selesai', '>=', $tglStr)
+                ->get();
+
+        $nonImni = $ujians->first(fn($u) => !$u->isImni());
+        if ($nonImni) {
+            return $nonImni;
+        }
+
+        $jadwalUjians = $jadwalUjiansOnDate !== null
+            ? $jadwalUjiansOnDate->filter(function ($ju) use ($tglStr) {
+                $tglJu = $ju->tanggal_ujian ? \Carbon\Carbon::parse($ju->tanggal_ujian)->format('Y-m-d') : null;
+                return $tglJu === $tglStr;
+            })
+            : JadwalUjian::with('ujian')
+                ->whereDate('tanggal_ujian', $tglStr)
+                ->get();
+
+        return $jadwalUjians->first(fn($ju) => $ju->ujian && !$ju->ujian->isImni())?->ujian;
+    }
+
+    public static function hasActiveImniForTanggal(string $tanggal): bool
+    {
+        $tglStr = \Carbon\Carbon::parse($tanggal)->format('Y-m-d');
+
+        $hasImni = self::where('tipe_ujian', 'IMNI')
+            ->whereDate('tanggal_mulai', '<=', $tglStr)
+            ->whereDate('tanggal_selesai', '>=', $tglStr)
+            ->exists();
+
+        if ($hasImni) {
+            return true;
+        }
+
+        return JadwalUjian::whereDate('tanggal_ujian', $tglStr)
+            ->whereHas('ujian', fn($q) => $q->where('tipe_ujian', 'IMNI'))
+            ->exists();
+    }
+
     public function pengecualianUjians()
     {
         return $this->hasMany(PengecualianUjian::class, 'ujian_id');

@@ -11,6 +11,8 @@ use App\Models\PresensiMurid;
 use App\Models\PresensiUstadz;
 use App\Models\Ruangan;
 use App\Models\TahunPelajaran;
+use App\Models\Ujian\JadwalUjian;
+use App\Models\Ujian\Ujian;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -46,11 +48,25 @@ class DashboardController extends Controller
         $isLiburHariIni = $checkLiburSeharian['is_libur'] && $checkLiburSeharian['is_seharian'];
         $keteranganLiburHariIni = $isLiburHariIni ? $checkLiburSeharian['keterangan'] : null;
 
+        // Preload data Ujian & JadwalUjian aktif hari ini (termasuk IMNI untuk kelas akhir)
+        $activeUjians = Ujian::whereDate('tanggal_mulai', '<=', $todayDate)
+            ->whereDate('tanggal_selesai', '>=', $todayDate)
+            ->get();
+        $jadwalUjiansOnDate = JadwalUjian::with('ujian')
+            ->whereDate('tanggal_ujian', $todayDate)
+            ->get();
+        $hasActiveImniHariIni = Ujian::hasActiveImniForTanggal($todayDate);
+
         // Jadwal Hari Ini (Hanya jika bukan hari libur seharian penuh)
         $jadwalHariIniList = collect();
         $jadwalHariIniCount = 0;
         $presensiSelesaiCount = 0;
         $formattedJadwal = collect();
+
+        $isUjianHariIni = false;
+        $isUjianImniHariIni = false;
+        $namaUjianHariIni = null;
+        $ujianIdHariIni = null;
 
         if (!$isLiburHariIni) {
             $jadwalHariIniQuery = JadwalPelajaran::with(['mataPelajaran', 'ruangan.level', 'ustadz', 'ustadzs'])
@@ -80,6 +96,65 @@ class DashboardController extends Controller
 
             $jadwalHariIniCount = $jadwalHariIniList->count();
 
+            // Resolusi status Ujian / IMNI per jadwal hari ini
+            $ujianPerJadwal = [];
+            foreach ($jadwalHariIniList as $j) {
+                $ujianPerJadwal[$j->id] = Ujian::resolveForTanggalAndLevel(
+                    $todayDate,
+                    $j->ruangan?->level,
+                    $activeUjians,
+                    $jadwalUjiansOnDate
+                );
+            }
+
+            if ($jadwalHariIniList->isNotEmpty()) {
+                $blockingUjians = collect($ujianPerJadwal)->filter();
+                if ($blockingUjians->count() === $jadwalHariIniList->count()) {
+                    $firstUjian = $blockingUjians->first();
+                    $isUjianHariIni = true;
+                    $isUjianImniHariIni = $blockingUjians->every(fn($u) => $u->isImni());
+                    $namaUjianHariIni = $firstUjian->nama_ujian;
+                    $ujianIdHariIni = $firstUjian->id;
+                }
+            } else {
+                // Jika tidak ada jadwal KBM reguler hari ini, cek apakah wali ruangan sedang IMNI atau ujian global non-IMNI
+                $ruanganWaliList = $ustadzId
+                    ? Ruangan::with('level')
+                        ->where('ustadz_id', $ustadzId)
+                        ->when($tahunAktif, function ($q) use ($tahunAktif) {
+                            $q->where(function ($sub) use ($tahunAktif) {
+                                $sub->where('tahun_pelajaran_id', $tahunAktif->id)
+                                    ->orWhereNull('tahun_pelajaran_id');
+                            });
+                        })
+                        ->get()
+                    : collect();
+
+                if ($ruanganWaliList->isNotEmpty()) {
+                    $waliExams = $ruanganWaliList->map(fn($rw) => Ujian::resolveForTanggalAndLevel(
+                        $todayDate,
+                        $rw->level,
+                        $activeUjians,
+                        $jadwalUjiansOnDate
+                    ))->filter();
+                    if ($waliExams->count() === $ruanganWaliList->count()) {
+                        $firstUjian = $waliExams->first();
+                        $isUjianHariIni = true;
+                        $isUjianImniHariIni = $waliExams->every(fn($u) => $u->isImni());
+                        $namaUjianHariIni = $firstUjian->nama_ujian;
+                        $ujianIdHariIni = $firstUjian->id;
+                    }
+                } else {
+                    $globalUjian = Ujian::findGlobalNonImniForTanggal($todayDate, $activeUjians, $jadwalUjiansOnDate);
+                    if ($globalUjian) {
+                        $isUjianHariIni = true;
+                        $isUjianImniHariIni = false;
+                        $namaUjianHariIni = $globalUjian->nama_ujian;
+                        $ujianIdHariIni = $globalUjian->id;
+                    }
+                }
+            }
+
             // Bulk query status presensi hari ini untuk eliminasi N+1
             $jadwalIds = $jadwalHariIniList->pluck('id')->toArray();
             $sudahAbsenMuridMap = !empty($jadwalIds)
@@ -96,10 +171,14 @@ class DashboardController extends Controller
                 ->get()
                 : collect();
 
-            $formattedJadwal = $jadwalHariIniList->map(function ($j) use ($sudahAbsenMuridMap, $presensiUstadzList, &$presensiSelesaiCount, $ustadzId, $todayDate) {
+            $formattedJadwal = $jadwalHariIniList->map(function ($j) use ($sudahAbsenMuridMap, $presensiUstadzList, &$presensiSelesaiCount, $ustadzId, $todayDate, $ujianPerJadwal) {
                 $checkSesi = HariLibur::checkBebasKbm($todayDate, $j->jam_ke, $j->ruangan_id, $j->ruangan?->level_id);
                 $isBebasKbm = $checkSesi['is_libur'];
                 $keteranganBebasKbm = $checkSesi['keterangan'];
+
+                $ujianItem = $ujianPerJadwal[$j->id] ?? null;
+                $isUjianItem = ($ujianItem !== null);
+                $isUjianImniItem = $ujianItem ? $ujianItem->isImni() : false;
 
                 $sudahAbsenMurid = isset($sudahAbsenMuridMap[$j->id]);
 
@@ -114,7 +193,7 @@ class DashboardController extends Controller
                 $sudahAbsenUstadz = ($presUstadz != null);
                 $statusPresensiUstadz = $presUstadz ? $presUstadz->status : 'Belum Absen';
 
-                if (($sudahAbsenMurid && $sudahAbsenUstadz) || $isBebasKbm) {
+                if (($sudahAbsenMurid && $sudahAbsenUstadz) || $isBebasKbm || $isUjianItem) {
                     $presensiSelesaiCount++;
                 }
 
@@ -149,6 +228,10 @@ class DashboardController extends Controller
                     'status_presensi_ustadz' => $statusPresensiUstadz,
                     'is_bebas_kbm'           => $isBebasKbm,
                     'keterangan_bebas_kbm'   => $keteranganBebasKbm,
+                    'is_ujian'               => $isUjianItem,
+                    'is_ujian_imni'          => $isUjianImniItem,
+                    'nama_ujian'             => $ujianItem?->nama_ujian,
+                    'ujian_id'               => $ujianItem?->id,
                 ];
             });
         }
@@ -235,6 +318,11 @@ class DashboardController extends Controller
             'data' => [
                 'is_libur_hari_ini' => $isLiburHariIni,
                 'keterangan_libur_hari_ini' => $keteranganLiburHariIni,
+                'is_ujian_hari_ini' => $isUjianHariIni,
+                'is_ujian_imni_hari_ini' => $isUjianImniHariIni,
+                'nama_ujian_hari_ini' => $namaUjianHariIni,
+                'ujian_id_hari_ini' => $ujianIdHariIni,
+                'has_active_imni_hari_ini' => $hasActiveImniHariIni,
                 'statistik' => [
                     'total_jadwal_mingguan' => $totalJadwalMingguan,
                     'jadwal_hari_ini' => $jadwalHariIniCount,

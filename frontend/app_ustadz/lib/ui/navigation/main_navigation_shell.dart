@@ -51,6 +51,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     HomeTab(
       onNavigateToPresensiGuru: () => navigateToTab(1, subTabIndex: 1),
       onNavigateToPresensiMurid: () => navigateToTab(1, subTabIndex: 0),
+      onNavigateToUjian: () => _onTabSelected(3),
     ),
     PresensiTab(
       key: ValueKey('presensi_tab_$_presensiSubTab'),

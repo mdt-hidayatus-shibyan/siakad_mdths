@@ -36,7 +36,7 @@
                             <option value="{{ $r->id }}"
                                 class="bg-white dark:bg-zinc-900 text-zinc-800 dark:text-white"
                                 {{ $ruangan_id == $r->id ? 'selected' : '' }}>
-                                {{ $r->nama_ruangan }}
+                                {{ $r->nama_ruangan }}{{ !empty($imniRuanganIds[$r->id]) ? ' (Masa Ujian IMNI)' : '' }}
                             </option>
                         @endforeach
                     </select>
@@ -139,34 +139,53 @@
             </a>
         </div>
     @elseif (!empty($isUjian))
+        @php $isImni = !empty($isUjianImni); @endphp
         <!-- BANNER INFO JADWAL/MASA UJIAN -->
         <div
-            class="mb-6 m3-glass-card p-4 md:p-5 border-violet-500/30 bg-violet-500/10 relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            class="mb-6 m3-glass-card p-4 md:p-5 {{ $isImni ? 'border-amber-500/30 bg-amber-500/10' : 'border-violet-500/30 bg-violet-500/10' }} relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div class="flex items-center gap-3.5">
                 <div
-                    class="w-11 h-11 bg-violet-500/20 text-violet-600 dark:text-violet-400 rounded-2xl flex items-center justify-center text-xl shrink-0 border border-violet-500/30">
-                    <i class="bi bi-file-earmark-check-fill"></i>
+                    class="w-11 h-11 {{ $isImni ? 'bg-amber-500/20 text-amber-600 dark:text-amber-400 border-amber-500/30' : 'bg-violet-500/20 text-violet-600 dark:text-violet-400 border-violet-500/30' }} rounded-2xl flex items-center justify-center text-xl shrink-0 border">
+                    <i class="bi {{ $isImni ? 'bi-mortarboard-fill' : 'bi-file-earmark-check-fill' }}"></i>
                 </div>
                 <div>
                     <div class="flex items-center gap-2">
                         <span
-                            class="px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-700 dark:text-violet-300 font-extrabold text-[10px] uppercase tracking-wider">
-                            Masa Ujian Madrasah
+                            class="px-2 py-0.5 rounded-md {{ $isImni ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300' : 'bg-violet-500/20 text-violet-700 dark:text-violet-300' }} font-extrabold text-[10px] uppercase tracking-wider">
+                            {{ $isImni ? 'Masa Ujian IMNI' : 'Masa Ujian Madrasah' }}
                         </span>
                     </div>
                     <h4 class="text-sm font-black text-zinc-900 dark:text-white mt-0.5">
-                        Tanggal ini bertepatan dengan {{ $namaUjian ?? 'Ujian Madrasah' }}
+                        @if ($isImni)
+                            Kelas ini masa ujian IMNI ({{ $namaUjian ?? 'Ujian IMNI' }})
+                        @else
+                            Tanggal ini bertepatan dengan {{ $namaUjian ?? 'Ujian Madrasah' }}
+                        @endif
                     </h4>
                     <p class="text-xs text-zinc-500 dark:text-zinc-400 font-medium">
-                        Presensi KBM reguler dialihkan ke Presensi Ujian murid dan pengawas ruangan.
+                        @if ($isImni)
+                            Presensi KBM reguler untuk kelas akhir ini dialihkan ke pelaksanaan Ujian IMNI. Kelas non-IMNI tetap berjalan seperti biasa.
+                        @else
+                            Presensi KBM reguler dialihkan ke Presensi Ujian murid dan pengawas ruangan.
+                        @endif
                     </p>
                 </div>
             </div>
-            <a href="{{ route('presensi-ujian.input', ['ruangan_id' => $ruangan_id, 'ujian_id' => $ujianId]) }}"
-                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs shadow-md transition-all shrink-0">
-                <i class="bi bi-box-arrow-up-right text-xs"></i>
-                <span>Buka Presensi Ujian</span>
-            </a>
+            @if ($isImni)
+                @if (Route::has('presensi-imni.index'))
+                    <a href="{{ route('presensi-imni.index') }}"
+                        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-md transition-all shrink-0">
+                        <i class="bi bi-box-arrow-up-right text-xs"></i>
+                        <span>Buka Presensi IMNI</span>
+                    </a>
+                @endif
+            @else
+                <a href="{{ route('presensi-ujian.input', ['ruangan_id' => $ruangan_id, 'ujian_id' => $ujianId]) }}"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs shadow-md transition-all shrink-0">
+                    <i class="bi bi-box-arrow-up-right text-xs"></i>
+                    <span>Buka Presensi Ujian</span>
+                </a>
+            @endif
         </div>
     @endif
 
@@ -373,31 +392,47 @@
                     libur.</p>
             </div>
         @elseif (!empty($isUjian))
-            <!-- STATE MASA UJIAN MADRASAH (FORM KBM DINONAKTIFKAN & DIALIHKAN KE PRESENSI UJIAN) -->
+            @php $isImni = !empty($isUjianImni); @endphp
+            <!-- STATE MASA UJIAN MADRASAH / IMNI (FORM KBM DINONAKTIFKAN) -->
             <div
-                class="m3-glass-card p-8 md:p-12 text-center relative z-10 border-violet-500/30 bg-violet-500/5 shadow-2xs">
+                class="m3-glass-card p-8 md:p-12 text-center relative z-10 {{ $isImni ? 'border-amber-500/30 bg-amber-500/5' : 'border-violet-500/30 bg-violet-500/5' }} shadow-2xs">
                 <div
-                    class="w-16 h-16 bg-violet-500/20 text-violet-600 dark:text-violet-400 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-violet-500/30 text-3xl shadow-sm">
-                    <i class="bi bi-file-earmark-check-fill"></i>
+                    class="w-16 h-16 {{ $isImni ? 'bg-amber-500/20 text-amber-600 dark:text-amber-400 border-amber-500/30' : 'bg-violet-500/20 text-violet-600 dark:text-violet-400 border-violet-500/30' }} rounded-3xl flex items-center justify-center mx-auto mb-4 border text-3xl shadow-sm">
+                    <i class="bi {{ $isImni ? 'bi-mortarboard-fill' : 'bi-file-earmark-check-fill' }}"></i>
                 </div>
-                <h3 class="text-xl font-black text-zinc-900 dark:text-white mb-1 tracking-tight">Masa Ujian Madrasah
+                <h3 class="text-xl font-black text-zinc-900 dark:text-white mb-1 tracking-tight">
+                    {{ $isImni ? 'Kelas Ini Masa Ujian IMNI' : 'Masa Ujian Madrasah' }}
                 </h3>
                 <div
-                    class="inline-block bg-white/80 dark:bg-black/40 py-1.5 px-4 rounded-xl border border-violet-500/20 mt-2">
-                    <p class="text-xs font-black text-violet-700 dark:text-violet-300 tracking-wide uppercase">
-                        Sedang Berlangsung: {{ $namaUjian ?? 'Ujian Madrasah' }}
+                    class="inline-block bg-white/80 dark:bg-black/40 py-1.5 px-4 rounded-xl {{ $isImni ? 'border-amber-500/20' : 'border-violet-500/20' }} border mt-2">
+                    <p class="text-xs font-black {{ $isImni ? 'text-amber-700 dark:text-amber-300' : 'text-violet-700 dark:text-violet-300' }} tracking-wide uppercase">
+                        Sedang Berlangsung: {{ $namaUjian ?? ($isImni ? 'Ujian IMNI' : 'Ujian Madrasah') }}
                     </p>
                 </div>
                 <p class="text-xs font-bold text-zinc-500 dark:text-zinc-400 mt-3 max-w-md mx-auto">
-                    Presensi KBM reguler dinonaktifkan pada tanggal pelaksanaan ujian. Silakan gunakan modul Presensi
-                    Ujian untuk mendata kehadiran murid.
+                    @if ($isImni)
+                        Kelas ini bertepatan dengan masa Ujian IMNI pada tanggal terpilih, sehingga presensi KBM reguler dinonaktifkan untuk kelas ini.
+                    @else
+                        Presensi KBM reguler dinonaktifkan pada tanggal pelaksanaan ujian. Silakan gunakan modul Presensi
+                        Ujian untuk mendata kehadiran murid.
+                    @endif
                 </p>
                 <div class="mt-6">
-                    <a href="{{ route('presensi-ujian.input', ['ruangan_id' => $ruangan_id, 'ujian_id' => $ujianId]) }}"
-                        class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs shadow-md transition-all">
-                        <i class="bi bi-box-arrow-up-right"></i>
-                        <span>Buka Halaman Presensi Ujian</span>
-                    </a>
+                    @if ($isImni)
+                        @if (Route::has('presensi-imni.index'))
+                            <a href="{{ route('presensi-imni.index') }}"
+                                class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-md transition-all">
+                                <i class="bi bi-box-arrow-up-right"></i>
+                                <span>Buka Halaman Presensi IMNI</span>
+                            </a>
+                        @endif
+                    @else
+                        <a href="{{ route('presensi-ujian.input', ['ruangan_id' => $ruangan_id, 'ujian_id' => $ujianId]) }}"
+                            class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs shadow-md transition-all">
+                            <i class="bi bi-box-arrow-up-right"></i>
+                            <span>Buka Halaman Presensi Ujian</span>
+                        </a>
+                    @endif
                 </div>
             </div>
         @elseif (!$jadwal)

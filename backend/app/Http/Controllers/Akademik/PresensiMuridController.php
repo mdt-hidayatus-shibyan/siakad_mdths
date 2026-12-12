@@ -73,36 +73,24 @@ class PresensiMuridController extends Controller
         $isLibur = $checkLibur['is_libur'] && $checkLibur['is_seharian'];
         $keteranganLibur = $isLibur ? $checkLibur['keterangan'] : null;
 
-        // 3. Cek Ujian
-        $ujian = null;
-        if ($ruanganTerpilih && $ruanganTerpilih->level) {
-            $ujian = Ujian::whereDate('tanggal_mulai', '<=', $tanggal)
-                ->whereDate('tanggal_selesai', '>=', $tanggal)
-                ->berlakuUntukLevel($ruanganTerpilih->level)
-                ->first();
+        // 3. Cek Ujian (Pisahkan IMNI agar hanya berlaku untuk kelas akhir IMNI)
+        $ujiansOnDate = Ujian::whereDate('tanggal_mulai', '<=', $tanggal)
+            ->whereDate('tanggal_selesai', '>=', $tanggal)
+            ->get();
+        $jadwalUjiansOnDate = JadwalUjian::with('ujian')
+            ->whereDate('tanggal_ujian', $tanggal)
+            ->get();
 
-            if (!$ujian) {
-                $jadwalUjianAda = JadwalUjian::whereDate('tanggal_ujian', $tanggal)
-                    ->where('level_id', $ruanganTerpilih->level_id)
-                    ->first();
-                if ($jadwalUjianAda) {
-                    $ujian = $jadwalUjianAda->ujian;
-                }
-            }
+        if ($ruanganTerpilih && $ruanganTerpilih->level) {
+            $ujian = Ujian::resolveForTanggalAndLevel($tanggal, $ruanganTerpilih->level, $ujiansOnDate, $jadwalUjiansOnDate);
         } else {
-            $ujian = Ujian::whereDate('tanggal_mulai', '<=', $tanggal)
-                ->whereDate('tanggal_selesai', '>=', $tanggal)
-                ->first();
-            if (!$ujian) {
-                $jadwalUjianAda = JadwalUjian::whereDate('tanggal_ujian', $tanggal)->first();
-                if ($jadwalUjianAda) {
-                    $ujian = $jadwalUjianAda->ujian;
-                }
-            }
+            $ujian = Ujian::findGlobalNonImniForTanggal($tanggal, $ujiansOnDate, $jadwalUjiansOnDate);
         }
         $isUjian = ($ujian != null);
+        $isUjianImni = $ujian ? $ujian->isImni() : false;
         $namaUjian = $ujian ? $ujian->nama_ujian : null;
         $ujianId = $ujian ? $ujian->id : null;
+        $hasActiveImni = Ujian::hasActiveImniForTanggal($tanggal);
 
         // === JIKA HARI EVENT PRESENSI KHUSUS ===
         if ($isEvent) {
@@ -204,6 +192,8 @@ class PresensiMuridController extends Controller
                 'isLibur' => false,
                 'keteranganLibur' => null,
                 'isUjian' => false,
+                'isUjianImni' => false,
+                'hasActiveImni' => false,
                 'namaUjian' => null,
                 'ujianId' => null,
                 'isEvent' => true,
@@ -272,12 +262,16 @@ class PresensiMuridController extends Controller
             $isBebasKbm = $checkSesi['is_libur'];
             $keteranganBebasKbm = $checkSesi['keterangan'];
 
+            $ujianRow = Ujian::resolveForTanggalAndLevel($tanggal, $j->ruangan?->level, $ujiansOnDate, $jadwalUjiansOnDate);
+            $isUjianRow = ($ujianRow != null);
+            $isUjianImniRow = $ujianRow ? $ujianRow->isImni() : false;
+
             $records = $presensiDb->get($j->id, collect());
             $isSudah = $records->isNotEmpty();
 
             if ($isSudah) {
                 $totalSudahAbsen++;
-            } elseif (!$isBebasKbm) {
+            } elseif (!$isBebasKbm && !$isUjianRow) {
                 $totalBelumAbsen++;
             }
 
@@ -298,7 +292,7 @@ class PresensiMuridController extends Controller
             $lastUpdated = $records->max('updated_at');
 
             if ($status_filter === 'sudah' && !$isSudah) continue;
-            if ($status_filter === 'belum' && $isSudah) continue;
+            if ($status_filter === 'belum' && ($isSudah || $isUjianRow)) continue;
 
             $detailProgres[] = [
                 'jadwal' => $j,
@@ -306,6 +300,10 @@ class PresensiMuridController extends Controller
                 'is_sudah' => $isSudah,
                 'is_bebas_kbm' => $isBebasKbm,
                 'keterangan_bebas_kbm' => $keteranganBebasKbm,
+                'is_ujian' => $isUjianRow,
+                'is_ujian_imni' => $isUjianImniRow,
+                'nama_ujian' => $ujianRow?->nama_ujian,
+                'ujian_id' => $ujianRow?->id,
                 'hadir' => $countHadir,
                 'sakit' => $countSakit,
                 'izin' => $countIzin,
@@ -328,6 +326,8 @@ class PresensiMuridController extends Controller
             'isLibur' => $isLibur,
             'keteranganLibur' => $keteranganLibur,
             'isUjian' => $isUjian,
+            'isUjianImni' => $isUjianImni,
+            'hasActiveImni' => $hasActiveImni,
             'namaUjian' => $namaUjian,
             'ujianId' => $ujianId,
             'isEvent' => false,
@@ -380,36 +380,30 @@ class PresensiMuridController extends Controller
         ];
         $hari_ini = $mapHari[$nama_hari_inggris] ?? 'Senin';
 
-        $ruanganTerpilih = $ruangan_id ? Ruangan::with('level')->find($ruangan_id) : null;
-        $ujian = null;
-        if ($ruanganTerpilih && $ruanganTerpilih->level) {
-            $ujian = \App\Models\Ujian\Ujian::whereDate('tanggal_mulai', '<=', $tanggal)
-                ->whereDate('tanggal_selesai', '>=', $tanggal)
-                ->berlakuUntukLevel($ruanganTerpilih->level)
-                ->first();
+        $ujiansOnDate = Ujian::whereDate('tanggal_mulai', '<=', $tanggal)
+            ->whereDate('tanggal_selesai', '>=', $tanggal)
+            ->get();
+        $jadwalUjiansOnDate = JadwalUjian::with('ujian')
+            ->whereDate('tanggal_ujian', $tanggal)
+            ->get();
 
-            if (!$ujian) {
-                $jadwalUjianAda = \App\Models\Ujian\JadwalUjian::whereDate('tanggal_ujian', $tanggal)
-                    ->where('level_id', $ruanganTerpilih->level_id)
-                    ->first();
-                if ($jadwalUjianAda) {
-                    $ujian = $jadwalUjianAda->ujian;
-                }
-            }
-        } else {
-            $ujian = \App\Models\Ujian\Ujian::whereDate('tanggal_mulai', '<=', $tanggal)
-                ->whereDate('tanggal_selesai', '>=', $tanggal)
-                ->first();
-
-            if (!$ujian) {
-                $jadwalUjianAda = \App\Models\Ujian\JadwalUjian::whereDate('tanggal_ujian', $tanggal)->first();
-                if ($jadwalUjianAda) {
-                    $ujian = $jadwalUjianAda->ujian;
-                }
+        $imniRuanganIds = [];
+        foreach ($ruangans as $r) {
+            $uRoom = Ujian::resolveForTanggalAndLevel($tanggal, $r->level, $ujiansOnDate, $jadwalUjiansOnDate);
+            if ($uRoom && $uRoom->isImni()) {
+                $imniRuanganIds[$r->id] = true;
             }
         }
 
+        $ruanganTerpilih = $ruangan_id ? ($ruangans->firstWhere('id', $ruangan_id) ?? Ruangan::with('level')->find($ruangan_id)) : null;
+        if ($ruanganTerpilih && $ruanganTerpilih->level) {
+            $ujian = Ujian::resolveForTanggalAndLevel($tanggal, $ruanganTerpilih->level, $ujiansOnDate, $jadwalUjiansOnDate);
+        } else {
+            $ujian = Ujian::findGlobalNonImniForTanggal($tanggal, $ujiansOnDate, $jadwalUjiansOnDate);
+        }
+
         $isUjian = ($ujian != null);
+        $isUjianImni = $ujian ? $ujian->isImni() : false;
         $namaUjian = $ujian ? $ujian->nama_ujian : null;
         $ujianId = $ujian ? $ujian->id : null;
 
@@ -450,6 +444,8 @@ class PresensiMuridController extends Controller
                 'isLibur',
                 'keteranganLibur',
                 'isUjian',
+                'isUjianImni',
+                'imniRuanganIds',
                 'namaUjian',
                 'ujianId',
                 'isEvent',
@@ -466,7 +462,7 @@ class PresensiMuridController extends Controller
             $isLibur = $checkBebas['is_libur'];
             $keteranganLibur = $checkBebas['keterangan'];
 
-            if (!$isLibur) {
+            if (!$isLibur && !$isUjian) {
                 $jadwal = JadwalPelajaran::with(['mataPelajaran', 'ustadz', 'ruangan.level'])
                     ->where('ruangan_id', $ruangan_id)
                     ->where('hari', $hari_ini)
@@ -496,6 +492,8 @@ class PresensiMuridController extends Controller
             'isLibur',
             'keteranganLibur',
             'isUjian',
+            'isUjianImni',
+            'imniRuanganIds',
             'namaUjian',
             'ujianId',
             'isEvent',
