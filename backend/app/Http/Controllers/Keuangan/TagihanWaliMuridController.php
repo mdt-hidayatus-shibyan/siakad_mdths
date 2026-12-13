@@ -11,6 +11,7 @@ use App\Models\PengaturanTagihan;
 use App\Models\TagihanWaliMurid;
 use App\Models\TahunPelajaran;
 use App\Models\WaliMurid;
+use App\Services\Keuangan\SuratTagihanWaliService;
 use App\Models\Tabungan\Tabungan;
 use App\Models\Tabungan\TransaksiTabungan;
 use Carbon\Carbon;
@@ -1387,6 +1388,112 @@ class TagihanWaliMuridController extends Controller
             'pengasuh',
             'sekretaris',
             'bendahara'
+        ));
+    }
+
+    /**
+     * Halaman Filter & Pratinjau Surat Sisa Tagihan per Wali Murid (Ikhtibar, IMNI, SPP, Ujian, dll.)
+     */
+    public function suratTagihan(Request $request, SuratTagihanWaliService $suratService)
+    {
+        $daftarTahun = TahunPelajaran::orderBy('id', 'asc')->get();
+        $tahunPelajaranId = $request->filled('tahun_id')
+            ? (int) $request->tahun_id
+            : (TahunPelajaran::where('is_active', true)->value('id') ?? $daftarTahun->first()?->id);
+        $tahunPelajaran = TahunPelajaran::find($tahunPelajaranId);
+
+        $daftarKampung = Kampung::orderBy('nama_kampung', 'asc')->get();
+        $selectedKampungId = $request->kampung_id;
+        $selectedKategori = $request->kategori;
+        $search = $request->search;
+        $rincianMode = $request->get('rincian_mode', 'ringkas');
+
+        $result = $suratService->collect($tahunPelajaranId, [
+            'kampung_id'   => $selectedKampungId,
+            'kategori'     => $selectedKategori,
+            'search'       => $search,
+            'rincian_mode' => $rincianMode,
+        ]);
+
+        $items = $result['items'];
+        $summary = $result['summary'];
+        $kategoriTotals = $result['kategori_totals'];
+        $kategoriLabels = SuratTagihanWaliService::KATEGORI_LABELS;
+
+        return view('tagihan-wali.surat-tagihan', compact(
+            'daftarTahun',
+            'tahunPelajaranId',
+            'tahunPelajaran',
+            'daftarKampung',
+            'selectedKampungId',
+            'selectedKategori',
+            'search',
+            'rincianMode',
+            'items',
+            'summary',
+            'kategoriTotals',
+            'kategoriLabels'
+        ));
+    }
+
+    /**
+     * Cetak Surat Sisa Tagihan Wali Murid (Single atau Massal, Kertas A4 Portrait)
+     */
+    public function cetakSuratTagihan(Request $request, SuratTagihanWaliService $suratService)
+    {
+        $daftarTahun = TahunPelajaran::orderBy('id', 'asc')->get();
+        $tahunPelajaranId = $request->filled('tahun_id')
+            ? (int) $request->tahun_id
+            : (TahunPelajaran::where('is_active', true)->value('id') ?? $daftarTahun->first()?->id);
+        $tahunPelajaran = TahunPelajaran::find($tahunPelajaranId);
+
+        $rawWaliIds = $request->input('wali_ids', []);
+        if (is_string($rawWaliIds)) {
+            $rawWaliIds = explode(',', $rawWaliIds);
+        }
+        $waliIds = array_values(array_filter(array_map('intval', (array) $rawWaliIds)));
+        if ($request->filled('wali_id')) {
+            $waliIds[] = (int) $request->wali_id;
+            $waliIds = array_values(array_unique($waliIds));
+        }
+
+        $result = $suratService->collect($tahunPelajaranId, [
+            'kampung_id'    => $request->kampung_id,
+            'kategori'      => $request->kategori,
+            'search'        => $request->search,
+            'wali_ids'      => $waliIds,
+            'include_lunas' => $request->filled('wali_id') || $request->boolean('include_lunas'),
+            'rincian_mode'  => $request->get('rincian_mode', 'ringkas'),
+        ]);
+
+        $items = $result['items'];
+        if ($items->isEmpty()) {
+            return redirect()
+                ->route('tagihan-wali.surat-tagihan', $request->only(['tahun_id', 'kampung_id', 'kategori', 'search', 'rincian_mode']))
+                ->with('warning', 'Tidak ada Wali Murid dengan sisa tagihan yang sesuai filter cetak.');
+        }
+
+        $nomorSuratPrefix = trim((string) $request->get('nomor_surat', '')) ?: 'MDT-HS/KEU/' . date('Y');
+        $tanggalSurat = $request->filled('tanggal_surat') ? Carbon::parse($request->tanggal_surat) : Carbon::now();
+        $batasPembayaran = $request->filled('batas_pembayaran') ? Carbon::parse($request->batas_pembayaran) : null;
+        $catatanTambahan = trim((string) $request->get('catatan_tambahan', ''));
+
+        $pengasuh = Pengurus::getAktifByJabatan('Pengasuh');
+        $sekretaris = Pengurus::getAktifByJabatan('Sekretaris') ?? Pengurus::getAktifByJabatan('Sekretaris Jenderal');
+        $bendahara = Pengurus::getAktifByJabatan('Bendahara') ?? $sekretaris;
+        $kategoriLabels = SuratTagihanWaliService::KATEGORI_LABELS;
+
+        return view('cetak-baru.cetak_surat_tagihan_wali', compact(
+            'items',
+            'tahunPelajaran',
+            'nomorSuratPrefix',
+            'tanggalSurat',
+            'batasPembayaran',
+            'catatanTambahan',
+            'pengasuh',
+            'sekretaris',
+            'bendahara',
+            'kategoriLabels'
         ));
     }
 }

@@ -19,6 +19,13 @@
                 </p>
             </div>
         </div>
+
+        <a href="{{ route('tagihan-wali.surat-tagihan.cetak', ['wali_id' => $wali->id]) }}"
+            target="_blank"
+            class="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-2 shadow-2xs transition-all active:scale-95 shrink-0">
+            <i class="bi bi-envelope-paper-fill"></i>
+            <span>Cetak Surat Sisa Tagihan (A4)</span>
+        </a>
     </div>
 
     <!-- Main Grid Layout -->

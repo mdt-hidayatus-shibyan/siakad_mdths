@@ -105,6 +105,12 @@
                             <span>Print Data</span>
                         </a>
 
+                        <a href="{{ route('tagihan-wali.surat-tagihan', ['kampung_id' => request('kampung_id')]) }}"
+                            class="m3-dropdown-item hover:!text-emerald-600 dark:hover:!text-emerald-400">
+                            <i class="bi bi-envelope-paper-fill text-base text-emerald-600 dark:text-emerald-400"></i>
+                            <span>Surat Sisa Tagihan (A4)</span>
+                        </a>
+
                         @can('tambah wali-murid')
                             <hr class="m3-dropdown-divider">
 

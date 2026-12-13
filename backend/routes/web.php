@@ -986,9 +986,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/laporan', 'laporan')->name('laporan');
         Route::get('/cetak-rekap', 'cetakRekap')->name('cetak-rekap');
 
-        // 4. Cetak Kartu Tagihan / Penarapan KK
+        // 4. Cetak Kartu Tagihan / Penarapan KK & Surat Sisa Tagihan
         Route::get('/cetak-kartu/{wali_id}/{tahun_id}', 'cetakKartu')->name('cetak-kartu');
         Route::get('/cetak-kartu-massal', 'cetakKartuMassal')->name('cetak-kartu-massal');
+        Route::get('/surat-tagihan', 'suratTagihan')->name('surat-tagihan');
+        Route::get('/surat-tagihan/cetak', 'cetakSuratTagihan')->name('surat-tagihan.cetak');
 
         // Detail AJAX Modal
         Route::get('/detail/{id}', 'detail')->name('detail');

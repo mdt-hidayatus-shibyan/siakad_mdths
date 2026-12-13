@@ -30,4 +30,14 @@
         <i class="bi bi-journal-check text-xs"></i>
         <span>Laporan</span>
     </a>
+
+    {{-- TAB 4: SURAT SISA TAGIHAN --}}
+    @php
+        $isSuratTagihan = request()->routeIs('tagihan-wali.surat-tagihan*');
+    @endphp
+    <a href="{{ route('tagihan-wali.surat-tagihan') }}"
+        class="{{ $isSuratTagihan ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shadow-2xs font-black' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-zinc-100/50 dark:hover:bg-zinc-800/50 font-bold border border-transparent' }} h-full px-4 md:px-5 rounded-xl text-xs transition-all whitespace-nowrap flex items-center justify-center gap-1.5 flex-1 xl:flex-none shrink-0 outline-none">
+        <i class="bi bi-envelope-paper-fill text-xs"></i>
+        <span>Surat Tagihan</span>
+    </a>
 </div>
