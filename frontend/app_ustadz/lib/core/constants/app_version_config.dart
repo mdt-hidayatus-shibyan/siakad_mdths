@@ -41,8 +41,8 @@ class AppVersionConfig {
   // ---------------------------------------------------------------------------
   static const String appTitle = 'Ustadz - MDTHS';
   static const String appSubtitle = 'MDT Hidayatus Shibyan';
-  static const String version = '3.6.2';
-  static const String buildNumber = '2026.12.08';
+  static const String version = '3.6.3';
+  static const String buildNumber = '2026.12.09';
   static const String releaseDate = 'Desember 2026';
   static const String statusBadge = 'Versi Stabil';
   static const bool isLatest = true;
@@ -56,34 +56,9 @@ class AppVersionConfig {
   /// Ubah / tambahkan fitur baru di sini:
   static const List<ChangelogEntry> newFeatures = [
     ChangelogEntry(
-      title: 'Kepanitiaan Ikhtibar',
+      title: 'Input Nilai Ujian IMNI',
       description:
-          'Fitur baru khusus Kepanitiaan Ikhtibar untuk mempermudah pengelolaan Pagu Anggaran dan administrasi panitia.',
-    ),
-    ChangelogEntry(
-      title: 'Penyegaran Tampilan',
-      description:
-          'Penyegaran tampilan antarmuka aplikasi untuk meningkatkan pengalaman pengguna, termasuk perbaikan desain visual dan navigasi yang lebih intuitif ala Material 3 Expressive Design System (M3).',
-    ),
-    ChangelogEntry(
-      title: 'Penambahan Warna Aksen Tema',
-      description:
-          'Penambahan opsi warna aksen baru untuk tema aplikasi, memungkinkan pengguna untuk menyesuaikan tampilan sesuai preferensi mereka.',
-    ),
-    ChangelogEntry(
-      title: 'Atur Tata Letak Menu Cepat di Home Screen',
-      description:
-          'Fitur baru untuk memungkinkan pengguna mengatur tata letak menu sesuai kebutuhan.',
-    ),
-    ChangelogEntry(
-      title: 'Pengeluaran Kas Ruangan',
-      description:
-          'Fitur baru untuk mencatat pengeluaran kas ruangan secara lebih efisien dan transparan.',
-    ),
-    ChangelogEntry(
-      title: 'Kepanitiaan IMNI',
-      description:
-          'Fitur baru khusus Kepanitiaan IMNI untuk mempermudah pengelolaan kegiatan dan administrasi panitia.',
+          'Fitur baru untuk input nilai ujian IMNI bagi murid yang mengikuti ujian IMNI di madrasah.',
     ),
   ];
 
@@ -94,16 +69,6 @@ class AppVersionConfig {
       title: 'Perbaikan Sistem',
       description:
           'Pemberitahuan untuk Sesi Login yang telah berakhir agar pengguna dapat masuk kembali dengan lancar.',
-    ),
-    ChangelogEntry(
-      title: 'Perbaikan Presensi IMNI',
-      description:
-          'Perbaikan sistem presensi IMNI agar lebih akurat dan efisien, termasuk perbaikan bug terkait pencatatan kehadiran.',
-    ),
-    ChangelogEntry(
-      title: 'Perbaikan Presensi Murid dan Ustadz Waktu IMNI',
-      description:
-          'Perbaikan sistem presensi IMNI agar lebih akurat dan efisien, termasuk perbaikan bug terkait pencatatan kehadiran.',
     ),
   ];
 

@@ -476,7 +476,9 @@ class JadwalOptionItem {
   final String? waktuSelesai;
   final int? pengawasId;
   final String? pengawasNama;
+  final int totalMurid;
   final int? jumlahDinilai;
+  final String statusInput;
   final bool isPublished;
 
   JadwalOptionItem({
@@ -491,11 +493,22 @@ class JadwalOptionItem {
     this.waktuSelesai,
     this.pengawasId,
     this.pengawasNama,
+    this.totalMurid = 0,
     this.jumlahDinilai,
+    this.statusInput = 'Belum Diisi',
     this.isPublished = false,
   });
 
   factory JadwalOptionItem.fromJson(Map<String, dynamic> json) {
+    final bool published = json['is_published'] ?? false;
+    final int dinilai = json['jumlah_dinilai'] ?? 0;
+    final int total = json['total_murid'] ?? 0;
+    final String derivedStatus = published
+        ? 'Selesai'
+        : (dinilai > 0
+              ? (total > 0 && dinilai >= total ? 'Lengkap (Draf)' : 'Draf')
+              : 'Belum Diisi');
+
     return JadwalOptionItem(
       id: json['id'] ?? 0,
       mataPelajaranId: json['mata_pelajaran_id'],
@@ -508,8 +521,10 @@ class JadwalOptionItem {
       waktuSelesai: json['waktu_selesai'],
       pengawasId: json['pengawas_id'],
       pengawasNama: json['pengawas_nama'],
+      totalMurid: total,
       jumlahDinilai: json['jumlah_dinilai'],
-      isPublished: json['is_published'] ?? false,
+      statusInput: json['status_input'] ?? derivedStatus,
+      isPublished: published,
     );
   }
 }

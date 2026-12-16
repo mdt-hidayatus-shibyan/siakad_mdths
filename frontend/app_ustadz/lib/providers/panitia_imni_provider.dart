@@ -645,6 +645,8 @@ class PanitiaImniProvider extends ChangeNotifier {
 
   List<RuanganOptionItem> get nilaiDaftarRuangan => _nilaiData?.daftarRuangan ?? [];
   List<JadwalOptionItem> get nilaiJadwalList => _nilaiData?.jadwalList ?? [];
+  String get nilaiSelectedRuanganNama => _nilaiData?.selectedRuanganNama ?? '';
+  String get nilaiNamaLevel => _nilaiData?.namaLevel ?? '';
 
   LegerImniDataResponse? get legerData => _legerData;
   int? get legerRuanganId => _legerRuanganId;
@@ -697,16 +699,27 @@ class PanitiaImniProvider extends ChangeNotifier {
     fetchNilaiData(jadwalUjianId: jadwalId);
   }
 
-  void updateNilaiMurid(int muridId, double? score) {
+  void updateNilaiMurid(int muridId, double? score, {bool notify = false}) {
     final idx = _nilaiMuridList.indexWhere((m) => m.muridId == muridId);
     if (idx != -1) {
       _nilaiMuridList[idx].nilai = score;
-      notifyListeners();
+      if (notify) {
+        notifyListeners();
+      }
     }
   }
 
-  Future<bool> simpanNilai({required String action}) async {
-    if (_nilaiData?.ujian == null || _nilaiRuanganId == null || _nilaiJadwalId == null) {
+  Future<bool> simpanNilai({
+    required String action,
+    int? ruanganId,
+    int? jadwalUjianId,
+  }) async {
+    final targetRuanganId = ruanganId ?? _nilaiRuanganId;
+    final targetJadwalId = jadwalUjianId ?? _nilaiJadwalId;
+
+    if (_nilaiData?.ujian == null ||
+        targetRuanganId == null ||
+        targetJadwalId == null) {
       _errorMessage = 'Data form nilai belum lengkap';
       notifyListeners();
       return false;
@@ -721,21 +734,24 @@ class PanitiaImniProvider extends ChangeNotifier {
       final nilaiPayload = <String, dynamic>{};
 
       for (var m in _nilaiMuridList) {
-        if (!m.isLocked && m.nilai != null) {
+        if (!m.isLocked) {
           nilaiPayload[m.muridId.toString()] = m.nilai;
         }
       }
 
       await _repo.simpanNilai(
         ujianId: ujianId,
-        ruanganId: _nilaiRuanganId!,
-        jadwalUjianId: _nilaiJadwalId!,
+        ruanganId: targetRuanganId,
+        jadwalUjianId: targetJadwalId,
         action: action,
         nilai: nilaiPayload,
       );
 
       HapticHelper.confirmSuccess();
-      await fetchNilaiData();
+      await fetchNilaiData(
+        ruanganId: targetRuanganId,
+        jadwalUjianId: targetJadwalId,
+      );
       return true;
     } catch (e) {
       HapticHelper.warning();

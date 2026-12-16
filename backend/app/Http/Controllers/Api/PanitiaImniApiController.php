@@ -1705,7 +1705,17 @@ class PanitiaImniApiController extends Controller
 
         $jadwals = $jadwalQuery->orderBy('tanggal_ujian', 'asc')->orderBy('waktu_mulai', 'asc')->orderBy('id', 'asc')->get();
 
-        $jadwalList = $jadwals->map(function ($j) use ($imniUjianIds, $selectedRuanganId) {
+        $totalMurid = 0;
+        if ($selectedRuanganId) {
+            $totalMurid = PesertaImni::where('tahun_pelajaran_id', $tahunId)
+                ->where(function ($q) use ($selectedRuanganId) {
+                    $q->where('ruangan_asal_id', $selectedRuanganId)
+                        ->orWhere('ruangan_ujian_id', $selectedRuanganId);
+                })
+                ->count();
+        }
+
+        $jadwalList = $jadwals->map(function ($j) use ($imniUjianIds, $selectedRuanganId, $totalMurid) {
             $dinilaiCount = NilaiUjian::whereIn('ujian_id', $imniUjianIds)
                 ->where('ruangan_id', $selectedRuanganId)
                 ->where('jadwal_ujian_id', $j->id)
@@ -1718,6 +1728,13 @@ class PanitiaImniApiController extends Controller
                 ->where('is_published', true)
                 ->exists();
 
+            $statusInput = 'Belum Diisi';
+            if ($isPublished) {
+                $statusInput = 'Selesai';
+            } elseif ($dinilaiCount > 0) {
+                $statusInput = ($dinilaiCount >= $totalMurid && $totalMurid > 0) ? 'Lengkap (Draf)' : 'Draf';
+            }
+
             return [
                 'id' => $j->id,
                 'mata_pelajaran_id' => $j->mata_pelajaran_id,
@@ -1727,7 +1744,9 @@ class PanitiaImniApiController extends Controller
                 'hari_tanggal_singkat' => $j->hari_tanggal_singkat,
                 'waktu_mulai' => $j->jam_mulai_format,
                 'waktu_selesai' => $j->jam_selesai_format,
+                'total_murid' => $totalMurid,
                 'jumlah_dinilai' => $dinilaiCount,
+                'status_input' => $statusInput,
                 'is_published' => $isPublished,
             ];
         });
@@ -1818,7 +1837,7 @@ class PanitiaImniApiController extends Controller
             'ruangan_id' => 'required|exists:ruangans,id',
             'jadwal_ujian_id' => 'required|exists:jadwal_ujians,id',
             'action' => 'required|in:draft,publish',
-            'nilai' => 'required|array',
+            'nilai' => 'present|array',
         ]);
 
         if ($validator->fails()) {
