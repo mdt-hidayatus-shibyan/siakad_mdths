@@ -114,7 +114,7 @@ class WaliMuridController extends Controller
 
     public function edit($id)
     {
-        $wali = WaliMurid::findOrFail($id);
+        $wali = WaliMurid::withCount('murids')->findOrFail($id);
         $kampungs = Kampung::orderBy('nama_kampung', 'asc')->get();
         return view('wali-murid.form', compact('wali', 'kampungs'));
     }
@@ -131,11 +131,49 @@ class WaliMuridController extends Controller
         return redirect()->route('wali-murid.index')->with('success', 'Data Keluarga berhasil diperbarui!');
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
         $wali = WaliMurid::findOrFail($id);
-        $wali->delete();
-        return response()->json(['status' => 'success', 'message' => 'Data Wali Murid berhasil dihapus!'], 200);
+        $jumlahAnak = $wali->murids()->count();
+
+        if ($jumlahAnak > 0) {
+            $pesan = "Tidak dapat menghapus Wali Murid karena masih terhubung dengan {$jumlahAnak} data murid. Lepas atau pindahkan tautan murid terlebih dahulu.";
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'status'  => 'error',
+                    'message' => $pesan,
+                ], 422);
+            }
+
+            return back()->with('error', $pesan);
+        }
+
+        DB::beginTransaction();
+        try {
+            $wali->delete();
+            DB::commit();
+
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'status'   => 'success',
+                    'message'  => 'Data Wali Murid berhasil dihapus!',
+                    'redirect' => route('wali-murid.index'),
+                ], 200);
+            }
+
+            return redirect()->route('wali-murid.index')->with('success', 'Data Wali Murid berhasil dihapus!');
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'status'  => 'error',
+                    'message' => 'Gagal menghapus data: ' . $e->getMessage(),
+                ], 500);
+            }
+
+            return back()->with('error', 'Gagal menghapus data: ' . $e->getMessage());
+        }
     }
 
     public function searchKk(Request $request)

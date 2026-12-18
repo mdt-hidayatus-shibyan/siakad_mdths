@@ -223,5 +223,78 @@
 
         </form>
     </div>
+
+    <!-- KOTAK HAPUS DATA (HANYA MUNCUL SAAT EDIT) -->
+    @if (isset($wali))
+        @can('delete wali-murid')
+            <!-- Danger Zone -->
+            <div class="mt-5 md:mt-6 bg-rose-500/5 dark:bg-rose-950/20 rounded-2xl md:rounded-3xl p-5 sm:p-6 border border-rose-300/40 dark:border-rose-800/40 relative z-10">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+
+                    <div class="flex items-start gap-3.5 flex-1">
+                        <div
+                            class="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 border border-rose-500/30">
+                            <i class="bi bi-exclamation-triangle-fill text-lg"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="text-sm md:text-base font-black text-rose-700 dark:text-rose-400 tracking-tight">
+                                Hapus Data Wali Murid
+                            </h3>
+                            <p class="text-xs font-semibold text-rose-900/80 dark:text-rose-300/80 mt-0.5 max-w-md mb-3">
+                                Tindakan ini permanen dan tidak dapat dibatalkan. Seluruh data kepala keluarga dan tagihan terkait akan dihapus.
+                                @if (($wali->murids_count ?? 0) > 0)
+                                    <span class="block mt-1 text-rose-600 dark:text-rose-400 font-bold">
+                                        Catatan: Masih terdapat {{ $wali->murids_count }} murid tertaut pada KK ini (lepaskan tautan murid di halaman Detail terlebih dahulu sebelum menghapus).
+                                    </span>
+                                @endif
+                            </p>
+
+                            <!-- Checkbox Konfirmasi -->
+                            <label class="inline-flex items-center gap-2.5 cursor-pointer select-none group">
+                                <div class="relative flex items-center justify-center">
+                                    <input type="checkbox" id="verify_delete_wali" class="peer sr-only">
+                                    <div
+                                        class="w-4 h-4 rounded border-2 border-rose-400/60 peer-checked:bg-rose-500 peer-checked:border-rose-500 transition-all bg-white dark:bg-zinc-900">
+                                    </div>
+                                    <i
+                                        class="bi bi-check absolute text-white opacity-0 peer-checked:opacity-100 text-xs font-black transition-opacity pointer-events-none"></i>
+                                </div>
+                                <span
+                                    class="text-[11px] font-black text-rose-700 dark:text-rose-400 uppercase tracking-wider group-hover:text-rose-800 dark:group-hover:text-rose-300 transition-colors">
+                                    Saya mengerti dan ingin menghapus data ini
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Hapus -->
+                    <div class="w-full sm:w-auto shrink-0 mt-2 sm:mt-0">
+                        <form action="{{ route('wali-murid.destroy', $wali->id) }}" method="POST"
+                            class="delete-ajax inline m-0 p-0">
+                            @csrf @method('DELETE')
+                            <button type="submit" id="btn_delete_wali_permanen" disabled
+                                class="h-10 w-full sm:w-auto px-5 bg-rose-600 hover:bg-rose-700 dark:bg-rose-700 dark:hover:bg-rose-600 text-white rounded-xl text-xs font-black shadow-2xs transition-all active:scale-95 flex items-center justify-center gap-1.5 outline-none disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100 border border-rose-500/40">
+                                <i class="bi bi-trash-fill text-xs"></i>
+                                <span>Hapus Permanen</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        @endcan
+
+        @push('script')
+            <script>
+                const verifyDeleteWaliCheckbox = document.getElementById('verify_delete_wali');
+                const btnDeleteWaliPermanen = document.getElementById('btn_delete_wali_permanen');
+
+                if (verifyDeleteWaliCheckbox && btnDeleteWaliPermanen) {
+                    verifyDeleteWaliCheckbox.addEventListener('change', function() {
+                        btnDeleteWaliPermanen.disabled = !this.checked;
+                    });
+                }
+            </script>
+        @endpush
+    @endif
 </x-app-layout>
 
