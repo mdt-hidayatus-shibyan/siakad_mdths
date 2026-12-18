@@ -59,8 +59,12 @@ class PresensiUjianController extends Controller
         $ujianTerpilih = null;
         $dataProgres = collect();
 
-        if ($request->ujian_id) {
-            $ujianTerpilih = Ujian::find($request->ujian_id);
+        $selectedUjianId = $request->filled('ujian_id') && $daftarUjian->contains('id', (int) $request->ujian_id)
+            ? (int) $request->ujian_id
+            : Ujian::defaultSelectedId($daftarUjian);
+
+        if ($selectedUjianId) {
+            $ujianTerpilih = $daftarUjian->firstWhere('id', $selectedUjianId) ?? Ujian::find($selectedUjianId);
             if ($ujianTerpilih) {
                 $dataProgres = $this->presensiUjianService->hitungProgresPresensiRuangan($ujianTerpilih->id, $daftarRuangan);
             }
@@ -126,9 +130,12 @@ class PresensiUjianController extends Controller
                 }
 
                 $daftarUjian = $queryUjian->get();
+                $selectedUjianId = $request->filled('ujian_id') && $daftarUjian->contains('id', (int) $request->ujian_id)
+                    ? (int) $request->ujian_id
+                    : Ujian::defaultSelectedId($daftarUjian);
 
-                if ($request->ujian_id) {
-                    $ujian = Ujian::find($request->ujian_id);
+                if ($selectedUjianId) {
+                    $ujian = $daftarUjian->firstWhere('id', $selectedUjianId) ?? Ujian::find($selectedUjianId);
 
                     if ($ujian) {
                         $jadwals = JadwalUjian::with('mataPelajaran', 'pengawas')
@@ -169,12 +176,15 @@ class PresensiUjianController extends Controller
             }
         }
 
+        $selectedUjianId = $selectedUjianId ?? null;
+
         return view('presensi-ujian.input', compact(
             'daftarTahun',
             'tahunPelajaranId',
             'daftarRuangan',
             'ruanganTerpilih',
             'daftarUjian',
+            'selectedUjianId',
             'jadwals',
             'jadwalTerpilih',
             'muridsWithStatus',
@@ -250,9 +260,12 @@ class PresensiUjianController extends Controller
                     $queryUjian->whereIn('tipe_ujian', ['IMDA 1', 'IMDA 2']);
                 }
                 $daftarUjian = $queryUjian->get();
+                $selectedUjianId = $request->filled('ujian_id') && $daftarUjian->contains('id', (int) $request->ujian_id)
+                    ? (int) $request->ujian_id
+                    : Ujian::defaultSelectedId($daftarUjian);
 
-                if ($request->ujian_id) {
-                    $ujianTerpilih = Ujian::find($request->ujian_id);
+                if ($selectedUjianId) {
+                    $ujianTerpilih = $daftarUjian->firstWhere('id', $selectedUjianId) ?? Ujian::find($selectedUjianId);
 
                     if ($ujianTerpilih) {
                         $rekapResult = $this->presensiUjianService->hitungMatriksRekapPresensi($ujianTerpilih->id, $ruanganTerpilih->id);
@@ -294,13 +307,16 @@ class PresensiUjianController extends Controller
             ->where('tipe_ujian', '!=', 'IMNI')
             ->get();
 
+        $selectedUjianId = $request->filled('ujian_id') && $daftarUjian->contains('id', (int) $request->ujian_id)
+            ? (int) $request->ujian_id
+            : Ujian::defaultSelectedId($daftarUjian);
+
         $ruanganTerpilih = null;
-        $ujianTerpilih = null;
+        $ujianTerpilih = $selectedUjianId ? ($daftarUjian->firstWhere('id', $selectedUjianId) ?? Ujian::find($selectedUjianId)) : null;
         $jadwals = collect();
 
-        if ($request->ruangan_id && $request->ujian_id) {
+        if ($request->ruangan_id && $ujianTerpilih) {
             $ruanganTerpilih = Ruangan::with('level')->find($request->ruangan_id);
-            $ujianTerpilih = Ujian::find($request->ujian_id);
 
             if ($ruanganTerpilih && $ujianTerpilih) {
                 $jadwals = JadwalUjian::with(['mataPelajaran', 'pengawas'])

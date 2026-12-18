@@ -66,10 +66,13 @@ class PersyaratanUjianController extends Controller
                 }
 
                 $daftarUjian = $queryUjian->get();
+                $selectedUjianId = $request->filled('ujian_id') && $daftarUjian->contains('id', (int) $request->ujian_id)
+                    ? (int) $request->ujian_id
+                    : Ujian::defaultSelectedId($daftarUjian);
 
-                // JIKA AGENDA UJIAN DIKLIK
-                if ($request->ujian_id) {
-                    $ujian = Ujian::find($request->ujian_id);
+                // JIKA AGENDA UJIAN TERPILIH
+                if ($selectedUjianId) {
+                    $ujian = $daftarUjian->firstWhere('id', $selectedUjianId) ?? Ujian::find($selectedUjianId);
 
                     // Mengambil jadwal
                     $jadwals = JadwalUjian::with('mataPelajaran')
@@ -84,12 +87,15 @@ class PersyaratanUjianController extends Controller
             }
         }
 
+        $selectedUjianId = $selectedUjianId ?? null;
+
         return view('persyaratan-ujian.index', compact(
             'daftarTahun',
             'tahunPelajaranId',
             'daftarRuangan',
             'ruanganTerpilih',
             'daftarUjian',
+            'selectedUjianId',
             'jadwals',
             'muridsWithStatus',
         ));

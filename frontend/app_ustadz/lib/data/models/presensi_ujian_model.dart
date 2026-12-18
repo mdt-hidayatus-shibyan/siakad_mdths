@@ -5,6 +5,7 @@ class UjianOptionItem {
   final String semester;
   final String tanggalMulai;
   final String tanggalSelesai;
+  final bool isActive;
 
   UjianOptionItem({
     required this.id,
@@ -13,6 +14,7 @@ class UjianOptionItem {
     required this.semester,
     required this.tanggalMulai,
     required this.tanggalSelesai,
+    this.isActive = false,
   });
 
   factory UjianOptionItem.fromJson(Map<String, dynamic> json) {
@@ -23,6 +25,7 @@ class UjianOptionItem {
       semester: json['semester'] ?? '',
       tanggalMulai: json['tanggal_mulai'] ?? '',
       tanggalSelesai: json['tanggal_selesai'] ?? '',
+      isActive: json['is_active'] == true || json['is_active'] == 1,
     );
   }
 }

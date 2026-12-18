@@ -72,6 +72,14 @@
                 <i class="bi bi-printer-fill text-sm"></i>
                 <span>Cetak Rekap</span>
             </a>
+
+            <!-- Tombol Cetak Leger Data Murid SPP (A4 Landscape) -->
+            <a href="{{ route('pembayaran-tagihan.dashboard.cetak-leger', array_filter(['tahun_id' => $tahunPelajaranId, 'bulan_id' => $selectedBulanId, 'ruangan_id' => $selectedRuanganId])) }}"
+                target="_blank"
+                class="h-11 sm:h-[52px] px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black flex items-center justify-center gap-2 shadow-2xs transition-all active:scale-95 shrink-0">
+                <i class="bi bi-table text-sm"></i>
+                <span>Cetak Leger Murid</span>
+            </a>
         </div>
     </div>
 
@@ -443,7 +451,7 @@
                             <th class="py-3 px-4 text-right w-36">Terbayar (Rp)</th>
                             <th class="py-3 px-4 text-right w-36">Tunggakan (Rp)</th>
                             <th class="py-3 px-4 w-32">Progres</th>
-                            <th class="py-3 px-4 text-right w-24">Kasir</th>
+                            <th class="py-3 px-4 text-right w-40">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-zinc-200/60 dark:divide-zinc-800/60">
@@ -486,11 +494,19 @@
                                     </div>
                                 </td>
                                 <td class="py-3 px-4 text-right">
-                                    <a href="{{ route('pembayaran-tagihan.leger', array_filter(['tahun_id' => $tahunPelajaranId, 'ruangan_id' => $row->ruangan_id, 'pengaturan_tagihan_id' => $row->pengaturan_tagihan_id])) }}"
-                                        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-600 text-amber-600 hover:text-white border border-amber-500/20 text-[10px] font-black uppercase tracking-wider transition-all"
-                                        title="Buka Kasir Leger SPP Ruangan Ini">
-                                        <i class="bi bi-wallet2"></i> Leger
-                                    </a>
+                                    <div class="inline-flex items-center justify-end gap-1.5">
+                                        <a href="{{ route('pembayaran-tagihan.dashboard.cetak-leger', array_filter(['tahun_id' => $tahunPelajaranId, 'bulan_id' => $selectedBulanId, 'ruangan_id' => $row->ruangan_id])) }}"
+                                            target="_blank"
+                                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-500/10 hover:bg-indigo-600 text-indigo-600 hover:text-white border border-indigo-500/20 text-[10px] font-black uppercase tracking-wider transition-all"
+                                            title="Cetak Data Murid Leger Pembayaran SPP Ruangan Ini">
+                                            <i class="bi bi-printer-fill"></i> Cetak
+                                        </a>
+                                        <a href="{{ route('pembayaran-tagihan.leger', array_filter(['tahun_id' => $tahunPelajaranId, 'ruangan_id' => $row->ruangan_id, 'pengaturan_tagihan_id' => $row->pengaturan_tagihan_id])) }}"
+                                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-600 text-amber-600 hover:text-white border border-amber-500/20 text-[10px] font-black uppercase tracking-wider transition-all"
+                                            title="Buka Kasir Leger SPP Ruangan Ini">
+                                            <i class="bi bi-wallet2"></i> Leger
+                                        </a>
+                                    </div>
                                 </td>
                             </tr>
                         @empty

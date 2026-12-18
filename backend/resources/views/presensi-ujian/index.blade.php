@@ -23,8 +23,8 @@
                         class="m3-input-glass w-full !pl-9 !pr-9 appearance-none cursor-pointer text-xs font-bold">
                         <option value="">-- Pilih Pelaksanaan Ujian --</option>
                         @foreach ($daftarUjian as $uj)
-                            <option value="{{ $uj->id }}" {{ request('ujian_id') == $uj->id ? 'selected' : '' }}>
-                                {{ $uj->nama_ujian }}
+                            <option value="{{ $uj->id }}" {{ $ujianTerpilih?->id == $uj->id ? 'selected' : '' }}>
+                                {{ $uj->nama_ujian }}{{ $uj->is_active ? ' (Aktif)' : '' }}
                             </option>
                         @endforeach
                     </select>
@@ -44,7 +44,7 @@
     </div>
 
     <!-- AREA KONTEN UTAMA -->
-    @if (request('ujian_id') && $ujianTerpilih)
+    @if ($ujianTerpilih)
 
         <!-- Grid Kartu Progres -->
         <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-5 animate-[modalFadeIn_0.2s_ease-out]">

@@ -10,6 +10,7 @@ class SyaratUjianProvider extends ChangeNotifier {
   SyaratUjianDataResponse? _data;
   int? _selectedRuanganId;
   int? _selectedUjianId;
+  bool _hasExplicitUjianSelection = false;
 
   String _searchQuery = '';
   String _filterStatus = 'Semua'; // 'Semua', 'Lunas', 'Dispensasi', 'Terkunci'
@@ -38,8 +39,12 @@ class SyaratUjianProvider extends ChangeNotifier {
 
   UjianOptionItem? get currentUjian {
     if (daftarUjian.isEmpty) return null;
+    if (_selectedUjianId != null) {
+      final matched = daftarUjian.where((u) => u.id == _selectedUjianId);
+      if (matched.isNotEmpty) return matched.first;
+    }
     return daftarUjian.firstWhere(
-      (u) => u.id == _selectedUjianId,
+      (u) => u.isActive,
       orElse: () => daftarUjian.first,
     );
   }
@@ -82,12 +87,16 @@ class SyaratUjianProvider extends ChangeNotifier {
     try {
       final res = await _repo.getSyaratUjianData(
         ruanganId: ruanganId ?? _selectedRuanganId,
-        ujianId: ujianId ?? _selectedUjianId,
+        ujianId:
+            ujianId ?? (_hasExplicitUjianSelection ? _selectedUjianId : null),
       );
 
       _data = res;
       _selectedRuanganId = res.selectedRuanganId;
-      _selectedUjianId = res.selectedUjianId;
+      final activeUjian = res.daftarUjian.where((u) => u.isActive).firstOrNull;
+      _selectedUjianId = _hasExplicitUjianSelection
+          ? res.selectedUjianId
+          : (activeUjian?.id ?? res.selectedUjianId);
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');
     } finally {
@@ -100,12 +109,14 @@ class SyaratUjianProvider extends ChangeNotifier {
     if (_selectedRuanganId == ruanganId) return;
     _selectedRuanganId = ruanganId;
     _selectedUjianId = null;
+    _hasExplicitUjianSelection = false;
     fetchData(ruanganId: ruanganId);
   }
 
   void selectUjian(int ujianId) {
-    if (_selectedUjianId == ujianId) return;
+    if (_selectedUjianId == ujianId && _hasExplicitUjianSelection) return;
     _selectedUjianId = ujianId;
+    _hasExplicitUjianSelection = true;
     fetchData(ruanganId: _selectedRuanganId, ujianId: ujianId);
   }
 
@@ -193,6 +204,7 @@ class SyaratUjianProvider extends ChangeNotifier {
     _data = null;
     _selectedRuanganId = null;
     _selectedUjianId = null;
+    _hasExplicitUjianSelection = false;
     _searchQuery = '';
     _filterStatus = 'Semua';
     _isLoading = false;

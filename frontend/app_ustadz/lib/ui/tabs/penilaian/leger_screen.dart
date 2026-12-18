@@ -45,11 +45,10 @@ class _LegerRuanganScreenState extends State<LegerRuanganScreen> {
 
   Future<void> _loadData() async {
     final p = context.read<NilaiProvider>();
-    int? uId =
-        widget.ujianId ?? p.selectedUjianId ?? p.daftarUjian.firstOrNull?.id;
+    int? uId = widget.ujianId ?? p.selectedUjianId ?? p.currentUjian?.id;
     if (uId == null || uId == 0) {
       await p.fetchMapelJadwal(ruanganId: widget.ruanganId);
-      uId = p.selectedUjianId ?? p.daftarUjian.firstOrNull?.id;
+      uId = p.selectedUjianId ?? p.currentUjian?.id;
     }
     if (uId != null && uId > 0) {
       await p.fetchLeger(ruanganId: widget.ruanganId, ujianId: uId);

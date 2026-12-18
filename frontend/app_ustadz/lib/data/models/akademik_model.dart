@@ -436,6 +436,7 @@ class UjianAgendaItem {
   final String semester;
   final String? tanggalMulai;
   final String? tanggalSelesai;
+  final bool isActive;
 
   UjianAgendaItem({
     required this.id,
@@ -444,6 +445,7 @@ class UjianAgendaItem {
     required this.semester,
     this.tanggalMulai,
     this.tanggalSelesai,
+    this.isActive = false,
   });
 
   factory UjianAgendaItem.fromJson(Map<String, dynamic> json) {
@@ -454,6 +456,7 @@ class UjianAgendaItem {
       semester: json['semester'] ?? '-',
       tanggalMulai: json['tanggal_mulai'],
       tanggalSelesai: json['tanggal_selesai'],
+      isActive: json['is_active'] == true || json['is_active'] == 1,
     );
   }
 }

@@ -223,6 +223,7 @@ class AkademikProvider extends ChangeNotifier {
 
   int? _selectedAgendaUjianId;
   int? get selectedAgendaUjianId => _selectedAgendaUjianId;
+  bool _hasExplicitAgendaUjian = false;
 
   bool _onlyMyJadwalUjian = false;
   bool get onlyMyJadwalUjian => _onlyMyJadwalUjian;
@@ -232,12 +233,14 @@ class AkademikProvider extends ChangeNotifier {
     _selectedRuanganUjianId = ruanganId;
     _selectedAgendaUjianId =
         null; // Reset agar otomatis ambil agenda valid untuk ruangan itu
+    _hasExplicitAgendaUjian = false;
     fetchJadwalUjian(ruanganId: ruanganId);
   }
 
   void selectAgendaUjian(int ujianId) {
-    if (_selectedAgendaUjianId == ujianId) return;
+    if (_selectedAgendaUjianId == ujianId && _hasExplicitAgendaUjian) return;
     _selectedAgendaUjianId = ujianId;
+    _hasExplicitAgendaUjian = true;
     fetchJadwalUjian(ruanganId: _selectedRuanganUjianId, ujianId: ujianId);
   }
 
@@ -253,15 +256,22 @@ class AkademikProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      final requestedUjianId =
+          ujianId ?? (_hasExplicitAgendaUjian ? _selectedAgendaUjianId : null);
       _jadwalUjianData = await _repository.getJadwalUjian(
         ruanganId: ruanganId ?? _selectedRuanganUjianId,
-        ujianId: ujianId ?? _selectedAgendaUjianId,
+        ujianId: requestedUjianId,
         onlyMe: _onlyMyJadwalUjian,
       );
 
       if (_jadwalUjianData != null) {
         _selectedRuanganUjianId = _jadwalUjianData!.selectedRuanganId;
-        _selectedAgendaUjianId = _jadwalUjianData!.selectedUjianId;
+        final activeUjian = _jadwalUjianData!.daftarUjian
+            .where((u) => u.isActive)
+            .firstOrNull;
+        _selectedAgendaUjianId = _hasExplicitAgendaUjian
+            ? _jadwalUjianData!.selectedUjianId
+            : (activeUjian?.id ?? _jadwalUjianData!.selectedUjianId);
       }
     } catch (e) {
       _jadwalUjianError = e.toString().replaceAll('Exception: ', '');
@@ -300,6 +310,7 @@ class AkademikProvider extends ChangeNotifier {
     _jadwalUjianData = null;
     _selectedRuanganUjianId = null;
     _selectedAgendaUjianId = null;
+    _hasExplicitAgendaUjian = false;
     _onlyMyJadwalUjian = false;
     notifyListeners();
   }

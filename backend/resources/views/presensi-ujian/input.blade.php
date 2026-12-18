@@ -50,8 +50,8 @@
                         @foreach ($daftarUjian as $uj)
                             <option value="{{ $uj->id }}"
                                 class="bg-white dark:bg-zinc-900 text-zinc-800 dark:text-white"
-                                {{ request('ujian_id') == $uj->id ? 'selected' : '' }}>
-                                {{ $uj->nama_ujian }}
+                                {{ ($selectedUjianId ?? request('ujian_id')) == $uj->id ? 'selected' : '' }}>
+                                {{ $uj->nama_ujian }}{{ $uj->is_active ? ' (Aktif)' : '' }}
                             </option>
                         @endforeach
                     </select>
@@ -94,7 +94,7 @@
     </div>
 
     <!-- AREA KONTEN UTAMA -->
-    @if ($ruanganTerpilih && request('ujian_id') && $jadwalTerpilih)
+    @if ($ruanganTerpilih && ($selectedUjianId ?? request('ujian_id')) && $jadwalTerpilih)
         @if ($muridsWithStatus->isEmpty())
             <x-empty-state icon="bi-people" title="Ruangan Kosong"
                 message="Belum ada murid aktif yang terdaftar di ruangan {{ $ruanganTerpilih->nama_ruangan }}." />
@@ -111,7 +111,7 @@
 
             <form action="{{ route('presensi-ujian.store') }}" method="POST" class="relative z-10 space-y-5">
                 @csrf
-                <input type="hidden" name="ujian_id" value="{{ request('ujian_id') }}">
+                <input type="hidden" name="ujian_id" value="{{ $selectedUjianId ?? request('ujian_id') }}">
                 <input type="hidden" name="ruangan_id" value="{{ $ruanganTerpilih->id }}">
                 <input type="hidden" name="jadwal_ujian_id" value="{{ $jadwalTerpilih->id }}">
 
@@ -156,7 +156,7 @@
                                 <span>Set Semua Hadir</span>
                             </button>
 
-                            <a href="{{ route('presensi-ujian.cetak-dhpu', ['ujian_id' => request('ujian_id'), 'ruangan_id' => $ruanganTerpilih->id, 'jadwal_ujian_id' => $jadwalTerpilih->id, 'mode' => 'terisi']) }}"
+                            <a href="{{ route('presensi-ujian.cetak-dhpu', ['ujian_id' => $selectedUjianId ?? request('ujian_id'), 'ruangan_id' => $ruanganTerpilih->id, 'jadwal_ujian_id' => $jadwalTerpilih->id, 'mode' => 'terisi']) }}"
                                 target="_blank"
                                 class="h-9 px-3.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all shadow-2xs">
                                 <i class="bi bi-printer text-xs"></i>

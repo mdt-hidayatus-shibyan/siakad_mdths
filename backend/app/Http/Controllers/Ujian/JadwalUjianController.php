@@ -22,16 +22,26 @@ class JadwalUjianController extends Controller
     public function index(Request $request)
     {
         // =========================================================================
-        // 1. TENTUKAN TAHUN PELAJARAN & UJIAN YANG MAU DITAMPILKAN
-        // =========================================================================
         $tahunPelajaranId = $request->input('tahun_id');
-        $ujianId = $request->input('ujian_id'); // Tambahan filter spesifik ujian (opsional)
 
         // Jika tidak ada filter tahun, cari Tahun Pelajaran yang statusnya aktif
         if (!$tahunPelajaranId) {
             $tahunAktif = TahunPelajaran::where('is_active', true)->first();
             $tahunPelajaranId = $tahunAktif ? $tahunAktif->id : null;
         }
+
+        // Ambil daftar ujian lebih awal agar bisa menentukan default ujian aktif
+        $daftarUjian = collect();
+        if ($tahunPelajaranId) {
+            $daftarUjian = Ujian::where('tahun_pelajaran_id', $tahunPelajaranId)
+                ->where('tipe_ujian', '!=', 'IMNI')
+                ->orderBy('id', 'desc')
+                ->get();
+        }
+
+        $ujianId = $request->has('ujian_id')
+            ? ($request->filled('ujian_id') ? (int) $request->input('ujian_id') : null)
+            : Ujian::defaultSelectedId($daftarUjian);
 
         // =========================================================================
         // 2. AMBIL DATA LEVEL / KELAS (Sebagai pengganti Ruangan)
@@ -117,15 +127,6 @@ class JadwalUjianController extends Controller
         // =========================================================================
         $daftarTahun = TahunPelajaran::orderBy('id', 'desc')->get();
 
-        // (Opsional) Kirim data daftar ujian untuk dropdown filter kedua (khusus IMDA)
-        $daftarUjian = collect();
-        if ($tahunPelajaranId) {
-            $daftarUjian = Ujian::where('tahun_pelajaran_id', $tahunPelajaranId)
-                ->where('tipe_ujian', '!=', 'IMNI')
-                ->orderBy('id', 'desc')
-                ->get();
-        }
-
         return view('jadwal-ujian.index', compact(
             'levels',           // Pengganti $ruangans
             'matrix',           // Berisi data 3D [Tanggal][Waktu][Level]
@@ -206,12 +207,28 @@ class JadwalUjianController extends Controller
 
     public function create(Request $request)
     {
-        $tahun_pelajaran_id = $request->tahun_pelajaran_id;
-        $ujian_id = $request->ujian_id;
+        $tahun_pelajaran_id = $request->tahun_pelajaran_id ?? TahunPelajaran::where('is_active', true)->value('id');
         $level_id = $request->level_id; // <-- UBAH KE LEVEL
 
         // Tarik Master Data
         $tahunPelajarans = TahunPelajaran::orderBy('id', 'asc')->get();
+
+        $ujians = collect();
+        if ($tahun_pelajaran_id) {
+            $ujiansQuery = Ujian::where('tahun_pelajaran_id', $tahun_pelajaran_id)
+                ->where('tipe_ujian', '!=', 'IMNI');
+            if ($level_id) {
+                $levelTerpilih = Level::find($level_id);
+                if ($levelTerpilih) {
+                    $ujiansQuery->berlakuUntukLevel($levelTerpilih);
+                }
+            }
+            $ujians = $ujiansQuery->get();
+        }
+
+        $ujian_id = $request->filled('ujian_id') && $ujians->contains('id', (int) $request->ujian_id)
+            ? (int) $request->ujian_id
+            : Ujian::defaultSelectedId($ujians);
 
         $levelsQuery = Level::orderBy('id');
         if ($ujian_id) {
@@ -226,19 +243,6 @@ class JadwalUjianController extends Controller
             }
         }
         $levels = $levelsQuery->get();
-
-        $ujians = collect();
-        if ($tahun_pelajaran_id) {
-            $ujiansQuery = Ujian::where('tahun_pelajaran_id', $tahun_pelajaran_id)
-                ->where('tipe_ujian', '!=', 'IMNI');
-            if ($level_id) {
-                $levelTerpilih = Level::find($level_id);
-                if ($levelTerpilih) {
-                    $ujiansQuery->berlakuUntukLevel($levelTerpilih);
-                }
-            }
-            $ujians = $ujiansQuery->get();
-        }
 
         $dates = [];
         $existingJadwal = collect();

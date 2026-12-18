@@ -103,7 +103,7 @@
                                     @forelse ($daftarUjianTpq as $uj)
                                         <option value="{{ $uj->id }}"
                                             {{ $selectedUjianTpqId == $uj->id ? 'selected' : '' }}>
-                                            {{ $uj->nama_ujian }}
+                                            {{ $uj->nama_ujian }}{{ $uj->is_active ? ' (Aktif)' : '' }}
                                         </option>
                                     @empty
                                         <option value="">-- Belum ada ujian IMNI TPQ --</option>

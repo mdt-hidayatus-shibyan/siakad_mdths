@@ -50,8 +50,8 @@
                         class="m3-input-glass w-full !pl-9 !pr-9 appearance-none cursor-pointer disabled:opacity-50">
                         <option value="">-- Pilih Ujian --</option>
                         @foreach ($daftarUjian as $uj)
-                            <option value="{{ $uj->id }}" {{ request('ujian_id') == $uj->id ? 'selected' : '' }}>
-                                {{ $uj->nama_ujian }}
+                            <option value="{{ $uj->id }}" {{ ($selectedUjianId ?? request('ujian_id')) == $uj->id ? 'selected' : '' }}>
+                                {{ $uj->nama_ujian }}{{ $uj->is_active ? ' (Aktif)' : '' }}
                             </option>
                         @endforeach
                     </select>
@@ -73,7 +73,7 @@
 
 
     <!-- AREA KARTU PERSYARATAN -->
-    @if (request('ruangan_id') && request('ujian_id'))
+    @if ($ruanganTerpilih && ($selectedUjianId ?? request('ujian_id')))
         @php
             $totalSemua = count($muridsWithStatus);
             $totalTidakIkut = $muridsWithStatus->where('tidak_ikut_ujian', true)->count();
@@ -199,7 +199,7 @@
                             @if ($isTidakIkut)
                                 <!-- Tombol Batalkan Tidak Ikut (Kembalikan jadi peserta) -->
                                 <button type="button"
-                                    onclick="pemicuBatalkanTidakIkut({{ request('ujian_id') }}, {{ $murid->id }}, '{{ addslashes($murid->nama_lengkap) }}')"
+                                    onclick="pemicuBatalkanTidakIkut({{ $selectedUjianId ?? request('ujian_id') }}, {{ $murid->id }}, '{{ addslashes($murid->nama_lengkap) }}')"
                                     class="px-3 py-1.5 bg-sky-500/10 hover:bg-sky-500/20 text-sky-600 dark:text-sky-400 border border-sky-500/30 font-black text-xs uppercase tracking-wider rounded-xl transition-all active:scale-95 outline-none shadow-2xs flex items-center justify-center gap-1.5 group/btn">
                                     <i
                                         class="bi bi-arrow-counterclockwise text-sm group-hover/btn:rotate-180 transition-transform"></i>
@@ -209,7 +209,7 @@
                                 @if ($isLocked)
                                     <!-- Tombol Beri Dispensasi -->
                                     <button type="button"
-                                        onclick="pemicuDispensasi({{ request('ujian_id') }}, {{ $murid->id }}, '{{ addslashes($murid->nama_lengkap) }}')"
+                                        onclick="pemicuDispensasi({{ $selectedUjianId ?? request('ujian_id') }}, {{ $murid->id }}, '{{ addslashes($murid->nama_lengkap) }}')"
                                         class="px-3 py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30 font-black text-xs uppercase tracking-wider rounded-xl transition-all active:scale-95 outline-none shadow-2xs flex items-center justify-center gap-1.5 group/btn">
                                         <i
                                             class="bi bi-journal-check text-sm group-hover/btn:scale-110 transition-transform"></i>
@@ -219,7 +219,7 @@
 
                                 <!-- Tombol Tandai Tidak Ikut -->
                                 <button type="button"
-                                    onclick="pemicuTandaiTidakIkut({{ request('ujian_id') }}, {{ $murid->id }}, '{{ addslashes($murid->nama_lengkap) }}')"
+                                    onclick="pemicuTandaiTidakIkut({{ $selectedUjianId ?? request('ujian_id') }}, {{ $murid->id }}, '{{ addslashes($murid->nama_lengkap) }}')"
                                     class="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30 font-black text-xs uppercase tracking-wider rounded-xl transition-all active:scale-95 outline-none shadow-2xs flex items-center justify-center gap-1.5 group/btn"
                                     title="Tandai murid tidak mengikuti ujian ini agar tidak diwajibkan dalam target nilai">
                                     <i

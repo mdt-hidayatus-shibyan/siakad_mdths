@@ -76,7 +76,11 @@ class _LaporanUjianScreenState extends State<LaporanUjianScreen> {
     if (data != null && data.daftarUjian.isNotEmpty) {
       final exists = data.daftarUjian.any((u) => u.id == _selectedUjianId);
       if (!exists) {
-        _selectedUjianId = data.ujian?.id ?? data.daftarUjian.first.id;
+        final activeUjian = data.daftarUjian
+            .where((u) => u.isActive)
+            .firstOrNull;
+        _selectedUjianId =
+            data.ujian?.id ?? activeUjian?.id ?? data.daftarUjian.first.id;
       }
     }
 
@@ -294,7 +298,13 @@ class _LaporanUjianScreenState extends State<LaporanUjianScreen> {
             key: ValueKey('ujian_${_selectedUjianId}_${data.ruanganId}'),
             initialValue: data.daftarUjian.any((uj) => uj.id == _selectedUjianId)
                 ? _selectedUjianId
-                : (data.daftarUjian.isNotEmpty ? data.daftarUjian.first.id : null),
+                : (data.daftarUjian.isNotEmpty
+                      ? (data.daftarUjian
+                                .where((uj) => uj.isActive)
+                                .firstOrNull
+                                ?.id ??
+                            data.daftarUjian.first.id)
+                      : null),
             isExpanded: true,
             decoration: InputDecoration(
               labelText: 'Agenda Ujian',
@@ -311,7 +321,7 @@ class _LaporanUjianScreenState extends State<LaporanUjianScreen> {
               return DropdownMenuItem<int>(
                 value: uj.id,
                 child: Text(
-                  '${uj.namaUjian} (${uj.semester})',
+                  '${uj.namaUjian} (${uj.semester})${uj.isActive ? ' • Aktif' : ''}',
                   style: const TextStyle(fontSize: 13),
                   overflow: TextOverflow.ellipsis,
                 ),

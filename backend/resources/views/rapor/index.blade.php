@@ -82,8 +82,8 @@
                         class="m3-input-glass w-full !pl-9 !pr-9 appearance-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                         <option value="">-- Pilih Pelaksanaan Ujian --</option>
                         @foreach ($daftarUjian as $uj)
-                            <option value="{{ $uj->id }}" {{ request('ujian_id') == $uj->id ? 'selected' : '' }}>
-                                {{ $uj->nama_ujian }}
+                            <option value="{{ $uj->id }}" {{ $ujianTerpilih?->id == $uj->id ? 'selected' : '' }}>
+                                {{ $uj->nama_ujian }}{{ $uj->is_active ? ' (Aktif)' : '' }}
                             </option>
                         @endforeach
                     </select>
@@ -97,7 +97,7 @@
     </div>
 
     <!-- AREA TABEL CETAK RAPOR -->
-    @if (request('ruangan_id') && request('ujian_id'))
+    @if ($ruanganTerpilih && $ujianTerpilih)
         @php
             $isAkhirTahun = in_array($ujianTerpilih->tipe_ujian ?? '', ['IMDA 2', 'IMNI']);
         @endphp

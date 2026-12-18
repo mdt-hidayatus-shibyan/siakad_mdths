@@ -227,7 +227,7 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                   ),
                   initialValue: provider.daftarUjian.any((u) => u.id == provider.selectedUjianId)
                       ? provider.selectedUjianId
-                      : (provider.daftarUjian.isNotEmpty ? provider.daftarUjian.first.id : null),
+                      : provider.currentUjian?.id,
                   decoration: const InputDecoration(
                     labelText: 'Agenda Ujian',
                     prefixIcon: Icon(Icons.auto_stories_rounded, size: 18),
@@ -240,7 +240,7 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                     return DropdownMenuItem<int>(
                       value: u.id,
                       child: Text(
-                        '${u.namaUjian} (${u.semester})',
+                        '${u.namaUjian} (${u.semester})${u.isActive ? ' • Aktif' : ''}',
                         style: const TextStyle(fontSize: 13),
                         overflow: TextOverflow.ellipsis,
                       ),

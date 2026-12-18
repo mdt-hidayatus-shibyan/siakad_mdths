@@ -44,8 +44,8 @@
                         class="m3-input-glass w-full !pl-9 !pr-9 appearance-none cursor-pointer disabled:opacity-50">
                         <option value="">-- Pilih Ujian --</option>
                         @foreach ($daftarUjian as $uj)
-                            <option value="{{ $uj->id }}" {{ request('ujian_id') == $uj->id ? 'selected' : '' }}>
-                                {{ $uj->nama_ujian }}
+                            <option value="{{ $uj->id }}" {{ $ujianTerpilih?->id == $uj->id ? 'selected' : '' }}>
+                                {{ $uj->nama_ujian }}{{ $uj->is_active ? ' (Aktif)' : '' }}
                             </option>
                         @endforeach
                     </select>
@@ -65,7 +65,7 @@
     </div>
 
     <!-- AREA KONTEN UTAMA -->
-    @if (request('ruangan_id') && request('ujian_id'))
+    @if ($ruanganTerpilih && $ujianTerpilih)
 
         @if ($jadwals->isEmpty() || $murids->isEmpty())
             <!-- STATE TIDAK MEMENUHI SYARAT -->

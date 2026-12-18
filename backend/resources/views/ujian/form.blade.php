@@ -156,6 +156,17 @@
                 </div>
             </div>
 
+            <!-- Baris 5: Status Aktif Ujian -->
+            <div class="p-3.5 rounded-2xl bg-zinc-50/70 dark:bg-zinc-900/50 border border-zinc-200/70 dark:border-zinc-800/80 flex items-center justify-between gap-3">
+                <div>
+                    <div class="text-xs font-extrabold text-zinc-800 dark:text-zinc-200">Status Ujian Aktif</div>
+                    <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                        Jika aktif, ujian ini otomatis terpilih secara default pada pilihan select option ujian di web &amp; aplikasi ustadz.
+                    </p>
+                </div>
+                <x-toggle name="is_active" :checked="isset($ujian) ? (bool) $ujian->is_active : (bool) old('is_active', false)" activeText="Aktif" inactiveText="Nonaktif" />
+            </div>
+
         </div>
     </div>
 

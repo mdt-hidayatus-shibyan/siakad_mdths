@@ -14,7 +14,7 @@
                 <input type="hidden" name="tahun_id" value="{{ $tahunPelajaranId }}">
 
                 @php
-                    $isLengkap = request('ruangan_id') && request('ujian_id');
+                    $isLengkap = $ruanganTerpilih && ($selectedUjianId ?? request('ujian_id'));
                 @endphp
 
                 <!-- Filter Ruangan -->
@@ -48,8 +48,8 @@
                         class="m3-input-glass w-full !pl-9 !pr-9 appearance-none cursor-pointer disabled:opacity-50">
                         <option value="">-- Pilih Ujian --</option>
                         @foreach ($daftarUjian as $uj)
-                            <option value="{{ $uj->id }}" {{ request('ujian_id') == $uj->id ? 'selected' : '' }}>
-                                {{ $uj->nama_ujian }}
+                            <option value="{{ $uj->id }}" {{ ($selectedUjianId ?? request('ujian_id')) == $uj->id ? 'selected' : '' }}>
+                                {{ $uj->nama_ujian }}{{ $uj->is_active ? ' (Aktif)' : '' }}
                             </option>
                         @endforeach
                     </select>
@@ -104,13 +104,13 @@
     </div>
 
     <!-- AREA LIST FLOATING CARDS -->
-    @if (request('ruangan_id') && request('ujian_id') && request('jadwal_ujian_id'))
+    @if ($ruanganTerpilih && ($selectedUjianId ?? request('ujian_id')) && request('jadwal_ujian_id'))
         <div class="relative z-10 animate-[modalFadeIn_0.2s_ease-out]">
 
             <form action="{{ route('nilai-ujian.store') }}" method="POST" class="relative z-10 flex flex-col gap-4"
                 id="formNilaiUjian">
                 @csrf
-                <input type="hidden" name="ujian_id" value="{{ request('ujian_id') }}">
+                <input type="hidden" name="ujian_id" value="{{ $selectedUjianId ?? request('ujian_id') }}">
                 <input type="hidden" name="ruangan_id" value="{{ request('ruangan_id') }}">
                 <input type="hidden" name="jadwal_ujian_id" value="{{ request('jadwal_ujian_id') }}">
 

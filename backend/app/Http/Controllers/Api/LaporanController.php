@@ -941,7 +941,8 @@ class LaporanController extends Controller
         }
 
         $selectedUjianId = $request->filled('ujian_id') ? (int) $request->ujian_id : null;
-        $ujian = ($selectedUjianId ? $daftarUjian->firstWhere('id', $selectedUjianId) : null) ?? $daftarUjian->first();
+        $ujian = ($selectedUjianId ? $daftarUjian->firstWhere('id', $selectedUjianId) : null)
+            ?? Ujian::defaultSelected($daftarUjian, true);
 
         if (!$ujian) {
             return response()->json([
@@ -1104,6 +1105,7 @@ class LaporanController extends Controller
                     'nama_ujian' => $ujian->nama_ujian,
                     'tipe_ujian' => $ujian->tipe_ujian ?? 'IMDA',
                     'semester' => $ujian->semester->nama_semester ?? ($ujian->semester ?? '-'),
+                    'is_active' => (bool) $ujian->is_active,
                 ],
                 'tahun_pelajaran' => $tahunAktif->nama_lengkap ?? ($tahunAktif->nama_masehi ?? 'Tahun Aktif'),
                 'total_murid' => $totalMuridCount,
@@ -1119,6 +1121,7 @@ class LaporanController extends Controller
                     'nama_ujian' => $u->nama_ujian,
                     'tipe_ujian' => $u->tipe_ujian ?? 'IMDA',
                     'semester' => $u->semester->nama_semester ?? ($u->semester ?? '-'),
+                    'is_active' => (bool) $u->is_active,
                 ]),
                 'ruangan_list' => $accessibleRuangans->map(fn($r) => [
                     'id' => $r->id,

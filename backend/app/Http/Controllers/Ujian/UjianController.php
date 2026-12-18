@@ -55,7 +55,9 @@ class UjianController extends Controller
 
     public function store(UjianRequest $request)
     {
-        Ujian::create($request->validated());
+        $data = $request->validated();
+        $data['is_active'] = $request->boolean('is_active');
+        Ujian::create($data);
 
         return response()->json([
             'status' => 'success',
@@ -80,11 +82,30 @@ class UjianController extends Controller
     public function update(UjianRequest $request, $id)
     {
         $ujian = Ujian::findOrFail($id);
-        $ujian->update($request->validated());
+        $data = $request->validated();
+        $data['is_active'] = $request->boolean('is_active');
+        $ujian->update($data);
 
         return response()->json([
             'status' => 'success',
             'message' => 'Data Ujian berhasil diperbarui!'
+        ], 200);
+    }
+
+    public function toggleStatus(Request $request, $id)
+    {
+        $request->validate([
+            'is_active' => 'required|boolean',
+        ]);
+
+        $ujian = Ujian::findOrFail($id);
+        $ujian->is_active = $request->boolean('is_active');
+        $ujian->save();
+
+        return response()->json([
+            'status'  => 'success',
+            'message' => 'Status Ujian berhasil diperbarui!',
+            'reload'  => false,
         ], 200);
     }
 

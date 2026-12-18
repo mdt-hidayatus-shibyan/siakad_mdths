@@ -48,10 +48,13 @@
                         class="m3-input-glass w-full !pl-9 !pr-9 appearance-none cursor-pointer">
                         <option value="">-- Pilih Agenda Ujian --</option>
                         @foreach ($daftarUjian as $uj)
-                            <option value="{{ $uj->id }}" {{ request('ujian_id') == $uj->id ? 'selected' : '' }}>
+                            <option value="{{ $uj->id }}" {{ ($selectedUjianId ?? request('ujian_id')) == $uj->id ? 'selected' : '' }}>
                                 {{ $uj->nama_ujian }}
                                 @if ($uj->tipe_ujian === 'IMNI')
                                     (IMNI)
+                                @endif
+                                @if ($uj->is_active)
+                                    (Aktif)
                                 @endif
                             </option>
                         @endforeach
@@ -62,10 +65,10 @@
                 </div>
 
                 <!-- Tombol Cetak Dokumen -->
-                @if (request('ujian_id') && ($bintangLevel->count() > 0 || $bintangRuangan->count() > 0))
+                @if (($selectedUjianId ?? request('ujian_id')) && ($bintangLevel->count() > 0 || $bintangRuangan->count() > 0))
                     <div
                         class="w-full sm:w-auto shrink-0 border-t sm:border-t-0 sm:border-l border-zinc-200/80 dark:border-zinc-800 pt-2.5 sm:pt-0 sm:pl-2.5">
-                        <a href="{{ route('bintang-pelajar.cetak', ['ujian_id' => request('ujian_id'), 'tahun_id' => $tahunPelajaranId]) }}"
+                        <a href="{{ route('bintang-pelajar.cetak', ['ujian_id' => ($selectedUjianId ?? request('ujian_id')), 'tahun_id' => $tahunPelajaranId]) }}"
                             target="_blank"
                             class="m3-btn-secondary w-full sm:w-auto h-10 px-4 group/btn inline-flex items-center justify-center gap-2">
                             <i class="bi bi-printer text-sm"></i>
@@ -78,7 +81,7 @@
     </div>
 
     <!-- AREA KONTEN -->
-    @if (request('ujian_id'))
+    @if ($selectedUjianId ?? request('ujian_id'))
 
         <!-- 1. BINTANG LEVEL / TINGKAT -->
         <div class="mb-10 animate-[modalFadeIn_0.2s_ease-out]">
@@ -99,7 +102,7 @@
                     </div>
                 </div>
 
-                <a href="{{ route('bintang-pelajar.cetak', ['ujian_id' => request('ujian_id'), 'tahun_id' => $tahunPelajaranId, 'kategori' => 'level']) }}"
+                <a href="{{ route('bintang-pelajar.cetak', ['ujian_id' => ($selectedUjianId ?? request('ujian_id')), 'tahun_id' => $tahunPelajaranId, 'kategori' => 'level']) }}"
                     target="_blank"
                     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-xs font-bold transition-all border border-zinc-200 dark:border-zinc-700 self-start sm:self-auto">
                     <i class="bi bi-printer text-xs"></i>
@@ -235,7 +238,7 @@
                     </div>
                 </div>
 
-                <a href="{{ route('bintang-pelajar.cetak', ['ujian_id' => request('ujian_id'), 'tahun_id' => $tahunPelajaranId, 'kategori' => 'ruangan']) }}"
+                <a href="{{ route('bintang-pelajar.cetak', ['ujian_id' => ($selectedUjianId ?? request('ujian_id')), 'tahun_id' => $tahunPelajaranId, 'kategori' => 'ruangan']) }}"
                     target="_blank"
                     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-xs font-bold transition-all border border-zinc-200 dark:border-zinc-700 self-start sm:self-auto">
                     <i class="bi bi-printer text-xs"></i>

@@ -41,8 +41,8 @@ class AppVersionConfig {
   // ---------------------------------------------------------------------------
   static const String appTitle = 'Ustadz - MDTHS';
   static const String appSubtitle = 'MDT Hidayatus Shibyan';
-  static const String version = '3.6.3';
-  static const String buildNumber = '2026.12.09';
+  static const String version = '3.6.4';
+  static const String buildNumber = '2026.12.10';
   static const String releaseDate = 'Desember 2026';
   static const String statusBadge = 'Versi Stabil';
   static const bool isLatest = true;
@@ -59,6 +59,10 @@ class AppVersionConfig {
       title: 'Input Nilai Ujian IMNI',
       description:
           'Fitur baru untuk input nilai ujian IMNI bagi murid yang mengikuti ujian IMNI di madrasah.',
+    ),
+    ChangelogEntry(
+      title: 'Default Seleksi Agenda Ujian',
+      description: 'Default Pilihan opsi Ujian Aktif',
     ),
   ];
 

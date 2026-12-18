@@ -63,7 +63,7 @@
                         @foreach ($daftarUjian as $uj)
                             <option value="{{ $uj->id }}"
                                 {{ (string) ($ujianTerpilih?->id) === (string) $uj->id ? 'selected' : '' }}>
-                                {{ $uj->nama_ujian }}
+                                {{ $uj->nama_ujian }}{{ $uj->is_active ? ' (Aktif)' : '' }}
                             </option>
                         @endforeach
                     </select>

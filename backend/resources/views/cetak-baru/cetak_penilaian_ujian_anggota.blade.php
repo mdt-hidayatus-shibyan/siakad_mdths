@@ -201,7 +201,7 @@
                     <option value="">Agenda Ujian: Tulis Manual</option>
                     @foreach ($daftarUjian as $uj)
                         <option value="{{ $uj->id }}" {{ (string) $selectedUjianId === (string) $uj->id ? 'selected' : '' }}>
-                            {{ $uj->nama_ujian }}
+                            {{ $uj->nama_ujian }}{{ $uj->is_active ? ' (Aktif)' : '' }}
                         </option>
                     @endforeach
                 </select>

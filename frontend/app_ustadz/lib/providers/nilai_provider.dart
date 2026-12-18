@@ -12,6 +12,7 @@ class NilaiProvider extends ChangeNotifier {
 
   int? _selectedRuanganId;
   int? _selectedUjianId;
+  bool _hasExplicitUjianSelection = false;
   JadwalMapelNilaiItem? _selectedJadwal;
 
   bool _isLoading = false;
@@ -37,12 +38,15 @@ class NilaiProvider extends ChangeNotifier {
   JadwalMapelNilaiItem? get selectedJadwal => _selectedJadwal;
 
   UjianItem? get currentUjian {
-    if (_selectedUjianId == null || daftarUjian.isEmpty) return null;
-    try {
-      return daftarUjian.firstWhere((u) => u.id == _selectedUjianId);
-    } catch (_) {
-      return daftarUjian.firstOrNull;
+    if (daftarUjian.isEmpty) return null;
+    if (_selectedUjianId != null) {
+      final matched = daftarUjian.where((u) => u.id == _selectedUjianId);
+      if (matched.isNotEmpty) return matched.first;
     }
+    return daftarUjian.firstWhere(
+      (u) => u.isActive,
+      orElse: () => daftarUjian.first,
+    );
   }
 
   RuanganNilaiItem? get currentRuangan {
@@ -76,12 +80,16 @@ class NilaiProvider extends ChangeNotifier {
 
     try {
       final rId = ruanganId ?? _selectedRuanganId;
-      final uId = ujianId ?? _selectedUjianId;
+      final uId =
+          ujianId ?? (_hasExplicitUjianSelection ? _selectedUjianId : null);
       final res = await _repo.getMapelJadwal(ruanganId: rId, ujianId: uId);
       _mapelJadwalData = res;
 
       _selectedRuanganId = res.selectedRuanganId;
-      _selectedUjianId = res.selectedUjianId;
+      final activeUjian = res.daftarUjian.where((u) => u.isActive).firstOrNull;
+      _selectedUjianId = _hasExplicitUjianSelection
+          ? res.selectedUjianId
+          : (activeUjian?.id ?? res.selectedUjianId);
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');
     } finally {
@@ -94,13 +102,15 @@ class NilaiProvider extends ChangeNotifier {
     if (_selectedRuanganId == ruanganId) return;
     _selectedRuanganId = ruanganId;
     _selectedUjianId = null;
+    _hasExplicitUjianSelection = false;
     notifyListeners();
     await fetchMapelJadwal(ruanganId: ruanganId);
   }
 
   Future<void> selectUjian(int ujianId) async {
-    if (_selectedUjianId == ujianId) return;
+    if (_selectedUjianId == ujianId && _hasExplicitUjianSelection) return;
     _selectedUjianId = ujianId;
+    _hasExplicitUjianSelection = true;
     notifyListeners();
     await fetchMapelJadwal(ruanganId: _selectedRuanganId, ujianId: ujianId);
   }
@@ -297,6 +307,7 @@ class NilaiProvider extends ChangeNotifier {
     _legerData = null;
     _selectedRuanganId = null;
     _selectedUjianId = null;
+    _hasExplicitUjianSelection = false;
     _selectedJadwal = null;
     _isLoading = false;
     _isSaving = false;

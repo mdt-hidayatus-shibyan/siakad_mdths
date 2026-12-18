@@ -78,6 +78,7 @@ class NilaiUjianController extends Controller
                 'semester' => $u->semester->nama_semester ?? ($u->semester_id == 9 ? 'Semester 1 (Ganjil)' : 'Semester 2 (Genap)'),
                 'tanggal_mulai' => $u->tanggal_mulai ? (is_string($u->tanggal_mulai) ? $u->tanggal_mulai : $u->tanggal_mulai->format('Y-m-d')) : date('Y-m-d'),
                 'tanggal_selesai' => $u->tanggal_selesai ? (is_string($u->tanggal_selesai) ? $u->tanggal_selesai : $u->tanggal_selesai->format('Y-m-d')) : date('Y-m-d'),
+                'is_active' => (bool) $u->is_active,
             ];
         });
 
@@ -132,12 +133,13 @@ class NilaiUjianController extends Controller
                     'semester' => $u->semester->nama_semester ?? ($u->semester_id == 9 ? 'Semester 1 (Ganjil)' : 'Semester 2 (Genap)'),
                     'tanggal_mulai' => $u->tanggal_mulai ? (is_string($u->tanggal_mulai) ? $u->tanggal_mulai : $u->tanggal_mulai->format('Y-m-d')) : date('Y-m-d'),
                     'tanggal_selesai' => $u->tanggal_selesai ? (is_string($u->tanggal_selesai) ? $u->tanggal_selesai : $u->tanggal_selesai->format('Y-m-d')) : date('Y-m-d'),
+                    'is_active' => (bool) $u->is_active,
                 ];
             });
 
-        $selectedUjianId = $request->ujian_id ? (int) $request->ujian_id : ($daftarUjian->first()['id'] ?? null);
+        $selectedUjianId = $request->ujian_id ? (int) $request->ujian_id : Ujian::defaultSelectedId($daftarUjian, true);
         if (!$daftarUjian->contains('id', $selectedUjianId)) {
-            $selectedUjianId = $daftarUjian->first()['id'] ?? null;
+            $selectedUjianId = Ujian::defaultSelectedId($daftarUjian, true);
         }
 
         // 3. Ambil Jadwal Mapel Ujian sesuai Ujian & Level Ruangan
@@ -736,12 +738,13 @@ class NilaiUjianController extends Controller
                     'semester' => $u->semester->nama_semester ?? ($u->semester_id == 9 ? 'Semester 1 (Ganjil)' : 'Semester 2 (Genap)'),
                     'tanggal_mulai' => $u->tanggal_mulai ? (is_string($u->tanggal_mulai) ? $u->tanggal_mulai : $u->tanggal_mulai->format('Y-m-d')) : date('Y-m-d'),
                     'tanggal_selesai' => $u->tanggal_selesai ? (is_string($u->tanggal_selesai) ? $u->tanggal_selesai : $u->tanggal_selesai->format('Y-m-d')) : date('Y-m-d'),
+                    'is_active' => (bool) $u->is_active,
                 ];
             });
 
-        $selectedUjianId = $request->ujian_id ? (int) $request->ujian_id : ($daftarUjian->first()['id'] ?? null);
+        $selectedUjianId = $request->ujian_id ? (int) $request->ujian_id : Ujian::defaultSelectedId($daftarUjian, true);
         if (!$daftarUjian->contains('id', $selectedUjianId)) {
-            $selectedUjianId = $daftarUjian->first()['id'] ?? null;
+            $selectedUjianId = Ujian::defaultSelectedId($daftarUjian, true);
         }
 
         $muridList = collect();
@@ -800,6 +803,16 @@ class NilaiUjianController extends Controller
                     'alasan_dispensasi' => $disp?->alasan_izin,
                     'dispensasi_oleh' => $disp?->pemberiIzin?->nama_lengkap ?? $disp?->pemberiIzin?->name ?? 'Wali Ruangan',
                     'status_syarat' => $statusSyarat,
+                    'imda_terbit' => (bool) ($m->imda_terbit ?? false),
+                    'imda_lunas' => (bool) ($m->imda_lunas ?? false),
+                    'imda_label' => $m->imda_label ?? ($ujianModel->tipe_ujian ?? 'IMDA'),
+                    'imda_status' => $m->imda_status ?? 'Belum Lunas',
+                    'tunggakan_imda_nominal' => (int) ($m->tunggakan_imda_nominal ?? 0),
+                    'spp_terbit' => (bool) ($m->spp_terbit ?? false),
+                    'spp_menunggak' => (bool) ($m->spp_menunggak ?? false),
+                    'tunggakan_spp_nominal' => (int) ($m->tunggakan_spp_nominal ?? 0),
+                    'tunggakan_spp_bulan_count' => (int) ($m->tunggakan_spp_bulan_count ?? 0),
+                    'tunggakan_spp_bulan' => $m->tunggakan_spp_bulan ?? [],
                 ];
             });
 

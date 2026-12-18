@@ -37,9 +37,11 @@ class _JadwalUjianTabViewState extends State<JadwalUjianTabView> {
     final onlyMyJadwal = akademik.onlyMyJadwalUjian;
     final isWali = ujianData?.isWaliRuangan ?? false;
     final isAllTasks = (ujianData?.selectedRuanganId == 0);
-    final selectedUjian = (ujianData?.daftarUjian ?? [])
-        .where((u) => u.id == ujianData?.selectedUjianId)
-        .firstOrNull ??
+    final selectedUjian =
+        (ujianData?.daftarUjian ?? [])
+            .where((u) => u.id == ujianData?.selectedUjianId)
+            .firstOrNull ??
+        (ujianData?.daftarUjian ?? []).where((u) => u.isActive).firstOrNull ??
         (ujianData?.daftarUjian ?? []).firstOrNull;
     final isImni = selectedUjian?.tipeUjian.toUpperCase() == 'IMNI' ||
         selectedUjian?.namaUjian.toUpperCase().contains('IMNI') == true;
@@ -112,7 +114,6 @@ class _JadwalUjianTabViewState extends State<JadwalUjianTabView> {
     return RefreshIndicator(
       onRefresh: () => akademik.fetchJadwalUjian(
         ruanganId: akademik.selectedRuanganUjianId,
-        ujianId: akademik.selectedAgendaUjianId,
       ),
       color: primaryColor,
       child: ListView(
@@ -380,7 +381,11 @@ class _JadwalUjianTabViewState extends State<JadwalUjianTabView> {
                   )
                       ? ujianData?.selectedUjianId
                       : ((ujianData?.daftarUjian ?? []).isNotEmpty
-                          ? ujianData!.daftarUjian.first.id
+                          ? (ujianData!.daftarUjian.firstWhere(
+                                (u) => u.isActive,
+                                orElse: () => ujianData.daftarUjian.first,
+                              ))
+                              .id
                           : null),
                   decoration: const InputDecoration(
                     labelText: 'Agenda Ujian',
@@ -394,7 +399,7 @@ class _JadwalUjianTabViewState extends State<JadwalUjianTabView> {
                     return DropdownMenuItem<int>(
                       value: u.id,
                       child: Text(
-                        '${u.namaUjian} (${u.semester})',
+                        '${u.namaUjian} (${u.semester})${u.isActive ? ' • Aktif' : ''}',
                         style: const TextStyle(fontSize: 13),
                         overflow: TextOverflow.ellipsis,
                       ),

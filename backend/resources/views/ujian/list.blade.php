@@ -81,26 +81,34 @@
 
         <!-- Action Buttons Section -->
         <div
-            class="flex items-center justify-end gap-1.5 relative z-10 w-full sm:w-auto border-t sm:border-none border-zinc-100 dark:border-zinc-800/60 pt-2.5 sm:pt-0">
+            class="flex items-center justify-between sm:justify-end gap-3 sm:gap-3.5 relative z-10 w-full sm:w-auto border-t sm:border-none border-zinc-100 dark:border-zinc-800/60 pt-2.5 sm:pt-0">
 
             @can('update ujian')
-                <a href="{{ route('ujian.edit', $item->id) }}"
-                    class="min-w-[34px] min-h-[34px] w-8.5 h-8.5 rounded-xl bg-blue-50 dark:bg-blue-900/30 border border-blue-200/60 dark:border-blue-800/40 text-blue-600 dark:text-blue-400 flex items-center justify-center hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-all hover:scale-105 active:scale-95 shadow-2xs action-modal outline-none"
-                    title="Edit">
-                    <i class="bi bi-pencil-fill text-xs"></i>
-                </a>
+                <x-toggle-status :is-active="$item->is_active" :url="route('ujian.toggle-status', $item->id)" />
+
+                <div class="hidden sm:block w-px h-6 bg-zinc-200 dark:bg-zinc-800 transition-colors duration-300"></div>
             @endcan
 
-            @can('delete ujian')
-                <form action="{{ route('ujian.destroy', $item->id) }}" method="POST" class="delete-ajax inline m-0 p-0">
-                    @csrf @method('DELETE')
-                    <button type="submit"
-                        class="min-w-[34px] min-h-[34px] w-8.5 h-8.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200/60 dark:border-rose-800/40 text-rose-600 dark:text-rose-400 flex items-center justify-center hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-all hover:scale-105 active:scale-95 shadow-2xs outline-none"
-                        title="Hapus">
-                        <i class="bi bi-trash-fill text-xs"></i>
-                    </button>
-                </form>
-            @endcan
+            <div class="flex items-center gap-1.5">
+                @can('update ujian')
+                    <a href="{{ route('ujian.edit', $item->id) }}"
+                        class="min-w-[34px] min-h-[34px] w-8.5 h-8.5 rounded-xl bg-blue-50 dark:bg-blue-900/30 border border-blue-200/60 dark:border-blue-800/40 text-blue-600 dark:text-blue-400 flex items-center justify-center hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-all hover:scale-105 active:scale-95 shadow-2xs action-modal outline-none"
+                        title="Edit">
+                        <i class="bi bi-pencil-fill text-xs"></i>
+                    </a>
+                @endcan
+
+                @can('delete ujian')
+                    <form action="{{ route('ujian.destroy', $item->id) }}" method="POST" class="delete-ajax inline m-0 p-0">
+                        @csrf @method('DELETE')
+                        <button type="submit"
+                            class="min-w-[34px] min-h-[34px] w-8.5 h-8.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200/60 dark:border-rose-800/40 text-rose-600 dark:text-rose-400 flex items-center justify-center hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-all hover:scale-105 active:scale-95 shadow-2xs outline-none"
+                            title="Hapus">
+                            <i class="bi bi-trash-fill text-xs"></i>
+                        </button>
+                    </form>
+                @endcan
+            </div>
 
         </div>
     </div>

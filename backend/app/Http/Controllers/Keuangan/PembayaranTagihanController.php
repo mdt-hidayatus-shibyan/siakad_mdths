@@ -13,6 +13,7 @@ use App\Models\PengaturanTagihan;
 use App\Models\Ruangan;
 use App\Models\TagihanMurid;
 use App\Models\TahunPelajaran;
+use App\Repositories\MuridRuanganRepository;
 use App\Services\PembayaranTagihanService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,10 +21,12 @@ use Illuminate\Support\Facades\DB;
 class PembayaranTagihanController extends Controller
 {
     protected $pembayaranService;
+    protected $muridRuanganRepo;
 
-    public function __construct(PembayaranTagihanService $pembayaranService)
+    public function __construct(PembayaranTagihanService $pembayaranService, MuridRuanganRepository $muridRuanganRepo)
     {
         $this->pembayaranService = $pembayaranService;
+        $this->muridRuanganRepo = $muridRuanganRepo;
     }
 
     public function index(Request $request)
@@ -431,9 +434,197 @@ class PembayaranTagihanController extends Controller
     }
 
     /**
-     * Helper penyusun data agregasi dashboard khusus tagihan SPP / Syahriyah
+     * Cetak Leger Pembayaran SPP Per Murid (A4 Landscape)
      */
-    private function buildSppDashboardData(Request $request): array
+    public function cetakLegerDashboard(Request $request)
+    {
+        $base = $this->resolveSppDashboardFilters($request);
+
+        $daftarRuangan = $base['daftarRuangan'];
+        $selectedRuanganId = $base['selectedRuanganId'];
+        $daftarBulan = $base['daftarBulan'];
+        $masterSppIds = $base['masterSppIds'];
+        $tahunPelajaranId = $base['tahunPelajaranId'];
+
+        $targetRuangans = $selectedRuanganId
+            ? $daftarRuangan->where('id', $selectedRuanganId)->values()
+            : $daftarRuangan->values();
+
+        $allSppTagihans = collect();
+        if ($targetRuangans->isNotEmpty()) {
+            $allSppTagihans = $this->querySppTagihans($targetRuangans->pluck('id')->toArray(), $masterSppIds)
+                ->groupBy('ruangan_id');
+        }
+
+        $legerPerRuangan = $targetRuangans->map(function ($ruangan) use ($tahunPelajaranId, $daftarBulan, $allSppTagihans) {
+            $murids = $this->muridRuanganRepo->getMuridAktifByRuanganAndTahun($ruangan->id, $tahunPelajaranId);
+            $roomTagihans = $allSppTagihans->get($ruangan->id, collect());
+
+            if ($murids->isEmpty() && $roomTagihans->isEmpty()) {
+                return null;
+            }
+
+            $tagihansByMurid = $roomTagihans->groupBy('murid_id');
+
+            $bulanStats = [];
+            foreach ($daftarBulan as $bln) {
+                $bulanStats[$bln->id] = [
+                    'total' => 0,
+                    'lunas' => 0,
+                    'donatur' => 0,
+                    'belum' => 0,
+                    'lunas_dan_donatur' => 0,
+                ];
+            }
+
+            $muridLunasSemuaCount = 0;
+            $totalTerbayarNominal = 0.0;
+            $totalTunggakanNominal = 0.0;
+            $totalDonaturNominal = 0.0;
+            $totalTagihanCount = 0;
+            $totalTagihanTerpenuhi = 0;
+
+            $rows = $murids->map(function ($murid) use (
+                $daftarBulan,
+                $tagihansByMurid,
+                &$bulanStats,
+                &$muridLunasSemuaCount,
+                &$totalTerbayarNominal,
+                &$totalTunggakanNominal,
+                &$totalDonaturNominal,
+                &$totalTagihanCount,
+                &$totalTagihanTerpenuhi
+            ) {
+                $muridTagsByBulan = $tagihansByMurid->get($murid->id, collect())->keyBy('bulan_hijriyah_id');
+
+                $selBulan = [];
+                $issuedCount = 0;
+                $terpenuhiCount = 0;
+                $lunasCount = 0;
+                $donaturCount = 0;
+                $belumCount = 0;
+                $terbayarNom = 0.0;
+                $tunggakanNom = 0.0;
+                $donaturNom = 0.0;
+
+                foreach ($daftarBulan as $bln) {
+                    $t = $muridTagsByBulan->get($bln->id);
+                    if (!$t) {
+                        $selBulan[$bln->id] = (object) ['status' => 'belum_terbit', 'nominal' => 0];
+                        continue;
+                    }
+
+                    $issuedCount++;
+                    $totalTagihanCount++;
+                    $bulanStats[$bln->id]['total']++;
+                    $nom = (float) $t->nominal_tagihan;
+
+                    if ($t->status_bayar === 'Lunas') {
+                        $lunasCount++;
+                        $terpenuhiCount++;
+                        $totalTagihanTerpenuhi++;
+                        $terbayarNom += $nom;
+                        $totalTerbayarNominal += $nom;
+                        $bulanStats[$bln->id]['lunas']++;
+                        $bulanStats[$bln->id]['lunas_dan_donatur']++;
+                        $selBulan[$bln->id] = (object) ['status' => 'lunas', 'nominal' => $nom];
+                    } elseif (in_array($t->status_bayar, ['Ditanggung Donatur', 'Bebas/Gratis', 'Bebas SPP', 'Gratis'])) {
+                        $donaturCount++;
+                        $terpenuhiCount++;
+                        $totalTagihanTerpenuhi++;
+                        $donaturNom += $nom;
+                        $totalDonaturNominal += $nom;
+                        $bulanStats[$bln->id]['donatur']++;
+                        $bulanStats[$bln->id]['lunas_dan_donatur']++;
+                        $selBulan[$bln->id] = (object) ['status' => 'donatur', 'nominal' => $nom];
+                    } else {
+                        $belumCount++;
+                        $tunggakanNom += $nom;
+                        $totalTunggakanNominal += $nom;
+                        $bulanStats[$bln->id]['belum']++;
+                        $selBulan[$bln->id] = (object) ['status' => 'belum', 'nominal' => $nom];
+                    }
+                }
+
+                if ($issuedCount > 0 && $terpenuhiCount >= $issuedCount) {
+                    $muridLunasSemuaCount++;
+                }
+
+                return (object) [
+                    'murid' => $murid,
+                    'sel_bulan' => $selBulan,
+                    'issued_count' => $issuedCount,
+                    'terpenuhi_count' => $terpenuhiCount,
+                    'lunas_count' => $lunasCount,
+                    'donatur_count' => $donaturCount,
+                    'belum_count' => $belumCount,
+                    'terbayar_nominal' => $terbayarNom,
+                    'tunggakan_nominal' => $tunggakanNom,
+                    'donatur_nominal' => $donaturNom,
+                ];
+            })->values();
+
+            if ($rows->isEmpty()) {
+                return null;
+            }
+
+            return (object) [
+                'ruangan' => $ruangan,
+                'rows' => $rows,
+                'bulan_stats' => $bulanStats,
+                'murid_lunas_semua_count' => $muridLunasSemuaCount,
+                'total_terbayar_nominal' => $totalTerbayarNominal,
+                'total_tunggakan_nominal' => $totalTunggakanNominal,
+                'total_donatur_nominal' => $totalDonaturNominal,
+                'total_tagihan_count' => $totalTagihanCount,
+                'total_tagihan_terpenuhi' => $totalTagihanTerpenuhi,
+            ];
+        })->filter()->values();
+
+        return view('cetak-baru.cetak_leger_pembayaran_spp', [
+            'tahunPelajaran' => $base['tahunPelajaran'],
+            'ruanganTerpilih' => $base['ruanganTerpilih'],
+            'daftarBulan' => $daftarBulan,
+            'selectedBulanId' => $base['selectedBulanId'],
+            'bulanTerpilih' => $base['bulanTerpilih'],
+            'legerPerRuangan' => $legerPerRuangan,
+            'pengasuh' => Pengurus::getAktifByJabatan('Pengasuh'),
+            'bendahara' => Pengurus::getAktifByJabatan('Bendahara')
+                ?? Pengurus::getAktifByJabatan('Sekretaris Jenderal'),
+        ]);
+    }
+
+    /**
+     * Query standar TagihanMurid khusus SPP / Syahriyah pada ruangan terpilih
+     */
+    private function querySppTagihans(array $ruanganIds, array $masterSppIds)
+    {
+        if (empty($ruanganIds)) {
+            return collect();
+        }
+
+        return TagihanMurid::with(['pengaturanTagihan', 'ruangan.level.tingkat', 'bulanHijriyah'])
+            ->whereIn('ruangan_id', $ruanganIds)
+            ->where(function ($q) use ($masterSppIds) {
+                $q->where('nama_tagihan_spesifik', 'LIKE', '%SPP%')
+                    ->orWhere('nama_tagihan_spesifik', 'LIKE', '%Syahriyah%');
+                if (!empty($masterSppIds)) {
+                    $q->orWhereIn('pengaturan_tagihan_id', $masterSppIds);
+                }
+            })
+            ->where(function ($q) {
+                $q->where('status_bayar', 'Lunas')
+                    ->orWhereHas('murid', function ($mq) {
+                        $mq->where('status', 'Aktif');
+                    });
+            })
+            ->get();
+    }
+
+    /**
+     * Helper resolver filter & master SPP untuk dashboard dan cetaknya
+     */
+    private function resolveSppDashboardFilters(Request $request): array
     {
         $daftarTahun = TahunPelajaran::orderBy('id', 'asc')->get();
         $tahunPelajaranId = $request->tahun_id ?? TahunPelajaran::where('is_active', true)->value('id') ?? $daftarTahun->first()?->id;
@@ -453,7 +644,6 @@ class PembayaranTagihanController extends Controller
         }
         $ruanganTerpilih = $selectedRuanganId ? $daftarRuangan->firstWhere('id', $selectedRuanganId) : null;
 
-        // Daftar Bulan Hijriyah di Tahun Pelajaran terpilih
         $daftarBulan = BulanHijriyah::where('tahun_pelajaran_id', $tahunPelajaranId)
             ->orderBy('urutan', 'asc')
             ->get();
@@ -464,7 +654,6 @@ class PembayaranTagihanController extends Controller
         }
         $bulanTerpilih = $selectedBulanId ? $daftarBulan->firstWhere('id', $selectedBulanId) : null;
 
-        // Master Pengaturan Tagihan khusus SPP / Syahriyah (sasaran murid)
         $masterSpp = PengaturanTagihan::with('level.tingkat')
             ->where('tahun_pelajaran_id', $tahunPelajaranId)
             ->where(function ($q) {
@@ -479,33 +668,49 @@ class PembayaranTagihanController extends Controller
             ->orderBy('id', 'asc')
             ->get();
 
-        $masterSppIds = $masterSpp->pluck('id')->toArray();
-        $defaultSppPengaturanId = $masterSpp->first()?->id;
+        return [
+            'daftarTahun' => $daftarTahun,
+            'tahunPelajaranId' => $tahunPelajaranId,
+            'tahunPelajaran' => $tahunPelajaran,
+            'daftarRuangan' => $daftarRuangan,
+            'allowedRuanganIds' => $allowedRuanganIds,
+            'selectedRuanganId' => $selectedRuanganId,
+            'ruanganTerpilih' => $ruanganTerpilih,
+            'daftarBulan' => $daftarBulan,
+            'selectedBulanId' => $selectedBulanId,
+            'bulanTerpilih' => $bulanTerpilih,
+            'masterSpp' => $masterSpp,
+            'masterSppIds' => $masterSpp->pluck('id')->toArray(),
+            'defaultSppPengaturanId' => $masterSpp->first()?->id,
+        ];
+    }
+
+    /**
+     * Helper penyusun data agregasi dashboard khusus tagihan SPP / Syahriyah
+     */
+    private function buildSppDashboardData(Request $request): array
+    {
+        $base = $this->resolveSppDashboardFilters($request);
+
+        $daftarTahun = $base['daftarTahun'];
+        $tahunPelajaranId = $base['tahunPelajaranId'];
+        $tahunPelajaran = $base['tahunPelajaran'];
+        $daftarRuangan = $base['daftarRuangan'];
+        $allowedRuanganIds = $base['allowedRuanganIds'];
+        $selectedRuanganId = $base['selectedRuanganId'];
+        $ruanganTerpilih = $base['ruanganTerpilih'];
+        $daftarBulan = $base['daftarBulan'];
+        $selectedBulanId = $base['selectedBulanId'];
+        $bulanTerpilih = $base['bulanTerpilih'];
+        $masterSpp = $base['masterSpp'];
+        $masterSppIds = $base['masterSppIds'];
+        $defaultSppPengaturanId = $base['defaultSppPengaturanId'];
 
         $targetRuanganIds = $selectedRuanganId
             ? [$selectedRuanganId]
             : $allowedRuanganIds;
 
-        // Ambil seluruh TagihanMurid khusus SPP / Syahriyah pada ruangan yang diizinkan
-        $allSppTagihans = collect();
-        if (!empty($targetRuanganIds)) {
-            $allSppTagihans = TagihanMurid::with(['pengaturanTagihan', 'ruangan.level.tingkat', 'bulanHijriyah'])
-                ->whereIn('ruangan_id', $targetRuanganIds)
-                ->where(function ($q) use ($masterSppIds) {
-                    $q->where('nama_tagihan_spesifik', 'LIKE', '%SPP%')
-                        ->orWhere('nama_tagihan_spesifik', 'LIKE', '%Syahriyah%');
-                    if (!empty($masterSppIds)) {
-                        $q->orWhereIn('pengaturan_tagihan_id', $masterSppIds);
-                    }
-                })
-                ->where(function ($q) {
-                    $q->where('status_bayar', 'Lunas')
-                        ->orWhereHas('murid', function ($mq) {
-                            $mq->where('status', 'Aktif');
-                        });
-                })
-                ->get();
-        }
+        $allSppTagihans = $this->querySppTagihans($targetRuanganIds, $masterSppIds);
 
         // 1. Rekapitulasi Per Bulan Hijriyah (selalu tampilkan seluruh bulan agar bisa dibanding/dipilih)
         $rekapPerBulan = $daftarBulan->map(function ($bulan) use ($allSppTagihans) {

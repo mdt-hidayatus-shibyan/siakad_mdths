@@ -25,12 +25,16 @@ class BintangPelajarController extends Controller
             ->orderBy('id', 'asc')
             ->get();
 
+        $selectedUjianId = $request->filled('ujian_id') && $daftarUjian->contains('id', (int) $request->ujian_id)
+            ? (int) $request->ujian_id
+            : Ujian::defaultSelectedId($daftarUjian);
+
         $ujianTerpilih = null;
         $bintangLevel = collect();
         $bintangRuangan = collect();
 
-        if ($request->filled('ujian_id')) {
-            $data = $this->ambilDataBintangPelajar($request->ujian_id);
+        if ($selectedUjianId) {
+            $data = $this->ambilDataBintangPelajar($selectedUjianId);
             $ujianTerpilih = $data['ujianTerpilih'];
             $bintangLevel = $data['bintangLevel'];
             $bintangRuangan = $data['bintangRuangan'];
@@ -40,6 +44,7 @@ class BintangPelajarController extends Controller
             'daftarTahun',
             'tahunPelajaranId',
             'daftarUjian',
+            'selectedUjianId',
             'ujianTerpilih',
             'bintangLevel',
             'bintangRuangan'

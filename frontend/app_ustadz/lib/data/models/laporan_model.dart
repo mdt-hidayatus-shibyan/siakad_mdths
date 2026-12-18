@@ -1041,12 +1041,14 @@ class UjianFilterItem {
   final String namaUjian;
   final String tipeUjian;
   final String semester;
+  final bool isActive;
 
   const UjianFilterItem({
     required this.id,
     required this.namaUjian,
     required this.tipeUjian,
     this.semester = '-',
+    this.isActive = false,
   });
 
   factory UjianFilterItem.fromJson(Map<String, dynamic> json) {
@@ -1055,6 +1057,7 @@ class UjianFilterItem {
       namaUjian: json['nama_ujian'] ?? '',
       tipeUjian: json['tipe_ujian'] ?? 'IMDA',
       semester: json['semester'] ?? '-',
+      isActive: json['is_active'] == true || json['is_active'] == 1,
     );
   }
 }

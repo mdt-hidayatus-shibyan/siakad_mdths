@@ -54,7 +54,7 @@
                             @foreach ($daftarUjian as $u)
                                 <option value="{{ $u->id }}"
                                     {{ $ujianId == $u->id ? 'selected' : '' }}>
-                                    {{ $u->nama_ujian }}
+                                    {{ $u->nama_ujian }}{{ $u->is_active ? ' (Aktif)' : '' }}
                                 </option>
                             @endforeach
                         @endif
@@ -66,7 +66,7 @@
             </form>
 
             <!-- Tombol Aksi -->
-            <a href="{{ route('jadwal-ujian.cetak-leger', ['tahun_pelajaran_id' => request('tahun_id'), 'ujian_id' => request('ujian_id')]) }}"
+            <a href="{{ route('jadwal-ujian.cetak-leger', ['tahun_pelajaran_id' => $tahunPelajaranId, 'ujian_id' => $ujianId]) }}"
                 target="_blank"
                 class="h-10 inline-flex items-center justify-center px-4 rounded-xl bg-zinc-100/80 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200/80 dark:hover:bg-zinc-800 text-xs font-black transition-all hover:scale-[1.02] active:scale-95 outline-none border border-zinc-200/80 dark:border-zinc-800 shadow-2xs gap-1.5 shrink-0">
                 <i class="bi bi-printer text-sm"></i>
@@ -74,7 +74,7 @@
             </a>
 
             @can('create jadwal-ujian')
-                <a href="{{ route('jadwal-ujian.create', ['ujian_id' => request('ujian_id')]) }}"
+                <a href="{{ route('jadwal-ujian.create', ['tahun_pelajaran_id' => $tahunPelajaranId, 'ujian_id' => $ujianId]) }}"
                     class="m3-btn-primary h-10 px-4 group/btn shrink-0">
                     <i class="bi bi-gear-fill text-sm"></i>
                     <span>Kelola Jadwal</span>

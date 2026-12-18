@@ -49,8 +49,8 @@
                         @foreach ($daftarUjian as $uj)
                             <option value="{{ $uj->id }}"
                                 class="bg-white dark:bg-zinc-900 text-zinc-800 dark:text-white"
-                                {{ request('ujian_id') == $uj->id ? 'selected' : '' }}>
-                                {{ $uj->nama_ujian }}
+                                {{ $ujianTerpilih?->id == $uj->id ? 'selected' : '' }}>
+                                {{ $uj->nama_ujian }}{{ $uj->is_active ? ' (Aktif)' : '' }}
                             </option>
                         @endforeach
                     </select>

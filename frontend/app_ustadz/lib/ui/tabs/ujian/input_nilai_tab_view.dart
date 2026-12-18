@@ -98,7 +98,6 @@ class _InputNilaiTabViewState extends State<InputNilaiTabView> {
     return RefreshIndicator(
       onRefresh: () => provider.fetchMapelJadwal(
         ruanganId: provider.selectedRuanganId,
-        ujianId: provider.selectedUjianId,
       ),
       child: ListView(
         padding: EdgeInsets.fromLTRB(
@@ -181,9 +180,7 @@ class _InputNilaiTabViewState extends State<InputNilaiTabView> {
                         (u) => u.id == provider.selectedUjianId,
                       )
                       ? provider.selectedUjianId
-                      : (provider.daftarUjian.isNotEmpty
-                            ? provider.daftarUjian.first.id
-                            : null),
+                      : provider.currentUjian?.id,
                   decoration: const InputDecoration(
                     labelText: 'Agenda Ujian',
                     prefixIcon: Icon(Icons.auto_stories_rounded, size: 18),
@@ -196,7 +193,7 @@ class _InputNilaiTabViewState extends State<InputNilaiTabView> {
                     return DropdownMenuItem<int>(
                       value: u.id,
                       child: Text(
-                        '${u.namaUjian} (${u.semester})',
+                        '${u.namaUjian} (${u.semester})${u.isActive ? ' • Aktif' : ''}',
                         style: const TextStyle(fontSize: 13),
                         overflow: TextOverflow.ellipsis,
                       ),

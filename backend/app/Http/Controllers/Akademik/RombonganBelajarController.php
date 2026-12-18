@@ -541,7 +541,9 @@ class RombonganBelajarController extends Controller
             ->orderBy('id', 'asc')
             ->get();
 
-        $selectedUjianId = $request->input('ujian_id');
+        $selectedUjianId = $request->has('ujian_id')
+            ? ($request->filled('ujian_id') ? (int) $request->input('ujian_id') : null)
+            : Ujian::defaultSelectedId($daftarUjian);
         $ujianTerpilih = $selectedUjianId ? $daftarUjian->firstWhere('id', $selectedUjianId) : null;
         $selectedMapelId = $request->input('mapel_id');
 

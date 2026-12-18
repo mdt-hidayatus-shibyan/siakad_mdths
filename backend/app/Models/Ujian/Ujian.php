@@ -16,12 +16,14 @@ class Ujian extends Model
         'tingkat_id',
         'tipe_ujian',
         'tanggal_mulai',
-        'tanggal_selesai'
+        'tanggal_selesai',
+        'is_active',
     ];
 
     protected $casts = [
         'tanggal_mulai' => 'date',
         'tanggal_selesai' => 'date',
+        'is_active' => 'boolean',
     ];
 
     public function tingkat()
@@ -261,5 +263,33 @@ class Ujian extends Model
     public function pengecualianUjians()
     {
         return $this->hasMany(PengecualianUjian::class, 'ujian_id');
+    }
+
+    /**
+     * Mengambil item ujian default dari koleksi (prioritas is_active = true).
+     */
+    public static function defaultSelected($ujians, bool $fallbackFirst = false)
+    {
+        $active = $ujians->firstWhere('is_active', true);
+        if ($active) {
+            return $active;
+        }
+
+        return $fallbackFirst ? $ujians->first() : null;
+    }
+
+    /**
+     * Mengambil ID ujian default dari koleksi (prioritas is_active = true).
+     */
+    public static function defaultSelectedId($ujians, bool $fallbackFirst = false): ?int
+    {
+        $item = self::defaultSelected($ujians, $fallbackFirst);
+        if (!$item) {
+            return null;
+        }
+
+        $id = is_array($item) ? ($item['id'] ?? null) : ($item->id ?? null);
+
+        return $id ? (int) $id : null;
     }
 }

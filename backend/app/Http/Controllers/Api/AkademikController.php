@@ -548,12 +548,13 @@ class AkademikController extends Controller
                     'semester' => $u->semester->nama_semester ?? ($u->semester_id == 9 ? 'Semester 1 (Ganjil)' : 'Semester 2 (Genap)'),
                     'tanggal_mulai' => $u->tanggal_mulai ? (is_string($u->tanggal_mulai) ? $u->tanggal_mulai : $u->tanggal_mulai->format('Y-m-d')) : null,
                     'tanggal_selesai' => $u->tanggal_selesai ? (is_string($u->tanggal_selesai) ? $u->tanggal_selesai : $u->tanggal_selesai->format('Y-m-d')) : null,
+                    'is_active' => (bool) $u->is_active,
                 ];
             });
 
-        $selectedUjianId = $request->ujian_id ? (int) $request->ujian_id : ($daftarUjian->first()['id'] ?? null);
+        $selectedUjianId = $request->ujian_id ? (int) $request->ujian_id : Ujian::defaultSelectedId($daftarUjian, true);
         if ($selectedUjianId !== null && !$daftarUjian->contains('id', $selectedUjianId)) {
-            $selectedUjianId = $daftarUjian->first()['id'] ?? null;
+            $selectedUjianId = Ujian::defaultSelectedId($daftarUjian, true);
         }
 
         // 3. Pre-fetch Data Pemetaan Pengawas Default untuk mencegah N+1 query

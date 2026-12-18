@@ -81,8 +81,8 @@
                     <option value="" class="text-zinc-500">Semua Ujian</option>
                     @foreach ($daftarUjian as $ujn)
                         <option value="{{ $ujn->nama_ujian }}"
-                            {{ request('ujian') == $ujn->nama_ujian ? 'selected' : '' }}>
-                            {{ $ujn->nama_ujian }}
+                            {{ ($selectedUjianNama ?? null) == $ujn->nama_ujian ? 'selected' : '' }}>
+                            {{ $ujn->nama_ujian }}{{ $ujn->is_active ? ' (Aktif)' : '' }}
                         </option>
                     @endforeach
                 </select>

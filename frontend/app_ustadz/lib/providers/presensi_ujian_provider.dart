@@ -8,6 +8,7 @@ class PresensiUjianProvider extends ChangeNotifier {
 
   PresensiUjianDataResponse? _data;
   int? _selectedUjianId;
+  bool _hasExplicitUjianSelection = false;
   int? _selectedRuanganId;
   int? _selectedJadwalId;
 
@@ -37,8 +38,12 @@ class PresensiUjianProvider extends ChangeNotifier {
 
   UjianOptionItem? get currentUjian {
     if (daftarUjian.isEmpty) return null;
+    if (_selectedUjianId != null) {
+      final matched = daftarUjian.where((u) => u.id == _selectedUjianId);
+      if (matched.isNotEmpty) return matched.first;
+    }
     return daftarUjian.firstWhere(
-      (u) => u.id == _selectedUjianId,
+      (u) => u.isActive,
       orElse: () => daftarUjian.first,
     );
   }
@@ -91,13 +96,17 @@ class PresensiUjianProvider extends ChangeNotifier {
 
     try {
       final res = await _repo.getPresensiUjianData(
-        ujianId: ujianId ?? _selectedUjianId,
+        ujianId:
+            ujianId ?? (_hasExplicitUjianSelection ? _selectedUjianId : null),
         ruanganId: ruanganId ?? _selectedRuanganId,
         jadwalUjianId: jadwalUjianId ?? _selectedJadwalId,
       );
 
       _data = res;
-      _selectedUjianId = res.selectedUjianId;
+      final activeUjian = res.daftarUjian.where((u) => u.isActive).firstOrNull;
+      _selectedUjianId = _hasExplicitUjianSelection
+          ? res.selectedUjianId
+          : (activeUjian?.id ?? res.selectedUjianId);
       _selectedRuanganId = res.selectedRuanganId;
       _selectedJadwalId = res.selectedJadwalId;
       _muridList = List<MuridPresensiUjianItem>.from(res.muridList);
@@ -111,8 +120,9 @@ class PresensiUjianProvider extends ChangeNotifier {
   }
 
   void selectUjian(int ujianId) {
-    if (_selectedUjianId == ujianId) return;
+    if (_selectedUjianId == ujianId && _hasExplicitUjianSelection) return;
     _selectedUjianId = ujianId;
+    _hasExplicitUjianSelection = true;
     _selectedJadwalId = null;
     fetchData(ujianId: ujianId, ruanganId: _selectedRuanganId);
   }
@@ -121,6 +131,7 @@ class PresensiUjianProvider extends ChangeNotifier {
     if (_selectedRuanganId == ruanganId) return;
     _selectedRuanganId = ruanganId;
     _selectedUjianId = null;
+    _hasExplicitUjianSelection = false;
     _selectedJadwalId = null;
     fetchData(ruanganId: ruanganId);
   }
@@ -254,6 +265,7 @@ class PresensiUjianProvider extends ChangeNotifier {
   void reset() {
     _data = null;
     _selectedUjianId = null;
+    _hasExplicitUjianSelection = false;
     _selectedRuanganId = null;
     _selectedJadwalId = null;
     _muridList = [];

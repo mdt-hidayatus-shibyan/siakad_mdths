@@ -31,6 +31,7 @@ class UjianRequest extends FormRequest
             'tipe_ujian'         => 'required|in:IMDA 1,IMDA 2,IMDA 3', // Khusus Ujian IMDA
             'tanggal_mulai'      => 'nullable|date',
             'tanggal_selesai'    => 'nullable|date|after_or_equal:tanggal_mulai',
+            'is_active'          => 'nullable|boolean',
         ];
     }
 

@@ -38,6 +38,10 @@ class ArsipRaporController extends Controller
 
         $daftarUjian = $queryUjian->get();
 
+        $selectedUjianNama = $request->has('ujian')
+            ? ($request->filled('ujian') ? $request->ujian : null)
+            : Ujian::defaultSelected($daftarUjian)?->nama_ujian;
+
         // 4. QUERY UTAMA PENCARIAN ARSIP DOKUMEN
         $query = ArsipDokumen::with('pencetak')
             ->where('tipe_dokumen', 'rapor_murid')
@@ -51,8 +55,8 @@ class ArsipRaporController extends Controller
             $query->where('snapshot_data->nama_ruangan', $request->ruangan);
         }
 
-        if ($request->filled('ujian')) {
-            $query->where('snapshot_data->nama_ujian', $request->ujian);
+        if ($selectedUjianNama) {
+            $query->where('snapshot_data->nama_ujian', $selectedUjianNama);
         }
 
         if ($request->filled('search')) {
@@ -71,7 +75,8 @@ class ArsipRaporController extends Controller
             'arsips',
             'daftarTahun',
             'daftarRuangan',
-            'daftarUjian'
+            'daftarUjian',
+            'selectedUjianNama'
         ));
     }
 }

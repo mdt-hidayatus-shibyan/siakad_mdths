@@ -48,8 +48,8 @@
                         <option value="">-- Pilih Ujian --</option>
                         @foreach ($daftarUjian as $uj)
                             <option value="{{ $uj->id }}"
-                                {{ request('ujian_id') == $uj->id ? 'selected' : '' }}>
-                                {{ $uj->nama_ujian }}
+                                {{ $ujianTerpilih?->id == $uj->id ? 'selected' : '' }}>
+                                {{ $uj->nama_ujian }}{{ $uj->is_active ? ' (Aktif)' : '' }}
                             </option>
                         @endforeach
                     </select>
@@ -67,7 +67,7 @@
                 </div>
 
                 <!-- Tombol Print (Muncul Jika Data Lengkap) -->
-                @if (request('ruangan_id') && request('ujian_id') && count($kolomMapel) > 0)
+                @if ($ruanganTerpilih && $ujianTerpilih && count($kolomMapel) > 0)
                     <div
                         class="w-full sm:w-auto shrink-0 border-t sm:border-t-0 sm:border-l border-zinc-200/80 dark:border-zinc-800 pt-2.5 sm:pt-0 sm:pl-2.5">
                         <a href="{{ request()->fullUrlWithQuery(['print' => 'true']) }}" target="_blank"
@@ -83,7 +83,7 @@
     </div>
 
     <!-- AREA KONTEN UTAMA -->
-    @if (request('ruangan_id') && request('ujian_id'))
+    @if ($ruanganTerpilih && $ujianTerpilih)
         <div
             class="m3-glass-card overflow-hidden relative group animate-[modalFadeIn_0.2s_ease-out]">
 

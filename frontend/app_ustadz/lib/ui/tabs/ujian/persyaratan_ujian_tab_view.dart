@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/date_helper.dart';
 import '../../../core/utils/haptic_helper.dart';
 import '../../../data/models/syarat_ujian_model.dart';
 import '../../../providers/syarat_ujian_provider.dart';
@@ -137,6 +138,10 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
                   ],
                 ),
               ),
+            ],
+            if (murid.hasPublishedTunggakanBreakdown) ...[
+              const SizedBox(height: 8),
+              _buildTunggakanBreakdown(murid, isDark),
             ],
             const SizedBox(height: 14),
             const Text(
@@ -394,10 +399,7 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
     }
 
     final muridList = provider.filteredMuridList;
-    final selectedUjian = provider.daftarUjian
-        .where((u) => u.id == provider.selectedUjianId)
-        .firstOrNull ??
-        provider.daftarUjian.firstOrNull;
+    final selectedUjian = provider.currentUjian;
     final isImni = selectedUjian?.tipeUjian.toUpperCase() == 'IMNI' ||
         selectedUjian?.namaUjian.toUpperCase().contains('IMNI') == true;
 
@@ -479,7 +481,7 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
                   ),
                   initialValue: provider.daftarUjian.any((u) => u.id == provider.selectedUjianId)
                       ? provider.selectedUjianId
-                      : (provider.daftarUjian.isNotEmpty ? provider.daftarUjian.first.id : null),
+                      : provider.currentUjian?.id,
                   decoration: const InputDecoration(
                     labelText: 'Agenda Ujian',
                     prefixIcon: Icon(Icons.auto_stories_rounded, size: 18),
@@ -492,7 +494,7 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
                     return DropdownMenuItem<int>(
                       value: u.id,
                       child: Text(
-                        '${u.namaUjian} (${u.semester})',
+                        '${u.namaUjian} (${u.semester})${u.isActive ? ' • Aktif' : ''}',
                         style: const TextStyle(fontSize: 13),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -957,12 +959,17 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
                                                 ? const Color(0xFF8D9387)
                                                 : const Color(0xFF73796E))),
                               ),
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ],
                       ),
                     ),
+
+                    // Keterangan Tunggakan SPP & IMDA
+                    if (m.hasPublishedTunggakanBreakdown) ...[
+                      const SizedBox(height: 8),
+                      _buildTunggakanBreakdown(m, isDark),
+                    ],
 
                     // Tombol Aksi Dispensasi (Khusus Wali Ruangan non-IMNI)
                     if (isImni) ...[
@@ -1269,6 +1276,141 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
           provider.setFilterStatus(label);
         },
       ),
+    );
+  }
+
+  Widget _buildTunggakanBreakdown(MuridSyaratUjianItem m, bool isDark) {
+    final lunasColor = isDark
+        ? AppColors.hadirTextDark
+        : AppColors.hadirTextLight;
+    final tunggakColor = isDark
+        ? AppColors.alphaTextDark
+        : AppColors.alphaTextLight;
+    final subtleTextColor = isDark
+        ? const Color(0xFF9EA59A)
+        : const Color(0xFF666C62);
+
+    final sppTitle = m.sppMenunggak
+        ? 'Tunggakan SPP (${m.tunggakanSppBulanCount} bln)'
+        : 'SPP Semester';
+    final sppValue = m.sppMenunggak
+        ? DateHelper.formatRupiah(m.tunggakanSppNominal)
+        : 'Lunas';
+
+    final imdaTitle = m.imdaLunas
+        ? 'Iuran ${m.imdaLabel}'
+        : 'Tunggakan ${m.imdaLabel}';
+    final imdaValue = m.imdaLunas
+        ? m.imdaStatus
+        : (m.tunggakanImdaNominal > 0
+              ? '${m.imdaStatus} (${DateHelper.formatRupiah(m.tunggakanImdaNominal)})'
+              : m.imdaStatus);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.025),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.08),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (m.sppTerbit) ...[
+            _buildTunggakanRow(
+              icon: Icons.payments_outlined,
+              label: sppTitle,
+              value: sppValue,
+              valueColor: m.sppMenunggak ? tunggakColor : lunasColor,
+              labelColor: subtleTextColor,
+            ),
+            if (m.sppMenunggak && m.tunggakanSppBulan.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Padding(
+                padding: const EdgeInsets.only(left: 19),
+                child: Text(
+                  'Bulan: ${m.tunggakanSppBulan.join(', ')}',
+                  style: TextStyle(fontSize: 10.5, color: subtleTextColor),
+                ),
+              ),
+            ],
+          ],
+          if (m.sppTerbit && m.imdaTerbit) const SizedBox(height: 5),
+          if (m.imdaTerbit)
+            _buildTunggakanRow(
+              icon: Icons.receipt_long_outlined,
+              label: imdaTitle,
+              value: imdaValue,
+              valueColor: m.imdaLunas ? lunasColor : tunggakColor,
+              labelColor: subtleTextColor,
+            ),
+          if (m.sppTerbit &&
+              m.sppMenunggak &&
+              m.imdaTerbit &&
+              !m.imdaLunas &&
+              m.totalTunggakanNominal > 0) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Divider(
+                height: 1,
+                color: (isDark ? Colors.white : Colors.black).withValues(
+                  alpha: 0.08,
+                ),
+              ),
+            ),
+            _buildTunggakanRow(
+              icon: Icons.account_balance_wallet_outlined,
+              label: 'Total Tunggakan',
+              value: DateHelper.formatRupiah(m.totalTunggakanNominal),
+              valueColor: tunggakColor,
+              labelColor: subtleTextColor,
+              isBoldLabel: true,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTunggakanRow({
+    required IconData icon,
+    required String label,
+    required String value,
+    required Color valueColor,
+    required Color labelColor,
+    bool isBoldLabel = false,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Icon(icon, size: 13, color: labelColor),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: isBoldLabel ? FontWeight.w700 : FontWeight.w500,
+              color: labelColor,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            color: valueColor,
+          ),
+        ),
+      ],
     );
   }
 }

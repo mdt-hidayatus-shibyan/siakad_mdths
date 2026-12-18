@@ -59,7 +59,7 @@
                         <option value="">-- Pilih Ujian --</option>
                         @foreach ($ujians as $u)
                             <option value="{{ $u->id }}" {{ $ujian_id == $u->id ? 'selected' : '' }}>
-                                {{ $u->nama_ujian }}</option>
+                                {{ $u->nama_ujian }}{{ $u->is_active ? ' (Aktif)' : '' }}</option>
                         @endforeach
                     </select>
                     <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-zinc-400">

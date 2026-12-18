@@ -51,9 +51,15 @@ class NilaiUjianController extends Controller
         $ujianTerpilih = null;
         $dataProgres = collect();
 
-        if ($request->ujian_id) {
-            $ujianTerpilih = Ujian::find($request->ujian_id);
-            $dataProgres = $this->nilaiUjianService->hitungProgresRuangan($ujianTerpilih->id, $daftarRuangan);
+        $selectedUjianId = $request->filled('ujian_id') && $daftarUjian->contains('id', (int) $request->ujian_id)
+            ? (int) $request->ujian_id
+            : Ujian::defaultSelectedId($daftarUjian);
+
+        if ($selectedUjianId) {
+            $ujianTerpilih = $daftarUjian->firstWhere('id', $selectedUjianId) ?? Ujian::find($selectedUjianId);
+            if ($ujianTerpilih) {
+                $dataProgres = $this->nilaiUjianService->hitungProgresRuangan($ujianTerpilih->id, $daftarRuangan);
+            }
         }
 
         return view('nilai-ujian.index', compact(
@@ -110,10 +116,13 @@ class NilaiUjianController extends Controller
                 }
 
                 $daftarUjian = $queryUjian->get();
+                $selectedUjianId = $request->filled('ujian_id') && $daftarUjian->contains('id', (int) $request->ujian_id)
+                    ? (int) $request->ujian_id
+                    : Ujian::defaultSelectedId($daftarUjian);
 
-                // JIKA AGENDA UJIAN DIKLIK
-                if ($request->ujian_id) {
-                    $ujian = Ujian::find($request->ujian_id);
+                // JIKA AGENDA UJIAN TERPILIH
+                if ($selectedUjianId) {
+                    $ujian = $daftarUjian->firstWhere('id', $selectedUjianId) ?? Ujian::find($selectedUjianId);
 
                     // Mengambil jadwal (sebagai pengganti filter mapel lama)
                     $jadwals = JadwalUjian::with('mataPelajaran')
@@ -144,12 +153,15 @@ class NilaiUjianController extends Controller
             }
         }
 
+        $selectedUjianId = $selectedUjianId ?? null;
+
         return view('nilai-ujian.input-nilai', compact(
             'daftarTahun',
             'tahunPelajaranId',
             'daftarRuangan',
             'ruanganTerpilih',
             'daftarUjian',
+            'selectedUjianId',
             'jadwals',
             'muridsWithStatus',
             'nilaiExisting'
@@ -247,10 +259,13 @@ class NilaiUjianController extends Controller
                     $queryUjian->whereIn('tipe_ujian', ['IMDA 1', 'IMDA 2']);
                 }
                 $daftarUjian = $queryUjian->get();
+                $selectedUjianId = $request->filled('ujian_id') && $daftarUjian->contains('id', (int) $request->ujian_id)
+                    ? (int) $request->ujian_id
+                    : Ujian::defaultSelectedId($daftarUjian);
 
                 // JIKA UJIAN DIPILIH, SUSUN MATRIKS FORM & CEK SYARAT ADMIN
-                if ($request->ujian_id) {
-                    $ujianTerpilih = Ujian::find($request->ujian_id);
+                if ($selectedUjianId) {
+                    $ujianTerpilih = $daftarUjian->firstWhere('id', $selectedUjianId) ?? Ujian::find($selectedUjianId);
 
                     $jadwals = JadwalUjian::with('mataPelajaran')
                         ->where('ujian_id', $ujianTerpilih->id)
@@ -355,10 +370,13 @@ class NilaiUjianController extends Controller
                     $queryUjian->whereIn('tipe_ujian', ['IMDA 1', 'IMDA 2']);
                 }
                 $daftarUjian = $queryUjian->get();
+                $selectedUjianId = $request->filled('ujian_id') && $daftarUjian->contains('id', (int) $request->ujian_id)
+                    ? (int) $request->ujian_id
+                    : Ujian::defaultSelectedId($daftarUjian);
 
                 // JIKA UJIAN DIPILIH, MULAI KALKULASI LEGER RANKING
-                if ($request->ujian_id) {
-                    $ujianTerpilih = Ujian::find($request->ujian_id);
+                if ($selectedUjianId) {
+                    $ujianTerpilih = $daftarUjian->firstWhere('id', $selectedUjianId) ?? Ujian::find($selectedUjianId);
                     $murids = $ruanganTerpilih->murids;
 
                     // 1. Ekstrak Daftar Mata Pelajaran dari Jadwal Ujian
@@ -526,7 +544,7 @@ class NilaiUjianController extends Controller
         $daftarUjian = $queryUjian->orderBy('id', 'asc')->get();
         $ujianTerpilih = $request->filled('ujian_id')
             ? $daftarUjian->firstWhere('id', $request->ujian_id)
-            : null;
+            : Ujian::defaultSelected($daftarUjian);
 
         // 2. Daftar Ruangan & Level sesuai Hak Akses dan Agenda Ujian
         $semuaRuangan = Ruangan::with(['level.tingkat', 'waliRuangan'])

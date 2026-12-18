@@ -71,7 +71,9 @@ class PresensiImniController extends Controller
                 ->orderBy('id', 'asc')
                 ->get();
 
-            $selectedUjianTpqId = $request->input('ujian_id', $daftarUjianTpq->first()?->id);
+            $selectedUjianTpqId = $request->filled('ujian_id') && $daftarUjianTpq->contains('id', (int) $request->ujian_id)
+                ? (int) $request->ujian_id
+                : Ujian::defaultSelectedId($daftarUjianTpq, true);
             $selectedUjianTpq = $daftarUjianTpq->firstWhere('id', $selectedUjianTpqId) ?? $daftarUjianTpq->first();
             $selectedUjianTpqId = $selectedUjianTpq?->id;
 

@@ -77,9 +77,12 @@ class RaporController extends Controller
                 }
 
                 $daftarUjian = $queryUjian->get();
+                $selectedUjianId = $request->filled('ujian_id') && $daftarUjian->contains('id', (int) $request->ujian_id)
+                    ? (int) $request->ujian_id
+                    : Ujian::defaultSelectedId($daftarUjian);
 
-                if ($request->ujian_id) {
-                    $ujianTerpilih = Ujian::find($request->ujian_id);
+                if ($selectedUjianId) {
+                    $ujianTerpilih = $daftarUjian->firstWhere('id', $selectedUjianId) ?? Ujian::find($selectedUjianId);
 
                     // Ekstrak semua ID murid untuk query massal
                     $muridIds = $murids->pluck('id')->toArray();

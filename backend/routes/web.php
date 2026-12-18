@@ -511,6 +511,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // ==========================================
 
     // -- Master Ujian --
+    Route::post('/ujian/{id}/toggle-status', [UjianController::class, 'toggleStatus'])->name('ujian.toggle-status');
     Route::resource('ujian', UjianController::class)->names('ujian');
 
     // -- Jadwal Ujian --
@@ -1001,6 +1002,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/dashboard', 'dashboard')->name('dashboard');
         Route::get('/dashboard/cetak', 'cetakDashboard')->name('dashboard.cetak');
+        Route::get('/dashboard/cetak-leger', 'cetakLegerDashboard')->name('dashboard.cetak-leger');
         Route::post('/proses', 'proses')->name('proses');
         Route::post('/batal/{id}', 'batalTransaksi')->name('batal');
         Route::get('/cetak-rekap-spp/{murid_id}/{tahun_id}', 'cetakRekapSpp')->name('cetak-rekap-spp');

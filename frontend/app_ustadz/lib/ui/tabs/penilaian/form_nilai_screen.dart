@@ -39,7 +39,7 @@ class _FormNilaiScreenState extends State<FormNilaiScreen> {
       final uId =
           widget.ujianId ??
           p.selectedUjianId ??
-          p.daftarUjian.firstOrNull?.id ??
+          p.currentUjian?.id ??
           0;
       p.fetchInputData(
         ruanganId: widget.ruanganId,
@@ -55,7 +55,7 @@ class _FormNilaiScreenState extends State<FormNilaiScreen> {
     final uId =
         widget.ujianId ??
         provider.selectedUjianId ??
-        provider.daftarUjian.firstOrNull?.id ??
+        provider.currentUjian?.id ??
         0;
     final success = await provider.simpanNilai(
       ruanganId: widget.ruanganId,
@@ -105,7 +105,7 @@ class _FormNilaiScreenState extends State<FormNilaiScreen> {
     final uId =
         widget.ujianId ??
         provider.selectedUjianId ??
-        provider.daftarUjian.firstOrNull?.id ??
+        provider.currentUjian?.id ??
         0;
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -287,7 +287,7 @@ class _FormNilaiScreenState extends State<FormNilaiScreen> {
     final uId =
         widget.ujianId ??
         provider.selectedUjianId ??
-        provider.daftarUjian.firstOrNull?.id ??
+        provider.currentUjian?.id ??
         0;
 
     showDialog(

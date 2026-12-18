@@ -23,8 +23,8 @@
                         class="m3-input-glass w-full !pl-9 !pr-9 appearance-none cursor-pointer">
                         <option value="">-- Pilih Pelaksanaan Ujian --</option>
                         @foreach ($daftarUjian as $uj)
-                            <option value="{{ $uj->id }}" {{ request('ujian_id') == $uj->id ? 'selected' : '' }}>
-                                {{ $uj->nama_ujian }}
+                            <option value="{{ $uj->id }}" {{ $ujianTerpilih?->id == $uj->id ? 'selected' : '' }}>
+                                {{ $uj->nama_ujian }}{{ $uj->is_active ? ' (Aktif)' : '' }}
                             </option>
                         @endforeach
                     </select>
@@ -39,8 +39,8 @@
                         <span>Cek Progres</span>
                     </button>
 
-                    @if (request('ujian_id') && $dataProgres->count() > 0)
-                        <a href="{{ route('nilai-ujian.cetak-progres', ['ujian_id' => request('ujian_id'), 'tahun_id' => $tahunPelajaranId]) }}"
+                    @if ($ujianTerpilih && $dataProgres->count() > 0)
+                        <a href="{{ route('nilai-ujian.cetak-progres', ['ujian_id' => $ujianTerpilih->id, 'tahun_id' => $tahunPelajaranId]) }}"
                             target="_blank"
                             class="m3-btn-secondary w-full sm:w-auto h-10 px-4 group/btn inline-flex items-center justify-center gap-2 shadow-2xs">
                             <i class="bi bi-printer text-sm"></i>
@@ -53,7 +53,7 @@
     </div>
 
     <!-- AREA KONTEN UTAMA -->
-    @if (request('ujian_id'))
+    @if ($ujianTerpilih)
 
         <!-- Grid Kartu Progres -->
         <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-5 animate-[modalFadeIn_0.2s_ease-out]">
