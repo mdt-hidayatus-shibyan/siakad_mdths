@@ -122,6 +122,28 @@
                     @php
                         $isTidakIkut = $murid->tidak_ikut_ujian ?? false;
                         $isLocked = $murid->is_locked;
+                        $isDispensasi = !$isTidakIkut && !$isLocked && ($murid->lock_reason ?? '') === 'Mendapat Dispensasi / Izin';
+                        $sppTerbit = $murid->spp_terbit ?? false;
+                        $sppMenunggak = $murid->spp_menunggak ?? false;
+                        $tunggakanSppNominal = (int) ($murid->tunggakan_spp_nominal ?? 0);
+                        $tunggakanSppBulanCount = (int) ($murid->tunggakan_spp_bulan_count ?? 0);
+                        $tunggakanSppBulan = $murid->tunggakan_spp_bulan ?? [];
+                        $imdaTerbit = $murid->imda_terbit ?? false;
+                        $imdaLunas = $murid->imda_lunas ?? false;
+                        $imdaLabel = $murid->imda_label ?? 'IMDA';
+                        $imdaStatus = $murid->imda_status ?? 'Lunas';
+                        $tunggakanImdaNominal = (int) ($murid->tunggakan_imda_nominal ?? 0);
+                        $totalTunggakan = $tunggakanSppNominal + $tunggakanImdaNominal;
+                        $hasPublishedArrearsInfo = $sppTerbit || $imdaTerbit;
+
+                        $ringkasanTunggakanParts = [];
+                        if ($sppTerbit && $sppMenunggak) {
+                            $ringkasanTunggakanParts[] = "SPP {$tunggakanSppBulanCount} bln (Rp " . number_format($tunggakanSppNominal, 0, ',', '.') . ')';
+                        }
+                        if ($imdaTerbit && !$imdaLunas) {
+                            $ringkasanTunggakanParts[] = "{$imdaLabel} (Rp " . number_format($tunggakanImdaNominal, 0, ',', '.') . ')';
+                        }
+                        $ringkasanTunggakanText = implode(' & ', $ringkasanTunggakanParts);
                     @endphp
 
                     <!-- CARD ITEM -->
@@ -173,22 +195,75 @@
                                 @endif
                             </div>
 
-                            <!-- Alasan Keterangan -->
-                            <div class="flex-1">
+                            <!-- Alasan Keterangan & Rincian Tunggakan -->
+                            <div class="flex-1 min-w-0">
                                 @if ($isTidakIkut)
                                     <div class="text-xs font-semibold text-zinc-600 dark:text-zinc-400 leading-snug">
                                         {{ $murid->alasan_tidak_ikut ?? 'Tidak mengikuti ujian' }}
                                     </div>
                                 @elseif ($isLocked)
-                                    <div class="text-xs font-semibold text-rose-600 dark:text-rose-400 leading-snug line-clamp-2"
+                                    <div class="text-xs font-semibold text-rose-600 dark:text-rose-400 leading-snug"
                                         title="{{ $murid->lock_reason }}">
                                         {{ $murid->lock_reason ?? 'Belum melunasi administrasi' }}
+                                    </div>
+                                @elseif ($isDispensasi)
+                                    <div class="text-xs font-semibold text-amber-600 dark:text-amber-400 leading-snug">
+                                        Mendapat Dispensasi / Izin Wali
                                     </div>
                                 @else
                                     <div
                                         class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 leading-snug">
                                         Siap mengikuti ujian
                                     </div>
+                                @endif
+
+                                @if ($hasPublishedArrearsInfo && (!$isTidakIkut || $sppMenunggak || ($imdaTerbit && !$imdaLunas)))
+                                    <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                                        @if ($sppTerbit)
+                                            @if ($sppMenunggak)
+                                                <span
+                                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 font-bold">
+                                                    <i class="bi bi-cash-stack text-[10px]"></i>
+                                                    Tunggakan SPP ({{ $tunggakanSppBulanCount }} bln): Rp {{ number_format($tunggakanSppNominal, 0, ',', '.') }}
+                                                </span>
+                                            @elseif (!$isTidakIkut)
+                                                <span
+                                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-bold">
+                                                    <i class="bi bi-check2 text-[10px]"></i>
+                                                    SPP: Lunas
+                                                </span>
+                                            @endif
+                                        @endif
+
+                                        @if ($imdaTerbit)
+                                            @if (!$imdaLunas)
+                                                <span
+                                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 font-bold">
+                                                    <i class="bi bi-receipt text-[10px]"></i>
+                                                    Tunggakan {{ $imdaLabel }}: {{ $imdaStatus }} (Rp {{ number_format($tunggakanImdaNominal, 0, ',', '.') }})
+                                                </span>
+                                            @elseif (!$isTidakIkut)
+                                                <span
+                                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-bold">
+                                                    <i class="bi bi-check2 text-[10px]"></i>
+                                                    {{ $imdaLabel }}: {{ $imdaStatus }}
+                                                </span>
+                                            @endif
+                                        @endif
+
+                                        @if ($sppTerbit && $sppMenunggak && $imdaTerbit && !$imdaLunas && $totalTunggakan > 0)
+                                            <span
+                                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 font-extrabold">
+                                                Total: Rp {{ number_format($totalTunggakan, 0, ',', '.') }}
+                                            </span>
+                                        @endif
+                                    </div>
+
+                                    @if ($sppTerbit && $sppMenunggak && !empty($tunggakanSppBulan))
+                                        <div class="mt-1 text-[10px] font-medium text-zinc-500 dark:text-zinc-400 leading-snug">
+                                            Bulan SPP belum lunas: {{ implode(', ', $tunggakanSppBulan) }}
+                                        </div>
+                                    @endif
                                 @endif
                             </div>
                         </div>
@@ -209,7 +284,7 @@
                                 @if ($isLocked)
                                     <!-- Tombol Beri Dispensasi -->
                                     <button type="button"
-                                        onclick="pemicuDispensasi({{ $selectedUjianId ?? request('ujian_id') }}, {{ $murid->id }}, '{{ addslashes($murid->nama_lengkap) }}')"
+                                        onclick="pemicuDispensasi({{ $selectedUjianId ?? request('ujian_id') }}, {{ $murid->id }}, '{{ addslashes($murid->nama_lengkap) }}', '{{ addslashes($ringkasanTunggakanText) }}')"
                                         class="px-3 py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30 font-black text-xs uppercase tracking-wider rounded-xl transition-all active:scale-95 outline-none shadow-2xs flex items-center justify-center gap-1.5 group/btn">
                                         <i
                                             class="bi bi-journal-check text-sm group-hover/btn:scale-110 transition-transform"></i>
@@ -262,11 +337,14 @@
 
         <script>
             // 1. SCRIPT DISPENSASI
-            function pemicuDispensasi(ujianId, muridId, namaMurid) {
+            function pemicuDispensasi(ujianId, muridId, namaMurid, infoTunggakan = '') {
                 const isDark = document.documentElement.classList.contains('dark');
+                const tunggakanHtml = infoTunggakan
+                    ? `<div class="mb-3 px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-[11px] font-bold text-left">Tunggakan: ${infoTunggakan}</div>`
+                    : '';
                 Swal.fire({
                     title: '<span class="text-base font-black text-zinc-900 dark:text-white">Buka Izin Akses?</span>',
-                    html: `<p class="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-3">Ketikkan alasan pemberian dispensasi darurat input nilai untuk murid <b class="text-amber-500">${namaMurid}</b>:</p>`,
+                    html: `<p class="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-3">Ketikkan alasan pemberian dispensasi darurat input nilai untuk murid <b class="text-amber-500">${namaMurid}</b>:</p>${tunggakanHtml}`,
                     input: 'text',
                     inputPlaceholder: 'Contoh: Wali murid minta tempo...',
                     icon: 'question',

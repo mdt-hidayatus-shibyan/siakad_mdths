@@ -111,26 +111,54 @@ class NilaiUjianService
      */
     public function evaluasiSyaratAdmin($ujianTerpilih, $ruanganTerpilih, $murids)
     {
+        $tipeUjian = $ujianTerpilih->tipe_ujian ?? 'IMDA';
+        $tipeUpper = strtoupper(trim((string) $tipeUjian));
         $semesterUjian = $ujianTerpilih->semester_relasi;
         $namaSemester = $semesterUjian->nama_semester ?? '';
         $isSemester1 = str_contains($namaSemester, '1') || str_contains(strtolower($namaSemester), 'ganjil');
-        $bulanIds = [];
+        $isImda1 = str_contains($tipeUpper, 'IMDA 1')
+            || ($isSemester1 && !str_contains($tipeUpper, 'IMDA 2') && !str_contains($tipeUpper, 'IMDA 3'));
 
-        if ($semesterUjian && $semesterUjian->tanggal_mulai) {
-            $bulanQuery = \App\Models\BulanHijriyah::where('tahun_pelajaran_id', $ujianTerpilih->tahun_pelajaran_id)
-                ->where('tanggal_selesai_masehi', '>=', $semesterUjian->tanggal_mulai);
+        $sem1Names = ['Syawal', 'Dzul Qadah', "Dzul Qa'dah", 'Dzul Hijjah', 'Muharram', 'Shafar'];
+        $sem2Names = ['Rabiul Awal', 'Rabiul Tsani', 'Jumadal Ula', 'Jumadal Akhir', 'Rajab', 'Syaban', "Sya'ban"];
 
-            // Pada Semester 2 (Genap), Syaban berada setelah tanggal selesai semester sehingga ikut dihitung
-            if ($isSemester1 && $semesterUjian->tanggal_selesai) {
-                $bulanQuery->where('tanggal_mulai_masehi', '<=', $semesterUjian->tanggal_selesai);
-            }
+        $allBulanTahun = \App\Models\BulanHijriyah::where('tahun_pelajaran_id', $ujianTerpilih->tahun_pelajaran_id)
+            ->orderBy('urutan', 'asc')
+            ->get();
 
-            $bulanIds = $bulanQuery->pluck('id')->toArray();
+        $sem1SemesterModel = $isSemester1
+            ? $semesterUjian
+            : \App\Models\Semester::where('tahun_pelajaran_id', $ujianTerpilih->tahun_pelajaran_id)
+                ->where(function ($q) {
+                    $q->where('nama_semester', 'LIKE', '%1%')
+                        ->orWhere('nama_semester', 'LIKE', '%Ganjil%');
+                })
+                ->first();
+
+        if ($sem1SemesterModel && $sem1SemesterModel->tanggal_mulai && $sem1SemesterModel->tanggal_selesai) {
+            $sem1BulanIds = $allBulanTahun->filter(function ($b) use ($sem1SemesterModel) {
+                return $b->tanggal_selesai_masehi >= $sem1SemesterModel->tanggal_mulai
+                    && $b->tanggal_mulai_masehi <= $sem1SemesterModel->tanggal_selesai;
+            })->pluck('id')->toArray();
         } else {
-            $bulanIds = \App\Models\BulanHijriyah::where('tahun_pelajaran_id', $ujianTerpilih->tahun_pelajaran_id)
-                ->pluck('id')
-                ->toArray();
+            $sem1BulanIds = $allBulanTahun->filter(function ($b) use ($sem1Names) {
+                foreach ($sem1Names as $n) {
+                    if (stripos((string) $b->nama_bulan, $n) !== false) {
+                        return true;
+                    }
+                }
+                return false;
+            })->pluck('id')->toArray();
         }
+
+        $sem2BulanIds = $allBulanTahun->reject(function ($b) use ($sem1BulanIds) {
+            return in_array($b->id, $sem1BulanIds);
+        })->pluck('id')->toArray();
+
+        // IMDA 1 cek Syawal s.d. Shafar; IMDA 2 cek Syawal s.d. Shafar dan Rabiul Awal s.d. Syaban
+        $bulanIds = $isImda1
+            ? $sem1BulanIds
+            : array_values(array_unique(array_merge($sem1BulanIds, $sem2BulanIds)));
 
         $muridIds = $murids->pluck('id')->toArray();
 
@@ -146,7 +174,6 @@ class NilaiUjianService
             ->pluck('murid_id')
             ->toArray();
 
-        $tipeUjian = $ujianTerpilih->tipe_ujian ?? 'IMDA';
         $pengaturanImda = PengaturanTagihan::where('tahun_pelajaran_id', $ujianTerpilih->tahun_pelajaran_id)
             ->where('level_id', $ruanganTerpilih->level_id)
             ->where('nama_tagihan', 'LIKE', '%' . $tipeUjian . '%')
@@ -169,9 +196,9 @@ class NilaiUjianService
             $sppQuery->whereNotNull('bulan_hijriyah_id')
                 ->whereIn('bulan_hijriyah_id', $bulanIds);
         } else {
-            $bulanSemester = $isSemester1
+            $bulanSemester = $isImda1
                 ? ['Syawal', 'Dzul Qadah', 'Dzul Hijjah', 'Muharram', 'Shafar']
-                : ['Rabiul Awal', 'Rabiul Tsani', 'Jumadal Ula', 'Jumadal Akhir', 'Rajab', 'Syaban'];
+                : ['Syawal', 'Dzul Qadah', 'Dzul Hijjah', 'Muharram', 'Shafar', 'Rabiul Awal', 'Rabiul Tsani', 'Jumadal Ula', 'Jumadal Akhir', 'Rajab', 'Syaban'];
             $sppQuery->where(function ($q) use ($bulanSemester) {
                 foreach ($bulanSemester as $bulan) {
                     $q->orWhere('nama_tagihan_spesifik', 'like', "%SPP $bulan%")
@@ -250,7 +277,42 @@ class NilaiUjianService
                     $murid->is_locked = true;
                     $alasan = [];
                     if (!$imdaLunas) $alasan[] = 'Iuran Ujian (' . $tipeUjian . ')';
-                    if ($sppMenunggak) $alasan[] = 'SPP Semester';
+                    if ($sppMenunggak) {
+                        if ($isImda1) {
+                            $alasan[] = 'SPP Semester 1';
+                        } else {
+                            $hasSem1Tunggakan = $muridSppMenunggak->contains(function ($t) use ($sem1BulanIds, $sem1Names) {
+                                if ($t->bulan_hijriyah_id && !empty($sem1BulanIds)) {
+                                    return in_array($t->bulan_hijriyah_id, $sem1BulanIds);
+                                }
+                                foreach ($sem1Names as $n) {
+                                    if (stripos((string) $t->nama_tagihan_spesifik, $n) !== false) {
+                                        return true;
+                                    }
+                                }
+                                return false;
+                            });
+                            $hasSem2Tunggakan = $muridSppMenunggak->contains(function ($t) use ($sem2BulanIds, $sem2Names) {
+                                if ($t->bulan_hijriyah_id && !empty($sem2BulanIds)) {
+                                    return in_array($t->bulan_hijriyah_id, $sem2BulanIds);
+                                }
+                                foreach ($sem2Names as $n) {
+                                    if (stripos((string) $t->nama_tagihan_spesifik, $n) !== false) {
+                                        return true;
+                                    }
+                                }
+                                return false;
+                            });
+
+                            if ($hasSem1Tunggakan && $hasSem2Tunggakan) {
+                                $alasan[] = 'SPP (Sem 1 & Sem 2)';
+                            } elseif ($hasSem1Tunggakan) {
+                                $alasan[] = 'SPP (Tunggakan Sem 1)';
+                            } else {
+                                $alasan[] = 'SPP Semester';
+                            }
+                        }
+                    }
                     $murid->lock_reason = 'Tunggakan: ' . implode(' & ', $alasan);
                 } else {
                     $murid->is_locked = false;
