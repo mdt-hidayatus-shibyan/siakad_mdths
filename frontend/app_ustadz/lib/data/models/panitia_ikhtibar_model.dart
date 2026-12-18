@@ -550,6 +550,7 @@ class SpjIkhtibarItem {
   final int nominal;
   final String? tanggalNota;
   final String namaTokoPenerima;
+  final String metodePembayaran;
   final String? buktiNotaUrl;
   final String statusVerifikasi;
   final String diinputOleh;
@@ -566,6 +567,7 @@ class SpjIkhtibarItem {
     required this.nominal,
     this.tanggalNota,
     required this.namaTokoPenerima,
+    this.metodePembayaran = 'Tunai',
     this.buktiNotaUrl,
     required this.statusVerifikasi,
     required this.diinputOleh,
@@ -584,6 +586,7 @@ class SpjIkhtibarItem {
       nominal: json['nominal'] ?? 0,
       tanggalNota: json['tanggal_nota'],
       namaTokoPenerima: json['nama_toko_penerima'] ?? '-',
+      metodePembayaran: json['metode_pembayaran'] ?? 'Tunai',
       buktiNotaUrl: json['bukti_nota_url'],
       statusVerifikasi: json['status_verifikasi'] ?? 'Pending',
       diinputOleh: json['diinput_oleh'] ?? '-',

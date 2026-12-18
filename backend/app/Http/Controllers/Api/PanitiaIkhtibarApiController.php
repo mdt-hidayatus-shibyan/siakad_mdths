@@ -1087,6 +1087,7 @@ class PanitiaIkhtibarApiController extends Controller
                 'nominal'            => (int) $s->nominal,
                 'tanggal_nota'       => $s->tanggal_nota?->format('Y-m-d'),
                 'nama_toko_penerima' => $s->nama_toko_penerima ?? '-',
+                'metode_pembayaran'  => $s->metode_pembayaran ?? 'Tunai',
                 'bukti_nota_url'     => $s->bukti_nota ? asset('storage/' . $s->bukti_nota) : null,
                 'status_verifikasi'  => $s->status_verifikasi,
                 'diinput_oleh'       => $s->diinputOleh?->nama_tampil ?? '-',
@@ -1189,6 +1190,124 @@ class PanitiaIkhtibarApiController extends Controller
                 'kode_spj'          => $spj->kode_spj,
                 'status_verifikasi' => $spj->status_verifikasi,
             ]
+        ], 200);
+    }
+
+    /**
+     * Perbarui Realisasi SPJ
+     * POST /api/panitia-ikhtibar/spj/update/{id}
+     */
+    public function updateSpj(Request $request, $id)
+    {
+        $spj = PengeluaranIkhtibar::with('kegiatanIkhtibar')->findOrFail($id);
+        $user = $request->user();
+        $tahunId = $spj->kegiatanIkhtibar?->tahun_pelajaran_id ?? $this->getTahunId($request);
+        $ctx = $this->getPanitiaContext($user, $tahunId);
+
+        if (!$ctx['isBph'] && !$ctx['isDivisi']) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki hak akses untuk mengubah SPJ.'
+            ], 403);
+        }
+
+        if (!$ctx['isBph'] && (int) $spj->divisi_ikhtibar_id !== (int) $ctx['divisiId']) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda hanya dapat mengubah SPJ milik divisi Anda sendiri.'
+            ], 403);
+        }
+
+        $rules = [
+            'judul_pengeluaran'  => 'required|string|max:150',
+            'nominal'            => 'required|numeric|min:500',
+            'tanggal_nota'       => 'required|date',
+            'nama_toko_penerima' => 'nullable|string|max:100',
+            'metode_pembayaran'  => 'required|in:Tunai,Transfer',
+            'rincian_item'       => 'nullable|string',
+            'bukti_nota'         => 'nullable|file|mimes:jpeg,png,jpg,pdf,webp|max:5120',
+        ];
+
+        if ($ctx['isBph']) {
+            $rules['divisi_id'] = 'required|exists:divisi_ikhtibars,id';
+        }
+
+        $validator = Validator::make($request->all(), $rules);
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Input pembaruan SPJ tidak valid.',
+                'errors'  => $validator->errors()
+            ], 422);
+        }
+
+        $divisiId = $ctx['isBph'] ? (int) $request->divisi_id : $spj->divisi_ikhtibar_id;
+        $buktiPath = $spj->bukti_nota;
+
+        if ($request->hasFile('bukti_nota')) {
+            if ($buktiPath && Storage::disk('public')->exists($buktiPath)) {
+                Storage::disk('public')->delete($buktiPath);
+            }
+            $file = $request->file('bukti_nota');
+            $filename = 'SPJ_' . date('Ymd_His') . '_' . Str::random(6) . '.' . $file->getClientOriginalExtension();
+            $buktiPath = $file->storeAs('ikhtibar/spj', $filename, 'public');
+        }
+
+        $spj->update([
+            'divisi_ikhtibar_id' => $divisiId,
+            'judul_pengeluaran'  => $request->judul_pengeluaran,
+            'rincian_item'       => $request->rincian_item,
+            'nominal'            => $request->nominal,
+            'tanggal_nota'       => $request->tanggal_nota,
+            'nama_toko_penerima' => $request->nama_toko_penerima,
+            'metode_pembayaran'  => $request->metode_pembayaran,
+            'bukti_nota'         => $buktiPath,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'SPJ pengeluaran berhasil diperbarui!',
+            'data'    => [
+                'id'       => $spj->id,
+                'kode_spj' => $spj->kode_spj,
+            ]
+        ], 200);
+    }
+
+    /**
+     * Hapus Realisasi SPJ
+     * DELETE /api/panitia-ikhtibar/spj/{id}
+     */
+    public function hapusSpj(Request $request, $id)
+    {
+        $spj = PengeluaranIkhtibar::with('kegiatanIkhtibar')->findOrFail($id);
+        $user = $request->user();
+        $tahunId = $spj->kegiatanIkhtibar?->tahun_pelajaran_id ?? $this->getTahunId($request);
+        $ctx = $this->getPanitiaContext($user, $tahunId);
+
+        if (!$ctx['isBph'] && !$ctx['isDivisi']) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki hak akses untuk menghapus SPJ.'
+            ], 403);
+        }
+
+        if (!$ctx['isBph'] && (int) $spj->divisi_ikhtibar_id !== (int) $ctx['divisiId']) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda hanya dapat menghapus SPJ milik divisi Anda sendiri.'
+            ], 403);
+        }
+
+        if ($spj->bukti_nota && Storage::disk('public')->exists($spj->bukti_nota)) {
+            Storage::disk('public')->delete($spj->bukti_nota);
+        }
+
+        $spj->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Data SPJ pengeluaran berhasil dihapus.',
         ], 200);
     }
 }

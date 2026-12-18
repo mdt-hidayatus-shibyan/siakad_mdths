@@ -3,9 +3,9 @@ class ApiConstants {
 
   // Backend API URL
   // static const String defaultBaseUrl = 'http://10.187.187.1:8000/api';
-  //   static const String defaultBaseUrl = 'http://127.0.0.1:8000/api';
-  static const String defaultBaseUrl =
-      'https://mdt-hidayatus-shibyan.sch.id/api';
+    static const String defaultBaseUrl = 'http://127.0.0.1:8000/api';
+//   static const String defaultBaseUrl =
+//       'https://mdt-hidayatus-shibyan.sch.id/api';
 
   static const String login = '/login';
   static const String logout = '/logout';
@@ -161,6 +161,8 @@ class ApiConstants {
       '/panitia-ikhtibar/pagu-spj/ringkasan';
   static const String panitiaIkhtibarSpjList = '/panitia-ikhtibar/spj/list';
   static const String panitiaIkhtibarSpjSimpan = '/panitia-ikhtibar/spj/simpan';
+  static const String panitiaIkhtibarSpjUpdate = '/panitia-ikhtibar/spj/update';
+  static const String panitiaIkhtibarSpjHapus = '/panitia-ikhtibar/spj';
 
   /// Format URL foto/gambar dari backend agar cocok dengan host yang aktif.
   /// Menghindari kegagalan koneksi ketika backend mengembalikan host 'localhost' / '127.0.0.1'

@@ -146,7 +146,8 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
       );
     }
 
-    final isImni = provider.currentUjian?.tipeUjian.toUpperCase() == 'IMNI' ||
+    final isImni =
+        provider.currentUjian?.tipeUjian.toUpperCase() == 'IMNI' ||
         provider.currentUjian?.namaUjian.toUpperCase().contains('IMNI') == true;
 
     return RefreshIndicator(
@@ -225,7 +226,10 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                   key: ValueKey(
                     'ujian_${provider.selectedRuanganId}_${provider.selectedUjianId}',
                   ),
-                  initialValue: provider.daftarUjian.any((u) => u.id == provider.selectedUjianId)
+                  initialValue:
+                      provider.daftarUjian.any(
+                        (u) => u.id == provider.selectedUjianId,
+                      )
                       ? provider.selectedUjianId
                       : provider.currentUjian?.id,
                   decoration: const InputDecoration(
@@ -308,10 +312,7 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
           if (isImni) ...[
             Container(
               margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 10,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: AppColors.amberAccent.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(12),
@@ -420,8 +421,8 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                                 isImni
                                     ? '👁️ Mode Pantau'
                                     : (provider.isWaliRuangan
-                                        ? '⭐ Wali Ruangan'
-                                        : '📘 Pengajar / Pengawas'),
+                                          ? '⭐ Wali Ruangan'
+                                          : '📘 Pengajar / Pengawas'),
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
@@ -438,8 +439,8 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                           isImni
                               ? 'Ujian IMNI: Pengisian presensi santri dan pengawas dikelola khusus oleh Panitia IMNI.'
                               : (provider.isWaliRuangan
-                                  ? 'Anda adalah Wali Ruangan kelas ${provider.selectedRuanganNama}. Menampilkan seluruh mata pelajaran ujian (${provider.jadwalList.length} mapel).'
-                                  : 'Wali Ruangan: ${provider.waliRuanganNama}. Menampilkan ${provider.jadwalList.length} mata pelajaran yang Anda ampu / awasi di kelas ini.'),
+                                    ? 'Anda adalah Wali Ruangan kelas ${provider.selectedRuanganNama}. Menampilkan seluruh mata pelajaran ujian (${provider.jadwalList.length} mapel).'
+                                    : 'Wali Ruangan: ${provider.waliRuanganNama}. Menampilkan ${provider.jadwalList.length} mata pelajaran yang Anda ampu / awasi di kelas ini.'),
                           style: TextStyle(
                             fontSize: 11,
                             color: isDark
@@ -709,9 +710,8 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                             ? null
                             : (val) {
                                 if (val != null) {
-                                  final selected = provider.daftarBadal.firstWhere(
-                                    (b) => b.id == val,
-                                  );
+                                  final selected = provider.daftarBadal
+                                      .firstWhere((b) => b.id == val);
                                   provider.updatePengawasPengganti(
                                     val,
                                     selected.nama,
@@ -1115,7 +1115,10 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                                     ? null
                                     : () {
                                         HapticHelper.light();
-                                        provider.updateMuridStatus(m.muridId, 'Izin');
+                                        provider.updateMuridStatus(
+                                          m.muridId,
+                                          'Izin',
+                                        );
                                       },
                               ),
                             ),
@@ -1517,7 +1520,7 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
           ),
         ),
         child: const Text(
-          'Belum',
+          'Belum Presensi',
           style: TextStyle(
             fontSize: 10,
             fontWeight: FontWeight.bold,

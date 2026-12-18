@@ -131,7 +131,8 @@ class _PresensiTabState extends State<PresensiTab>
     required bool isMuridTab,
     required bool isPanitiaImni,
   }) {
-    final accentColor = isImni ? AppColors.amberAccent : AppColors.violetAccent;
+    final colorScheme = Theme.of(context).colorScheme;
+    final accentColor = isImni ? AppColors.amberAccent : colorScheme.primary;
     return GlassCard(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
       child: Column(
@@ -143,9 +144,7 @@ class _PresensiTabState extends State<PresensiTab>
             decoration: BoxDecoration(
               color: isImni
                   ? (isDark ? const Color(0xFF382305) : const Color(0xFFFEF3C7))
-                  : (isDark
-                        ? const Color(0xFF2E1065)
-                        : const Color(0xFFF3E8FF)),
+                  : colorScheme.primaryContainer,
               borderRadius: BorderRadius.circular(22),
               border: Border.all(
                 color: accentColor.withValues(alpha: 0.5),
@@ -169,7 +168,7 @@ class _PresensiTabState extends State<PresensiTab>
               fontWeight: FontWeight.bold,
               color: isImni
                   ? (isDark ? Colors.white : const Color(0xFF92400E))
-                  : (isDark ? Colors.white : const Color(0xFF581C87)),
+                  : (isDark ? Colors.white : colorScheme.onPrimaryContainer),
             ),
           ),
           const SizedBox(height: 8),
@@ -178,9 +177,7 @@ class _PresensiTabState extends State<PresensiTab>
             decoration: BoxDecoration(
               color: isImni
                   ? (isDark ? const Color(0xFF241505) : const Color(0xFFFDE68A))
-                  : (isDark
-                        ? const Color(0xFF1E0A3C)
-                        : const Color(0xFFE9D5FF)),
+                  : colorScheme.primaryContainer,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
@@ -196,9 +193,7 @@ class _PresensiTabState extends State<PresensiTab>
                     ? (isDark
                           ? AppColors.amberAccent
                           : const Color(0xFF78350F))
-                    : (isDark
-                          ? const Color(0xFFD8B4FE)
-                          : const Color(0xFF6B21A8)),
+                    : colorScheme.onPrimaryContainer,
               ),
             ),
           ),
@@ -229,8 +224,8 @@ class _PresensiTabState extends State<PresensiTab>
               icon: const Icon(Icons.arrow_forward_rounded, size: 16),
               label: const Text('Buka Presensi Ujian'),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.violetAccent,
-                foregroundColor: Colors.white,
+                backgroundColor: colorScheme.primary,
+                foregroundColor: colorScheme.onPrimary,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 22,
                   vertical: 12,
@@ -311,7 +306,8 @@ class _PresensiTabState extends State<PresensiTab>
     required String? namaUjian,
     required bool isPanitiaImni,
   }) {
-    final accentColor = isImni ? AppColors.amberAccent : AppColors.violetAccent;
+    final colorScheme = Theme.of(context).colorScheme;
+    final accentColor = isImni ? AppColors.amberAccent : colorScheme.primary;
     final label = isImni
         ? 'Kelas ini masa ujian IMNI${namaUjian != null && namaUjian.isNotEmpty ? ' ($namaUjian)' : ''}'
         : 'Kelas ini masa ujian${namaUjian != null && namaUjian.isNotEmpty ? ' ($namaUjian)' : ''}';
@@ -354,9 +350,7 @@ class _PresensiTabState extends State<PresensiTab>
                   fontWeight: FontWeight.w600,
                   color: isImni
                       ? (isDark ? AppColors.amberAccent : const Color(0xFFB45309))
-                      : (isDark
-                            ? const Color(0xFFD8B4FE)
-                            : const Color(0xFF6B21A8)),
+                      : colorScheme.onPrimaryContainer,
                 ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -1032,8 +1026,9 @@ class _PresensiTabState extends State<PresensiTab>
                                                       ? (sesi.isUjianImni
                                                             ? AppColors
                                                                   .amberAccent
-                                                            : AppColors
-                                                                  .violetAccent)
+                                                            : Theme.of(
+                                                                context,
+                                                              ).colorScheme.primary)
                                                           .withValues(
                                                             alpha: 0.15,
                                                           )
@@ -1063,8 +1058,9 @@ class _PresensiTabState extends State<PresensiTab>
                                                         ? (sesi.isUjianImni
                                                               ? AppColors
                                                                     .amberAccent
-                                                              : AppColors
-                                                                    .violetAccent)
+                                                              : Theme.of(
+                                                                  context,
+                                                                ).colorScheme.primary)
                                                             .withValues(
                                                               alpha: 0.4,
                                                             )
@@ -1113,8 +1109,9 @@ class _PresensiTabState extends State<PresensiTab>
                                                         ? (sesi.isUjianImni
                                                               ? AppColors
                                                                     .amberAccent
-                                                              : AppColors
-                                                                    .violetAccent)
+                                                              : Theme.of(
+                                                                  context,
+                                                                ).colorScheme.primary)
                                                         : (sesi.isBebasKbm
                                                               ? AppColors
                                                                     .amberAccent
@@ -1956,8 +1953,9 @@ class _PresensiTabState extends State<PresensiTab>
                                                       ? (sesi.isUjianImni
                                                                 ? AppColors
                                                                       .amberAccent
-                                                                : AppColors
-                                                                      .violetAccent)
+                                                                : Theme.of(
+                                                                    context,
+                                                                  ).colorScheme.primary)
                                                             .withValues(
                                                               alpha: 0.15,
                                                             )
@@ -1993,8 +1991,9 @@ class _PresensiTabState extends State<PresensiTab>
                                                         ? (sesi.isUjianImni
                                                                   ? AppColors
                                                                         .amberAccent
-                                                                  : AppColors
-                                                                        .violetAccent)
+                                                                  : Theme.of(
+                                                                      context,
+                                                                    ).colorScheme.primary)
                                                               .withValues(
                                                                 alpha: 0.4,
                                                               )
@@ -2052,8 +2051,9 @@ class _PresensiTabState extends State<PresensiTab>
                                                         ? (sesi.isUjianImni
                                                               ? AppColors
                                                                     .amberAccent
-                                                              : AppColors
-                                                                    .violetAccent)
+                                                              : Theme.of(
+                                                                  context,
+                                                                ).colorScheme.primary)
                                                         : (sesi.isBebasKbm &&
                                                                   !sesi
                                                                       .sudahCheckin

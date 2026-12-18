@@ -210,6 +210,8 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         Route::get('/pagu-spj/ringkasan', [PanitiaIkhtibarApiController::class, 'getPaguSpjRingkasan']);
         Route::get('/spj/list', [PanitiaIkhtibarApiController::class, 'getSpjList']);
         Route::post('/spj/simpan', [PanitiaIkhtibarApiController::class, 'simpanSpj']);
+        Route::post('/spj/update/{id}', [PanitiaIkhtibarApiController::class, 'updateSpj']);
+        Route::delete('/spj/{id}', [PanitiaIkhtibarApiController::class, 'hapusSpj']);
     });
 
     // =========================================================================

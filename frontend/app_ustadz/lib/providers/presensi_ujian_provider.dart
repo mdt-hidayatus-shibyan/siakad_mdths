@@ -162,7 +162,7 @@ class PresensiUjianProvider extends ChangeNotifier {
   void setAllMuridStatus(String? status) {
     HapticHelper.medium();
     for (var m in _muridList) {
-      if (!m.isLocked && !m.isTidakIkut) {
+      if (!m.isTidakIkut) {
         m.status = status;
       }
     }

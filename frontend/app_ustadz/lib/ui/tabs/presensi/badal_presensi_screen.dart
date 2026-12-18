@@ -1097,9 +1097,7 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                                 ? (isDark
                                       ? const Color(0xFF382305)
                                       : const Color(0xFFFEF3C7))
-                                : (isDark
-                                      ? const Color(0xFF2E1065)
-                                      : const Color(0xFFF3E8FF)),
+                                : Theme.of(context).colorScheme.primaryContainer,
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Icon(
@@ -1109,7 +1107,7 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                             size: 32,
                             color: badal.isUjianImni
                                 ? AppColors.amberAccent
-                                : AppColors.violetAccent,
+                                : Theme.of(context).colorScheme.primary,
                           ),
                         ),
                         const SizedBox(height: 14),

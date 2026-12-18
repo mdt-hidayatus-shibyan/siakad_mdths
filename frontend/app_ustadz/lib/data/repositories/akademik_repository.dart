@@ -86,10 +86,17 @@ class AkademikRepository {
     }
   }
 
-  /// Ambil Jadwal Mengajar Mingguan Ustadz Login
-  Future<JadwalPelajaranResponse> getJadwalPelajaran() async {
+  /// Ambil Jadwal Mengajar Mingguan Ustadz Login, Ruangan Binaan, & Semua Ruangan
+  Future<JadwalPelajaranResponse> getJadwalPelajaran({
+    int? semuaRuanganId,
+  }) async {
     try {
-      final response = await _client.dio.get(ApiConstants.jadwalPelajaran);
+      final response = await _client.dio.get(
+        ApiConstants.jadwalPelajaran,
+        queryParameters: {
+          if (semuaRuanganId != null) 'semua_ruangan_id': semuaRuanganId,
+        },
+      );
 
       if (response.statusCode == 200 && response.data['success'] == true) {
         return JadwalPelajaranResponse.fromJson(response.data['data']);

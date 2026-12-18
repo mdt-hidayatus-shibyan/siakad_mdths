@@ -162,9 +162,19 @@ class AkademikProvider extends ChangeNotifier {
   String _selectedHari = 'Ahad';
   String get selectedHari => _selectedHari;
 
-  int _jadwalModeIndex =
-      0; // 0 = Jadwal Mengajar Saya, 1 = Jadwal Kelas / Ruangan Binaan
+  int _jadwalModeIndex = 0;
   int get jadwalModeIndex => _jadwalModeIndex;
+
+  int? _selectedSemuaRuanganId;
+  int? get selectedSemuaRuanganId => _selectedSemuaRuanganId;
+
+  bool get isWaliMode =>
+      (_jadwalData?.isWaliRuangan ?? false) && _jadwalModeIndex == 1;
+
+  bool get isSemuaRuanganMode =>
+      (_jadwalData?.isWaliRuangan ?? false)
+          ? (_jadwalModeIndex == 2)
+          : (_jadwalModeIndex == 1);
 
   void setJadwalModeIndex(int index) {
     _jadwalModeIndex = index;
@@ -173,7 +183,10 @@ class AkademikProvider extends ChangeNotifier {
 
   List<HariJadwalItem> get activeJadwalPerHari {
     if (_jadwalData == null) return [];
-    if (_jadwalModeIndex == 1 && _jadwalData!.isWaliRuangan) {
+    if (isSemuaRuanganMode) {
+      return _jadwalData!.jadwalSemuaRuanganPerHari;
+    }
+    if (isWaliMode) {
       return _jadwalData!.jadwalRuanganPerHari;
     }
     return _jadwalData!.jadwalPerHari;
@@ -184,14 +197,24 @@ class AkademikProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> fetchJadwalPelajaran() async {
+  void selectSemuaRuangan(int ruanganId) {
+    if (_selectedSemuaRuanganId == ruanganId) return;
+    _selectedSemuaRuanganId = ruanganId;
+    fetchJadwalPelajaran(semuaRuanganId: ruanganId);
+  }
+
+  Future<void> fetchJadwalPelajaran({int? semuaRuanganId}) async {
     _isLoadingJadwal = true;
     _jadwalError = null;
     notifyListeners();
 
     try {
-      _jadwalData = await _repository.getJadwalPelajaran();
+      final targetSemuaId = semuaRuanganId ?? _selectedSemuaRuanganId;
+      _jadwalData = await _repository.getJadwalPelajaran(
+        semuaRuanganId: targetSemuaId,
+      );
       if (_jadwalData != null) {
+        _selectedSemuaRuanganId = _jadwalData!.selectedSemuaRuanganId;
         unawaited(
           BellService.instance.updateTeachingScheduleFromJadwal(
             _jadwalData!.jadwalPerHari,
@@ -304,6 +327,7 @@ class AkademikProvider extends ChangeNotifier {
     _jadwalData = null;
     _selectedHari = 'Ahad';
     _jadwalModeIndex = 0;
+    _selectedSemuaRuanganId = null;
 
     _isLoadingJadwalUjian = false;
     _jadwalUjianError = null;

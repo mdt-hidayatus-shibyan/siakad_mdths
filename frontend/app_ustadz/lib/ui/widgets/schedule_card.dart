@@ -88,13 +88,13 @@ class ScheduleCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: (item.isUjianImni
                             ? AppColors.amberAccent
-                            : AppColors.violetAccent)
+                            : Theme.of(context).colorScheme.primary)
                         .withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
                       color: (item.isUjianImni
                               ? AppColors.amberAccent
-                              : AppColors.violetAccent)
+                              : Theme.of(context).colorScheme.primary)
                           .withValues(alpha: 0.35),
                       width: 0.8,
                     ),
@@ -109,7 +109,7 @@ class ScheduleCard extends StatelessWidget {
                         size: 11,
                         color: item.isUjianImni
                             ? AppColors.amberAccent
-                            : AppColors.violetAccent,
+                            : Theme.of(context).colorScheme.primary,
                       ),
                       const SizedBox(width: 3),
                       Text(
@@ -121,7 +121,7 @@ class ScheduleCard extends StatelessWidget {
                               ? (isDark
                                   ? AppColors.amberAccent
                                   : const Color(0xFFB45309))
-                              : AppColors.violetAccent,
+                              : Theme.of(context).colorScheme.primary,
                         ),
                       ),
                     ],
@@ -336,13 +336,13 @@ class ScheduleCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: (item.isUjianImni
                         ? AppColors.amberAccent
-                        : AppColors.violetAccent)
+                        : Theme.of(context).colorScheme.primary)
                     .withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
                   color: (item.isUjianImni
                           ? AppColors.amberAccent
-                          : AppColors.violetAccent)
+                          : Theme.of(context).colorScheme.primary)
                       .withValues(alpha: 0.28),
                 ),
               ),
@@ -358,7 +358,7 @@ class ScheduleCard extends StatelessWidget {
                         size: 14,
                         color: item.isUjianImni
                             ? AppColors.amberAccent
-                            : AppColors.violetAccent,
+                            : Theme.of(context).colorScheme.primary,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -373,9 +373,7 @@ class ScheduleCard extends StatelessWidget {
                                 ? (isDark
                                     ? AppColors.amberAccent
                                     : const Color(0xFFB45309))
-                                : (isDark
-                                    ? const Color(0xFFD8B4FE)
-                                    : const Color(0xFF6B21A8)),
+                                : Theme.of(context).colorScheme.onPrimaryContainer,
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -426,7 +424,7 @@ class ScheduleCard extends StatelessWidget {
                                 fontWeight: FontWeight.bold,
                                 color: item.isUjianImni
                                     ? AppColors.amberAccent
-                                    : AppColors.violetAccent,
+                                    : Theme.of(context).colorScheme.primary,
                               ),
                             ),
                             const SizedBox(width: 4),
@@ -435,7 +433,7 @@ class ScheduleCard extends StatelessWidget {
                               size: 13,
                               color: item.isUjianImni
                                   ? AppColors.amberAccent
-                                  : AppColors.violetAccent,
+                                  : Theme.of(context).colorScheme.primary,
                             ),
                           ],
                         ),

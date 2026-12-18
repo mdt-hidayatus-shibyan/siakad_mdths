@@ -41,8 +41,8 @@ class AppVersionConfig {
   // ---------------------------------------------------------------------------
   static const String appTitle = 'Ustadz - MDTHS';
   static const String appSubtitle = 'MDT Hidayatus Shibyan';
-  static const String version = '3.6.5';
-  static const String buildNumber = '2026.12.10';
+  static const String version = '3.6.6';
+  static const String buildNumber = '2026.12.11';
   static const String releaseDate = 'Desember 2026';
   static const String statusBadge = 'Versi Stabil';
   static const bool isLatest = true;
@@ -67,6 +67,11 @@ class AppVersionConfig {
     ChangelogEntry(
       title: 'Keterangan Tunggakan Tagihan pada Syarat Ujian',
       description: 'Informasi Tunggakan Tagihan pada Syarat Ujian',
+    ),
+    ChangelogEntry(
+      title: 'Edit dan Hapus SPJ Dana Ikhtibar',
+      description:
+          'Fitur untuk mengedit dan menghapus SPJ Dana Ikhtibar yang telah dibuat sebelumnya.',
     ),
   ];
 

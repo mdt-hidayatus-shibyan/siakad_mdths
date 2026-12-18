@@ -386,6 +386,35 @@ class HariJadwalItem {
   }
 }
 
+class SemuaRuanganOptionItem {
+  final int id;
+  final String namaRuangan;
+  final int? levelId;
+  final int urutanLevel;
+  final String namaLevel;
+  final String waliRuanganNama;
+
+  SemuaRuanganOptionItem({
+    required this.id,
+    required this.namaRuangan,
+    this.levelId,
+    this.urutanLevel = 999,
+    required this.namaLevel,
+    required this.waliRuanganNama,
+  });
+
+  factory SemuaRuanganOptionItem.fromJson(Map<String, dynamic> json) {
+    return SemuaRuanganOptionItem(
+      id: json['id'] ?? 0,
+      namaRuangan: json['nama_ruangan'] ?? '-',
+      levelId: json['level_id'],
+      urutanLevel: (json['urutan_level'] as num?)?.toInt() ?? 999,
+      namaLevel: json['nama_level'] ?? '-',
+      waliRuanganNama: json['wali_ruangan_nama'] ?? '-',
+    );
+  }
+}
+
 class JadwalPelajaranResponse {
   final String ustadzNama;
   final int totalJadwalMingguan;
@@ -396,6 +425,13 @@ class JadwalPelajaranResponse {
   final String? levelWaliNama;
   final int totalJadwalRuanganMingguan;
   final List<HariJadwalItem> jadwalRuanganPerHari;
+  final List<SemuaRuanganOptionItem> daftarSemuaRuangan;
+  final int? selectedSemuaRuanganId;
+  final String? selectedSemuaRuanganNama;
+  final String? selectedSemuaLevelNama;
+  final String? selectedSemuaWaliNama;
+  final int totalJadwalSemuaRuanganMingguan;
+  final List<HariJadwalItem> jadwalSemuaRuanganPerHari;
 
   JadwalPelajaranResponse({
     required this.ustadzNama,
@@ -407,11 +443,34 @@ class JadwalPelajaranResponse {
     this.levelWaliNama,
     this.totalJadwalRuanganMingguan = 0,
     this.jadwalRuanganPerHari = const [],
+    this.daftarSemuaRuangan = const [],
+    this.selectedSemuaRuanganId,
+    this.selectedSemuaRuanganNama,
+    this.selectedSemuaLevelNama,
+    this.selectedSemuaWaliNama,
+    this.totalJadwalSemuaRuanganMingguan = 0,
+    this.jadwalSemuaRuanganPerHari = const [],
   });
 
   factory JadwalPelajaranResponse.fromJson(Map<String, dynamic> json) {
     final rawJadwal = json['jadwal_per_hari'] as List? ?? [];
     final rawJadwalRuangan = json['jadwal_ruangan_per_hari'] as List? ?? [];
+    final rawSemuaRuanganList = json['daftar_semua_ruangan'] as List? ?? [];
+    final rawJadwalSemuaRuangan =
+        json['jadwal_semua_ruangan_per_hari'] as List? ?? [];
+
+    final semuaRuanganSorted =
+        rawSemuaRuanganList
+            .map((e) => SemuaRuanganOptionItem.fromJson(e))
+            .toList()
+          ..sort((a, b) {
+            final lvlCmp = a.urutanLevel.compareTo(b.urutanLevel);
+            if (lvlCmp != 0) return lvlCmp;
+            return a.namaRuangan.toLowerCase().compareTo(
+              b.namaRuangan.toLowerCase(),
+            );
+          });
+
     return JadwalPelajaranResponse(
       ustadzNama: json['ustadz_nama'] ?? '',
       totalJadwalMingguan: json['total_jadwal_mingguan'] ?? 0,
@@ -423,6 +482,16 @@ class JadwalPelajaranResponse {
       levelWaliNama: json['level_wali_nama'],
       totalJadwalRuanganMingguan: json['total_jadwal_ruangan_mingguan'] ?? 0,
       jadwalRuanganPerHari: rawJadwalRuangan
+          .map((e) => HariJadwalItem.fromJson(e))
+          .toList(),
+      daftarSemuaRuangan: semuaRuanganSorted,
+      selectedSemuaRuanganId: json['selected_semua_ruangan_id'],
+      selectedSemuaRuanganNama: json['selected_semua_ruangan_nama'],
+      selectedSemuaLevelNama: json['selected_semua_level_nama'],
+      selectedSemuaWaliNama: json['selected_semua_wali_nama'],
+      totalJadwalSemuaRuanganMingguan:
+          json['total_jadwal_semua_ruangan_mingguan'] ?? 0,
+      jadwalSemuaRuanganPerHari: rawJadwalSemuaRuangan
           .map((e) => HariJadwalItem.fromJson(e))
           .toList(),
     );

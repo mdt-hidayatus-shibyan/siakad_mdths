@@ -331,5 +331,58 @@ class PanitiaIkhtibarProvider extends ChangeNotifier {
       return false;
     }
   }
+
+  Future<bool> updateSpj({
+    required int id,
+    int? divisiId,
+    required String judulPengeluaran,
+    required double nominal,
+    required String tanggalNota,
+    String? namaTokoPenerima,
+    String metodePembayaran = 'Tunai',
+    String? rincianItem,
+    File? buktiNotaFile,
+    int? tahunId,
+  }) async {
+    try {
+      await _repo.updateSpj(
+        id: id,
+        divisiId: divisiId,
+        judulPengeluaran: judulPengeluaran,
+        nominal: nominal,
+        tanggalNota: tanggalNota,
+        namaTokoPenerima: namaTokoPenerima,
+        metodePembayaran: metodePembayaran,
+        rincianItem: rincianItem,
+        buktiNotaFile: buktiNotaFile,
+      );
+
+      await Future.wait([
+        fetchPaguSpjRingkasan(tahunId: tahunId),
+        fetchSpjList(tahunId: tahunId),
+      ]);
+      return true;
+    } catch (e) {
+      _paguSpjError = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> hapusSpj(int id, {int? tahunId}) async {
+    try {
+      await _repo.hapusSpj(id);
+
+      await Future.wait([
+        fetchPaguSpjRingkasan(tahunId: tahunId),
+        fetchSpjList(tahunId: tahunId),
+      ]);
+      return true;
+    } catch (e) {
+      _paguSpjError = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return false;
+    }
+  }
 }
 

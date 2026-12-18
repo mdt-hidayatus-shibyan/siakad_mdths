@@ -54,7 +54,9 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ],
         ),
-        backgroundColor: isDark ? AppColors.roseDanger : const Color(0xFFDC2626),
+        backgroundColor: isDark
+            ? AppColors.roseDanger
+            : const Color(0xFFDC2626),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         duration: const Duration(seconds: 4),
@@ -288,16 +290,18 @@ class _LoginScreenState extends State<LoginScreen> {
                           vertical: 12,
                         ),
                         decoration: BoxDecoration(
-                          color: (isDark
-                                  ? AppColors.roseDanger
-                                  : AppColors.amberAccent)
-                              .withValues(alpha: 0.12),
+                          color:
+                              (isDark
+                                      ? AppColors.roseDanger
+                                      : AppColors.amberAccent)
+                                  .withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: (isDark
-                                    ? AppColors.roseDanger
-                                    : AppColors.amberAccent)
-                                .withValues(alpha: 0.35),
+                            color:
+                                (isDark
+                                        ? AppColors.roseDanger
+                                        : AppColors.amberAccent)
+                                    .withValues(alpha: 0.35),
                           ),
                         ),
                         child: Row(
@@ -483,51 +487,51 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 20),
 
                   // Info Role Lock Notice
-                  M3StaggeredFadeSlide(
-                    index: 2,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? colorScheme.surfaceContainerHigh
-                            : colorScheme.surfaceContainer,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: isDark
-                              ? colorScheme.outlineVariant.withValues(
-                                  alpha: 0.3,
-                                )
-                              : colorScheme.outlineVariant.withValues(
-                                  alpha: 0.6,
-                                ),
-                          width: 0.8,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.verified_user_rounded,
-                            size: 18,
-                            color: colorScheme.primary,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Hak akses server dikunci khusus untuk Ustadz terdaftar.',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  // M3StaggeredFadeSlide(
+                  //   index: 2,
+                  //   child: Container(
+                  //     padding: const EdgeInsets.symmetric(
+                  //       horizontal: 14,
+                  //       vertical: 10,
+                  //     ),
+                  //     decoration: BoxDecoration(
+                  //       color: isDark
+                  //           ? colorScheme.surfaceContainerHigh
+                  //           : colorScheme.surfaceContainer,
+                  //       borderRadius: BorderRadius.circular(14),
+                  //       border: Border.all(
+                  //         color: isDark
+                  //             ? colorScheme.outlineVariant.withValues(
+                  //                 alpha: 0.3,
+                  //               )
+                  //             : colorScheme.outlineVariant.withValues(
+                  //                 alpha: 0.6,
+                  //               ),
+                  //         width: 0.8,
+                  //       ),
+                  //     ),
+                  //     child: Row(
+                  //       children: [
+                  //         Icon(
+                  //           Icons.verified_user_rounded,
+                  //           size: 18,
+                  //           color: colorScheme.primary,
+                  //         ),
+                  //         const SizedBox(width: 8),
+                  //         Expanded(
+                  //           child: Text(
+                  //             'Hak akses server dikunci khusus untuk Ustadz terdaftar.',
+                  //             style: TextStyle(
+                  //               fontSize: 11,
+                  //               fontWeight: FontWeight.w500,
+                  //               color: colorScheme.onSurfaceVariant,
+                  //             ),
+                  //           ),
+                  //         ),
+                  //       ],
+                  //     ),
+                  //   ),
+                  // ),
                 ],
               ),
             ),

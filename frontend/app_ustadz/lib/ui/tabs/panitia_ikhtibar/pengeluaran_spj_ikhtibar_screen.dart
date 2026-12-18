@@ -56,28 +56,51 @@ class _PengeluaranSpjIkhtibarScreenState
   }
 
   // =========================================================================
-  // MODAL BOTTOM SHEET: INPUT SPJ BARU
+  // MODAL BOTTOM SHEET: INPUT / EDIT SPJ
   // =========================================================================
-  void _openTambahSpjSheet() {
+  void _openFormSpjSheet({SpjIkhtibarItem? item}) {
     HapticHelper.light();
+    final isEdit = item != null;
     final authUser = context.read<AuthProvider>().user;
     final isBph = authUser?.isBphIkhtibar ?? false;
     final provider = context.read<PanitiaIkhtibarProvider>();
     final ringkasan = provider.paguSpjRingkasan;
 
-    final judulCtrl = TextEditingController();
-    final nominalCtrl = TextEditingController();
-    final tokoCtrl = TextEditingController();
-    final rincianCtrl = TextEditingController();
-    DateTime selectedDate = DateTime.now();
-    String metodeBayar = 'Tunai';
-    int? selectedDivisiId = isBph
-        ? (ringkasan?.daftarDivisi.isNotEmpty == true
-              ? ringkasan!.daftarDivisi.first.id
-              : null)
-        : authUser?.divisiIkhtibarId;
+    final judulCtrl = TextEditingController(
+      text: item?.judulPengeluaran ?? '',
+    );
+    final nominalCtrl = TextEditingController(
+      text: item != null ? item.nominal.toString() : '',
+    );
+    final tokoCtrl = TextEditingController(
+      text: (item != null && item.namaTokoPenerima != '-')
+          ? item.namaTokoPenerima
+          : '',
+    );
+    final rincianCtrl = TextEditingController(text: item?.rincianItem ?? '');
+    DateTime selectedDate = (item?.tanggalNota != null)
+        ? (DateTime.tryParse(item!.tanggalNota!) ?? DateTime.now())
+        : DateTime.now();
+    String metodeBayar =
+        (item?.metodePembayaran == 'Transfer' || item?.metodePembayaran == 'Tunai')
+        ? item!.metodePembayaran
+        : 'Tunai';
+
+    final daftarDivisi = ringkasan?.daftarDivisi ?? [];
+    int? selectedDivisiId;
+    if (isBph) {
+      if (item?.divisiId != null &&
+          daftarDivisi.any((d) => d.id == item!.divisiId)) {
+        selectedDivisiId = item!.divisiId;
+      } else if (daftarDivisi.isNotEmpty) {
+        selectedDivisiId = daftarDivisi.first.id;
+      }
+    } else {
+      selectedDivisiId = authUser?.divisiIkhtibarId;
+    }
 
     File? selectedFoto;
+    bool isSubmitting = false;
     final ImagePicker picker = ImagePicker();
 
     showModalBottomSheet(
@@ -136,18 +159,22 @@ class _PengeluaranSpjIkhtibarScreenState
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Input SPJ Pengeluaran Baru',
-                            style: TextStyle(
+                          Text(
+                            isEdit
+                                ? 'Edit SPJ Pengeluaran'
+                                : 'Input SPJ Pengeluaran Baru',
+                            style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            isBph
-                                ? 'Kepanitiaan Ikhtibar (Akses Penuh BPH)'
-                                : 'Divisi: ${authUser?.namaDivisiIkhtibar ?? "-"}',
+                            isEdit
+                                ? '${item.kodeSpj} • ${item.namaDivisi}'
+                                : (isBph
+                                      ? 'Kepanitiaan Ikhtibar (Akses Penuh BPH)'
+                                      : 'Divisi: ${authUser?.namaDivisiIkhtibar ?? "-"}'),
                             style: TextStyle(
                               fontSize: 12,
                               color: isDark ? Colors.white60 : Colors.black54,
@@ -532,7 +559,9 @@ class _PengeluaranSpjIkhtibarScreenState
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Ketuk untuk mengunggah foto nota fisik',
+                                  isEdit && item.buktiNotaUrl != null
+                                      ? 'Nota tersimpan • Ketuk untuk mengganti foto'
+                                      : 'Ketuk untuk mengunggah foto nota fisik',
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: isDark
@@ -546,85 +575,131 @@ class _PengeluaranSpjIkhtibarScreenState
                   ),
                   const SizedBox(height: 20),
 
-                  // Tombol Simpan SPJ
+                  // Tombol Simpan / Perbarui SPJ
                   SizedBox(
                     width: double.infinity,
                     height: 48,
                     child: ElevatedButton.icon(
-                      onPressed: () async {
-                        final judul = judulCtrl.text.trim();
-                        final rawNominal = nominalCtrl.text.replaceAll(
-                          RegExp(r'[^0-9]'),
-                          '',
-                        );
-                        final nominal = double.tryParse(rawNominal);
+                      onPressed: isSubmitting
+                          ? null
+                          : () async {
+                              final judul = judulCtrl.text.trim();
+                              final rawNominal = nominalCtrl.text.replaceAll(
+                                RegExp(r'[^0-9]'),
+                                '',
+                              );
+                              final nominal = double.tryParse(rawNominal);
 
-                        if (judul.isEmpty) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Judul pengeluaran wajib diisi'),
-                            ),
-                          );
-                          return;
-                        }
-                        if (nominal == null || nominal <= 0) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Nominal pengeluaran tidak valid'),
-                            ),
-                          );
-                          return;
-                        }
+                              if (judul.isEmpty) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Judul pengeluaran wajib diisi',
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
+                              if (nominal == null || nominal < 500) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Nominal pengeluaran minimal Rp 500',
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
 
-                        HapticHelper.medium();
-                        Navigator.pop(ctx);
+                              HapticHelper.medium();
+                              setModalState(() => isSubmitting = true);
 
-                        final success = await provider.simpanSpj(
-                          divisiId: selectedDivisiId,
-                          judulPengeluaran: judul,
-                          nominal: nominal,
-                          tanggalNota: DateFormat(
-                            'yyyy-MM-dd',
-                          ).format(selectedDate),
-                          namaTokoPenerima: tokoCtrl.text.trim(),
-                          metodePembayaran: metodeBayar,
-                          rincianItem: rincianCtrl.text.trim(),
-                          buktiNotaFile: selectedFoto,
-                        );
+                              final tanggalFormatted = DateFormat(
+                                'yyyy-MM-dd',
+                              ).format(selectedDate);
+                              final tokoValue = tokoCtrl.text.trim();
+                              final rincianValue = rincianCtrl.text.trim();
 
-                        if (!ctx.mounted) return;
-                        Navigator.of(ctx).pop();
+                              final bool success;
+                              if (isEdit) {
+                                success = await provider.updateSpj(
+                                  id: item.id,
+                                  divisiId: selectedDivisiId,
+                                  judulPengeluaran: judul,
+                                  nominal: nominal,
+                                  tanggalNota: tanggalFormatted,
+                                  namaTokoPenerima: tokoValue,
+                                  metodePembayaran: metodeBayar,
+                                  rincianItem: rincianValue,
+                                  buktiNotaFile: selectedFoto,
+                                );
+                              } else {
+                                success = await provider.simpanSpj(
+                                  divisiId: selectedDivisiId,
+                                  judulPengeluaran: judul,
+                                  nominal: nominal,
+                                  tanggalNota: tanggalFormatted,
+                                  namaTokoPenerima: tokoValue,
+                                  metodePembayaran: metodeBayar,
+                                  rincianItem: rincianValue,
+                                  buktiNotaFile: selectedFoto,
+                                );
+                              }
 
-                        if (!mounted) return;
-                        final messenger = ScaffoldMessenger.of(context);
-                        if (success) {
-                          messenger.showSnackBar(
-                            SnackBar(
-                              content: const Text(
-                                'SPJ pengeluaran berhasil disimpan!',
+                              if (ctx.mounted) {
+                                Navigator.pop(ctx);
+                              }
+
+                              if (!mounted) return;
+                              final messenger = ScaffoldMessenger.of(
+                                this.context,
+                              );
+                              if (success) {
+                                messenger.showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      isEdit
+                                          ? 'SPJ pengeluaran berhasil diperbarui!'
+                                          : 'SPJ pengeluaran berhasil disimpan!',
+                                    ),
+                                    backgroundColor: isDark
+                                        ? AppColors.primaryDark
+                                        : AppColors.primaryLight,
+                                    behavior: SnackBarBehavior.floating,
+                                  ),
+                                );
+                              } else {
+                                messenger.showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      provider.paguSpjError ??
+                                          (isEdit
+                                              ? 'Gagal memperbarui SPJ'
+                                              : 'Gagal menyimpan SPJ'),
+                                    ),
+                                    backgroundColor: Colors.redAccent,
+                                    behavior: SnackBarBehavior.floating,
+                                  ),
+                                );
+                              }
+                            },
+                      icon: isSubmitting
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
                               ),
-                              backgroundColor: isDark
-                                  ? AppColors.primaryDark
-                                  : AppColors.primaryLight,
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        } else {
-                          messenger.showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                provider.paguSpjError ?? 'Gagal menyimpan SPJ',
-                              ),
-                              backgroundColor: Colors.redAccent,
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        }
-                      },
-                      icon: const Icon(Icons.check_circle_outline_rounded),
-                      label: const Text(
-                        'Simpan Laporan SPJ',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                            )
+                          : const Icon(Icons.check_circle_outline_rounded),
+                      label: Text(
+                        isSubmitting
+                            ? 'Menyimpan...'
+                            : (isEdit
+                                  ? 'Simpan Perubahan SPJ'
+                                  : 'Simpan Laporan SPJ'),
+                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: isDark
@@ -642,6 +717,68 @@ class _PengeluaranSpjIkhtibarScreenState
             ),
           );
         },
+      ),
+    );
+  }
+
+  void _confirmHapusSpj(SpjIkhtibarItem item) {
+    HapticHelper.light();
+    final provider = context.read<PanitiaIkhtibarProvider>();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text(
+          'Hapus Data SPJ?',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          'Apakah Anda yakin ingin menghapus SPJ "${item.judulPengeluaran}" (${item.kodeSpj}) senilai ${_formatRupiah(item.nominal)}?',
+          style: const TextStyle(fontSize: 13),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              HapticHelper.medium();
+              final success = await provider.hapusSpj(item.id);
+              if (!mounted) return;
+              final messenger = ScaffoldMessenger.of(context);
+              if (success) {
+                messenger.showSnackBar(
+                  const SnackBar(
+                    content: Text('Data SPJ pengeluaran berhasil dihapus'),
+                    backgroundColor: Colors.green,
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              } else {
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      provider.paguSpjError ?? 'Gagal menghapus SPJ',
+                    ),
+                    backgroundColor: AppColors.roseDanger,
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.roseDanger,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: const Text('Hapus'),
+          ),
+        ],
       ),
     );
   }
@@ -672,7 +809,7 @@ class _PengeluaranSpjIkhtibarScreenState
         showBackButton: true,
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openTambahSpjSheet,
+        onPressed: () => _openFormSpjSheet(),
         backgroundColor: isDark
             ? AppColors.primaryDark
             : AppColors.primaryLight,
@@ -1214,13 +1351,62 @@ class _PengeluaranSpjIkhtibarScreenState
               ),
             ),
           ],
-          const SizedBox(height: 4),
-          Text(
-            'Kode: ${s.kodeSpj} • Toko: ${s.namaTokoPenerima}',
-            style: TextStyle(
-              fontSize: 10,
-              color: isDark ? Colors.white38 : Colors.black38,
-            ),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Text(
+                  'Kode: ${s.kodeSpj} • Toko: ${s.namaTokoPenerima} (${s.metodePembayaran})',
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: isDark ? Colors.white38 : Colors.black38,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    tooltip: 'Edit SPJ',
+                    onPressed: () => _openFormSpjSheet(item: s),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 30,
+                      minHeight: 30,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                    style: IconButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  IconButton(
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      size: 18,
+                      color: AppColors.roseDanger,
+                    ),
+                    tooltip: 'Hapus SPJ',
+                    onPressed: () => _confirmHapusSpj(s),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 30,
+                      minHeight: 30,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                    style: IconButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ],
       ),

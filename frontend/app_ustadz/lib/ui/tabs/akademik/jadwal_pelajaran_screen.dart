@@ -43,9 +43,31 @@ class _JadwalPelajaranScreenState extends State<JadwalPelajaranScreen> {
     final jadwalData = akademik.jadwalData;
     final hariAktif = akademik.selectedHari;
     final isWali = jadwalData?.isWaliRuangan ?? false;
-    final isWaliMode = isWali && akademik.jadwalModeIndex == 1;
+    final isWaliMode = akademik.isWaliMode;
+    final isSemuaRuanganMode = akademik.isSemuaRuanganMode;
+    final semuaRuanganList = jadwalData?.daftarSemuaRuangan ?? [];
 
-    // Ambil list jadwal aktif berdasarkan mode (Jadwal Mengajar Saya vs Jadwal Kelas Binaan)
+    final tabItems = <SegmentedTabItem>[
+      const SegmentedTabItem(
+        activeIcon: Icons.person_rounded,
+        inactiveIcon: Icons.person_outline_rounded,
+        label: 'Jadwal Saya',
+      ),
+      if (isWali)
+        SegmentedTabItem(
+          activeIcon: Icons.meeting_room_rounded,
+          inactiveIcon: Icons.meeting_room_outlined,
+          label: jadwalData?.ruanganWaliNama ?? 'Binaan',
+        ),
+      const SegmentedTabItem(
+        activeIcon: Icons.grid_view_rounded,
+        inactiveIcon: Icons.grid_view_outlined,
+        label: 'Semua Ruangan',
+      ),
+    ];
+    final safeTabIndex = akademik.jadwalModeIndex.clamp(0, tabItems.length - 1);
+
+    // Ambil list jadwal aktif berdasarkan mode
     final activeList = akademik.activeJadwalPerHari;
     final hariItem = activeList.firstWhere(
       (h) => h.hari == hariAktif,
@@ -55,7 +77,9 @@ class _JadwalPelajaranScreenState extends State<JadwalPelajaranScreen> {
     return Scaffold(
       appBar: const CustomAppBar(titleText: 'Jadwal Pelajaran'),
       body: RefreshIndicator(
-        onRefresh: () => akademik.fetchJadwalPelajaran(),
+        onRefresh: () => akademik.fetchJadwalPelajaran(
+          semuaRuanganId: akademik.selectedSemuaRuanganId,
+        ),
         color: isDark ? AppColors.primaryDark : AppColors.primaryLight,
         child: ListView(
           padding: EdgeInsets.fromLTRB(
@@ -65,27 +89,100 @@ class _JadwalPelajaranScreenState extends State<JadwalPelajaranScreen> {
             40 + MediaQuery.of(context).padding.bottom,
           ),
           children: [
-            // 1. Tab Switcher jika Ustadz adalah Wali Ruangan
-            if (isWali)
-              SegmentedTabBar(
-                margin: const EdgeInsets.only(bottom: 16),
-                selectedIndex: akademik.jadwalModeIndex,
-                onTabChanged: (index) {
-                  akademik.setJadwalModeIndex(index);
-                },
-                items: [
-                  const SegmentedTabItem(
-                    activeIcon: Icons.person_rounded,
-                    inactiveIcon: Icons.person_outline_rounded,
-                    label: 'Jadwal Saya',
-                  ),
-                  SegmentedTabItem(
-                    activeIcon: Icons.meeting_room_rounded,
-                    inactiveIcon: Icons.meeting_room_outlined,
-                    label: 'Ruangan ${jadwalData?.ruanganWaliNama ?? 'Binaan'}',
-                  ),
-                ],
+            // 1. Tab Switcher (Jadwal Saya / Ruangan Binaan / Semua Ruangan)
+            SegmentedTabBar(
+              margin: const EdgeInsets.only(bottom: 16),
+              selectedIndex: safeTabIndex,
+              onTabChanged: (index) {
+                akademik.setJadwalModeIndex(index);
+              },
+              items: tabItems,
+            ),
+
+            // 1b. Filter Ruangan Berdasarkan Urutan Level (Khusus Tab Semua Ruangan)
+            if (isSemuaRuanganMode) ...[
+              GlassCard(
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.filter_list_rounded,
+                          size: 16,
+                          color: isDark
+                              ? AppColors.primaryDark
+                              : AppColors.primaryLight,
+                        ),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'Pilih Ruangan (Urut Level)',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        if (semuaRuanganList.isNotEmpty)
+                          Text(
+                            '${semuaRuanganList.length} Ruangan',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: isDark
+                                  ? const Color(0xFF94A3B8)
+                                  : const Color(0xFF64748B),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<int>(
+                      key: ValueKey(
+                        'semua_ruangan_${akademik.selectedSemuaRuanganId}',
+                      ),
+                      initialValue:
+                          semuaRuanganList.any(
+                            (r) => r.id == akademik.selectedSemuaRuanganId,
+                          )
+                          ? akademik.selectedSemuaRuanganId
+                          : (semuaRuanganList.isNotEmpty
+                                ? semuaRuanganList.first.id
+                                : null),
+                      isExpanded: true,
+                      menuMaxHeight: 380,
+                      decoration: const InputDecoration(
+                        labelText: 'Ruangan Kelas',
+                        prefixIcon: Icon(Icons.meeting_room_rounded, size: 18),
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                      ),
+                      items: semuaRuanganList.map((r) {
+                        return DropdownMenuItem<int>(
+                          value: r.id,
+                          child: Text(
+                            '${r.namaRuangan} (${r.namaLevel})',
+                            style: const TextStyle(fontSize: 13),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (val) {
+                        if (val != null) {
+                          HapticHelper.light();
+                          akademik.selectSemuaRuangan(val);
+                        }
+                      },
+                    ),
+                  ],
+                ),
               ),
+            ],
 
             // 2. Ringkasan Beban Mengajar / Jadwal Kelas M3E Hero Card
             Container(
@@ -108,7 +205,7 @@ class _JadwalPelajaranScreenState extends State<JadwalPelajaranScreen> {
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Icon(
-                      isWaliMode
+                      (isWaliMode || isSemuaRuanganMode)
                           ? Icons.meeting_room_rounded
                           : Icons.schedule_rounded,
                       color: isDark
@@ -126,9 +223,12 @@ class _JadwalPelajaranScreenState extends State<JadwalPelajaranScreen> {
                           children: [
                             Flexible(
                               child: Text(
-                                isWaliMode
-                                    ? 'Ruangan ${jadwalData?.ruanganWaliNama ?? '-'}'
-                                    : (jadwalData?.ustadzNama ?? 'Pengajar'),
+                                isSemuaRuanganMode
+                                    ? 'Ruangan ${jadwalData?.selectedSemuaRuanganNama ?? '-'}'
+                                    : (isWaliMode
+                                          ? 'Ruangan ${jadwalData?.ruanganWaliNama ?? '-'}'
+                                          : (jadwalData?.ustadzNama ??
+                                                'Pengajar')),
                                 style: const TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w800,
@@ -157,9 +257,13 @@ class _JadwalPelajaranScreenState extends State<JadwalPelajaranScreen> {
                                 ),
                               ),
                               child: Text(
-                                isWaliMode
-                                    ? (jadwalData?.levelWaliNama ?? 'Wali')
-                                    : 'Pengampu',
+                                isSemuaRuanganMode
+                                    ? (jadwalData?.selectedSemuaLevelNama ??
+                                          '-')
+                                    : (isWaliMode
+                                          ? (jadwalData?.levelWaliNama ??
+                                                'Wali')
+                                          : 'Pengampu'),
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
@@ -173,9 +277,11 @@ class _JadwalPelajaranScreenState extends State<JadwalPelajaranScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          isWaliMode
-                              ? 'Total: ${jadwalData?.totalJadwalRuanganMingguan ?? 0} Sesi Pelajaran / Minggu'
-                              : 'Total: ${jadwalData?.totalJadwalMingguan ?? 0} Sesi Mengajar / Minggu',
+                          isSemuaRuanganMode
+                              ? 'Wali: ${jadwalData?.selectedSemuaWaliNama ?? '-'} • ${jadwalData?.totalJadwalSemuaRuanganMingguan ?? 0} Sesi / Minggu'
+                              : (isWaliMode
+                                    ? 'Total: ${jadwalData?.totalJadwalRuanganMingguan ?? 0} Sesi Pelajaran / Minggu'
+                                    : 'Total: ${jadwalData?.totalJadwalMingguan ?? 0} Sesi Mengajar / Minggu'),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
@@ -313,9 +419,11 @@ class _JadwalPelajaranScreenState extends State<JadwalPelajaranScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      isWaliMode
-                          ? 'Tidak ada jadwal Ruangan ${jadwalData?.ruanganWaliNama ?? ''} pada hari $hariAktif.'
-                          : 'Tidak ada jadwal mengajar pada hari $hariAktif.',
+                      isSemuaRuanganMode
+                          ? 'Tidak ada jadwal Ruangan ${jadwalData?.selectedSemuaRuanganNama ?? ''} pada hari $hariAktif.'
+                          : (isWaliMode
+                                ? 'Tidak ada jadwal Ruangan ${jadwalData?.ruanganWaliNama ?? ''} pada hari $hariAktif.'
+                                : 'Tidak ada jadwal mengajar pada hari $hariAktif.'),
                       textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 13),
                     ),
@@ -499,8 +607,10 @@ class _JadwalPelajaranScreenState extends State<JadwalPelajaranScreen> {
                         ],
                       ),
 
-                      // Info Ustadz Pengampu (Khusus mode Wali Ruangan ATAU Team Teaching di Jadwal Saya)
-                      if (isWaliMode || s.isTeamTeaching) ...[
+                      // Info Ustadz Pengampu (Mode Wali Ruangan, Semua Ruangan, ATAU Team Teaching di Jadwal Saya)
+                      if (isWaliMode ||
+                          isSemuaRuanganMode ||
+                          s.isTeamTeaching) ...[
                         const SizedBox(height: 12),
                         Container(
                           padding: const EdgeInsets.symmetric(

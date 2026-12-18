@@ -689,9 +689,10 @@ class _HomeTabState extends State<HomeTab> {
                     final data = dashboard.dashboardData!;
                     final isImni = data.isUjianImniHariIni;
                     final isPanitia = user?.isPanitiaImni ?? false;
+                    final colorScheme = Theme.of(context).colorScheme;
                     final accentColor = isImni
                         ? AppColors.amberAccent
-                        : AppColors.violetAccent;
+                        : colorScheme.primary;
                     return GlassCard(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
@@ -709,9 +710,7 @@ class _HomeTabState extends State<HomeTab> {
                                       ? (isDark
                                             ? const Color(0xFF382305)
                                             : const Color(0xFFFEF3C7))
-                                      : (isDark
-                                            ? const Color(0xFF2E1065)
-                                            : const Color(0xFFF3E8FF)),
+                                      : colorScheme.primaryContainer,
                                   borderRadius: BorderRadius.circular(16),
                                 ),
                                 child: Icon(
@@ -740,7 +739,8 @@ class _HomeTabState extends State<HomeTab> {
                                                   : const Color(0xFF92400E))
                                             : (isDark
                                                   ? Colors.white
-                                                  : const Color(0xFF581C87)),
+                                                  : colorScheme
+                                                        .onPrimaryContainer),
                                       ),
                                     ),
                                     const SizedBox(height: 2),
@@ -838,7 +838,9 @@ class _HomeTabState extends State<HomeTab> {
                                 ),
                                 style: FilledButton.styleFrom(
                                   backgroundColor: accentColor,
-                                  foregroundColor: Colors.white,
+                                  foregroundColor: isImni
+                                      ? Colors.white
+                                      : colorScheme.onPrimary,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14),
                                   ),
@@ -1343,7 +1345,7 @@ class _HomeTabState extends State<HomeTab> {
       QuickMenuItemData(
         id: 'jadwal',
         icon: Icons.schedule_rounded,
-        title: 'Jadwal Mengajar',
+        title: 'Jadwal Pelajaran',
         shortTitle: 'Jadwal',
         subtitle: 'Sesi Pelajaran',
         accentColor: primaryColor,
@@ -1357,7 +1359,7 @@ class _HomeTabState extends State<HomeTab> {
       QuickMenuItemData(
         id: 'mapel',
         icon: Icons.menu_book_rounded,
-        title: 'Mata pelajaran',
+        title: 'Mata Pelajaran',
         shortTitle: 'Mapel',
         subtitle: 'Daftar Kurikulum',
         accentColor: AppColors.skyBlueAccent,

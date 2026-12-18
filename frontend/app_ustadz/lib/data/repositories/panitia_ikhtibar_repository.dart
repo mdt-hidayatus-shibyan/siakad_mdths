@@ -267,6 +267,39 @@ class PanitiaIkhtibarRepository {
     }
   }
 
+  Future<FormData> _buildSpjFormData({
+    int? divisiId,
+    required String judulPengeluaran,
+    required double nominal,
+    required String tanggalNota,
+    String? namaTokoPenerima,
+    String metodePembayaran = 'Tunai',
+    String? rincianItem,
+    File? buktiNotaFile,
+  }) async {
+    final formDataMap = <String, dynamic>{
+      'judul_pengeluaran': judulPengeluaran,
+      'nominal': nominal,
+      'tanggal_nota': tanggalNota,
+      'metode_pembayaran': metodePembayaran,
+    };
+
+    if (divisiId != null) formDataMap['divisi_id'] = divisiId;
+    if (namaTokoPenerima != null) {
+      formDataMap['nama_toko_penerima'] = namaTokoPenerima;
+    }
+    if (rincianItem != null) formDataMap['rincian_item'] = rincianItem;
+
+    if (buktiNotaFile != null) {
+      formDataMap['bukti_nota'] = await MultipartFile.fromFile(
+        buktiNotaFile.path,
+        filename: buktiNotaFile.path.split('/').last.split('\\').last,
+      );
+    }
+
+    return FormData.fromMap(formDataMap);
+  }
+
   Future<Map<String, dynamic>> simpanSpj({
     int? divisiId,
     required String judulPengeluaran,
@@ -278,25 +311,16 @@ class PanitiaIkhtibarRepository {
     File? buktiNotaFile,
   }) async {
     try {
-      final formDataMap = <String, dynamic>{
-        'judul_pengeluaran': judulPengeluaran,
-        'nominal': nominal,
-        'tanggal_nota': tanggalNota,
-        'metode_pembayaran': metodePembayaran,
-      };
-
-      if (divisiId != null) formDataMap['divisi_id'] = divisiId;
-      if (namaTokoPenerima != null) formDataMap['nama_toko_penerima'] = namaTokoPenerima;
-      if (rincianItem != null) formDataMap['rincian_item'] = rincianItem;
-
-      if (buktiNotaFile != null) {
-        formDataMap['bukti_nota'] = await MultipartFile.fromFile(
-          buktiNotaFile.path,
-          filename: buktiNotaFile.path.split('/').last.split('\\').last,
-        );
-      }
-
-      final formData = FormData.fromMap(formDataMap);
+      final formData = await _buildSpjFormData(
+        divisiId: divisiId,
+        judulPengeluaran: judulPengeluaran,
+        nominal: nominal,
+        tanggalNota: tanggalNota,
+        namaTokoPenerima: namaTokoPenerima,
+        metodePembayaran: metodePembayaran,
+        rincianItem: rincianItem,
+        buktiNotaFile: buktiNotaFile,
+      );
 
       final response = await _client.dio.post(
         ApiConstants.panitiaIkhtibarSpjSimpan,
@@ -313,6 +337,64 @@ class PanitiaIkhtibarRepository {
         throw Exception(e.response!.data['message']);
       }
       throw Exception('Gagal menyimpan SPJ: ${e.message}');
+    }
+  }
+
+  Future<Map<String, dynamic>> updateSpj({
+    required int id,
+    int? divisiId,
+    required String judulPengeluaran,
+    required double nominal,
+    required String tanggalNota,
+    String? namaTokoPenerima,
+    String metodePembayaran = 'Tunai',
+    String? rincianItem,
+    File? buktiNotaFile,
+  }) async {
+    try {
+      final formData = await _buildSpjFormData(
+        divisiId: divisiId,
+        judulPengeluaran: judulPengeluaran,
+        nominal: nominal,
+        tanggalNota: tanggalNota,
+        namaTokoPenerima: namaTokoPenerima,
+        metodePembayaran: metodePembayaran,
+        rincianItem: rincianItem,
+        buktiNotaFile: buktiNotaFile,
+      );
+
+      final response = await _client.dio.post(
+        '${ApiConstants.panitiaIkhtibarSpjUpdate}/$id',
+        data: formData,
+      );
+
+      if (response.statusCode == 200 && response.data['success'] == true) {
+        return response.data;
+      } else {
+        throw Exception(response.data['message'] ?? 'Gagal memperbarui SPJ');
+      }
+    } on DioException catch (e) {
+      if (e.response?.data != null && e.response?.data['message'] != null) {
+        throw Exception(e.response!.data['message']);
+      }
+      throw Exception('Gagal memperbarui SPJ: ${e.message}');
+    }
+  }
+
+  Future<void> hapusSpj(int id) async {
+    try {
+      final response = await _client.dio.delete(
+        '${ApiConstants.panitiaIkhtibarSpjHapus}/$id',
+      );
+
+      if (response.statusCode != 200 || response.data['success'] != true) {
+        throw Exception(response.data['message'] ?? 'Gagal menghapus SPJ');
+      }
+    } on DioException catch (e) {
+      if (e.response?.data != null && e.response?.data['message'] != null) {
+        throw Exception(e.response!.data['message']);
+      }
+      throw Exception('Gagal menghapus SPJ: ${e.message}');
     }
   }
 }

@@ -214,30 +214,10 @@ class AkademikController extends Controller
     }
 
     /**
-     * Ambil Jadwal Mengajar Mingguan Ustadz yang Login & Jadwal Ruangan (jika Wali Ruangan)
+     * Helper: Susun daftar JadwalPelajaran per hari dengan urutan jam_ke standar
      */
-    public function getJadwalPelajaran(Request $request)
+    protected function formatJadwalPerHari($jadwals, array $hariOrder): array
     {
-        $user = $request->user();
-        $ustadz = $user->ustadz;
-        $ustadzId = $ustadz->id ?? null;
-
-        if (!$ustadzId) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Akun Anda tidak terhubung dengan profil Ustadz.',
-                'data' => []
-            ], 403);
-        }
-
-        $tahunAktif = TahunPelajaran::where('is_active', true)->first();
-
-        // 1. Jadwal Mengajar Pribadi Ustadz (Mendukung Multi-Pengampu / Team Teaching)
-        $jadwals = JadwalPelajaran::with(['mataPelajaran', 'ustadz', 'ustadzs', 'ruangan.level', 'ruangan.gedung'])
-            ->forUstadz($ustadzId)
-            ->get();
-
-        $hariOrder = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Sabtu'];
         $grouped = [];
 
         foreach ($hariOrder as $hari) {
@@ -247,14 +227,14 @@ class AkademikController extends Controller
                     '1' => 2,
                     '2' => 3,
                     'Ekstra' => 4,
-                    default => is_numeric($a->jam_ke) ? (int)$a->jam_ke + 10 : 99
+                    default => is_numeric($a->jam_ke) ? (int) $a->jam_ke + 10 : 99
                 })
                     <=> (match ((string) $b->jam_ke) {
                         'Nadzoman' => 1,
                         '1' => 2,
                         '2' => 3,
                         'Ekstra' => 4,
-                        default => is_numeric($b->jam_ke) ? (int)$b->jam_ke + 10 : 99
+                        default => is_numeric($b->jam_ke) ? (int) $b->jam_ke + 10 : 99
                     }),
                 fn($a, $b) => strnatcasecmp($a->ruangan?->nama_ruangan ?? '', $b->ruangan?->nama_ruangan ?? ''),
             ])->values();
@@ -294,9 +274,40 @@ class AkademikController extends Controller
                         'nama_kamar'    => $j->ruangan->nama_kamar ?? null,
                         'level'         => $j->ruangan->level->nama_level ?? '-',
                     ];
-                })
+                }),
             ];
         }
+
+        return $grouped;
+    }
+
+    /**
+     * Ambil Jadwal Mengajar Mingguan Ustadz yang Login, Jadwal Ruangan Binaan, & Jadwal Semua Ruangan
+     */
+    public function getJadwalPelajaran(Request $request)
+    {
+        $user = $request->user();
+        $ustadz = $user->ustadz;
+        $ustadzId = $ustadz->id ?? null;
+
+        if (!$ustadzId) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun Anda tidak terhubung dengan profil Ustadz.',
+                'data' => []
+            ], 403);
+        }
+
+        $tahunAktif = TahunPelajaran::where('is_active', true)->first();
+        $tahunId = $request->tahun_id ?? $tahunAktif?->id ?? TahunPelajaran::orderBy('id', 'desc')->value('id');
+        $hariOrder = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Sabtu'];
+
+        // 1. Jadwal Mengajar Pribadi Ustadz (Mendukung Multi-Pengampu / Team Teaching)
+        $jadwals = JadwalPelajaran::with(['mataPelajaran', 'ustadz', 'ustadzs', 'ruangan.level', 'ruangan.gedung'])
+            ->forUstadz($ustadzId)
+            ->get();
+
+        $grouped = $this->formatJadwalPerHari($jadwals, $hariOrder);
 
         // 2. Deteksi Apakah Ustadz adalah Wali Ruangan
         $isWaliRuangan = false;
@@ -306,9 +317,9 @@ class AkademikController extends Controller
         $totalJadwalRuanganMingguan = 0;
         $jadwalRuanganGrouped = [];
 
-        if ($tahunAktif) {
+        if ($tahunId) {
             $ruanganWali = Ruangan::with(['level', 'gedung'])
-                ->where('tahun_pelajaran_id', $tahunAktif->id)
+                ->where('tahun_pelajaran_id', $tahunId)
                 ->where('ustadz_id', $ustadz->id)
                 ->first();
 
@@ -323,79 +334,80 @@ class AkademikController extends Controller
                     ->get();
 
                 $totalJadwalRuanganMingguan = $jadwalRuangan->count();
+                $jadwalRuanganGrouped = $this->formatJadwalPerHari($jadwalRuangan, $hariOrder);
+            }
+        }
 
-                foreach ($hariOrder as $hari) {
-                    $hariJadwals = $jadwalRuangan->where('hari', $hari)->sortBy([
-                        fn($a, $b) => (match ((string) $a->jam_ke) {
-                            'Nadzoman' => 1,
-                            '1' => 2,
-                            '2' => 3,
-                            'Ekstra' => 4,
-                            default => is_numeric($a->jam_ke) ? (int)$a->jam_ke + 10 : 99
-                        })
-                            <=> (match ((string) $b->jam_ke) {
-                                'Nadzoman' => 1,
-                                '1' => 2,
-                                '2' => 3,
-                                'Ekstra' => 4,
-                                default => is_numeric($b->jam_ke) ? (int)$b->jam_ke + 10 : 99
-                            }),
-                        fn($a, $b) => strnatcasecmp($a->ruangan?->nama_ruangan ?? '', $b->ruangan?->nama_ruangan ?? ''),
-                    ])->values();
+        // 3. Jadwal Semua Ruangan dengan Urutan Level (urutan_level asc)
+        $daftarSemuaRuangan = collect();
+        $selectedSemuaRuanganId = null;
+        $selectedSemuaRuanganNama = null;
+        $selectedSemuaLevelNama = null;
+        $selectedSemuaWaliNama = null;
+        $totalJadwalSemuaRuanganMingguan = 0;
+        $jadwalSemuaRuanganGrouped = [];
 
-                    $jadwalRuanganGrouped[] = [
-                        'hari' => $hari,
-                        'total_sesi' => $hariJadwals->count(),
-                        'sesi' => $hariJadwals->map(function ($j) {
-                            $jamText = match ($j->jam_ke) {
-                                'Nadzoman' => '13:45 - 14:00 WIB',
-                                '1' => '14:00 - 14:45 WIB',
-                                '2' => '15:30 - 16:15 WIB',
-                                'Ekstra' => '20:00 - 21:00 WIB',
-                                default => 'Jam Ke-' . $j->jam_ke,
-                            };
+        if ($tahunId) {
+            $allRuanganModels = Ruangan::with(['level', 'gedung', 'waliRuangan'])
+                ->leftJoin('levels', 'ruangans.level_id', '=', 'levels.id')
+                ->where('ruangans.tahun_pelajaran_id', $tahunId)
+                ->where('ruangans.is_active', true)
+                ->select('ruangans.*')
+                ->orderByRaw('COALESCE(levels.urutan_level, 999) asc')
+                ->orderBy('ruangans.level_id', 'asc')
+                ->orderBy('ruangans.nama_ruangan', 'asc')
+                ->get();
 
-                            return [
-                                'id'            => $j->id,
-                                'jam_ke'        => $j->jam_ke,
-                                'jam'           => $jamText,
-                                'mapel'         => $j->mataPelajaran->nama_mapel ?? 'Pelajaran',
-                                'ustadz'        => $j->daftar_nama_pengampu,
-                                'kode_ustadz'   => $j->ustadz->kode_ustadz ?? '-',
-                                'ustadz_foto'   => $j->ustadz && $j->ustadz->foto ? asset('storage/' . $j->ustadz->foto) : null,
-                                'daftar_ustadz' => $j->daftar_ustadz->map(function ($u) {
-                                    return [
-                                        'id'       => $u->id,
-                                        'nama'     => $u->nama_lengkap,
-                                        'kode'     => $u->kode_ustadz ?? '-',
-                                        'foto'     => $u->foto ? asset('storage/' . $u->foto) : null,
-                                        'is_utama' => (bool) ($u->pivot->is_utama ?? false),
-                                        'urutan'   => (int) ($u->pivot->urutan ?? 1),
-                                    ];
-                                })->values(),
-                                'ruangan'       => $j->ruangan->nama_ruangan ?? '-',
-                                'nama_gedung'   => $j->ruangan->gedung->nama_gedung ?? null,
-                                'nama_kamar'    => $j->ruangan->nama_kamar ?? null,
-                                'level'         => $j->ruangan->level->nama_level ?? '-',
-                            ];
-                        })
-                    ];
-                }
+            $daftarSemuaRuangan = $allRuanganModels->map(function ($r) {
+                return [
+                    'id' => $r->id,
+                    'nama_ruangan' => $r->nama_ruangan,
+                    'level_id' => $r->level_id,
+                    'urutan_level' => (int) ($r->level?->urutan_level ?? 999),
+                    'nama_level' => $r->level?->nama_level ?? '-',
+                    'wali_ruangan_nama' => $r->waliRuangan?->nama_lengkap ?? '-',
+                ];
+            })->values();
+
+            $requestedSemuaId = $request->filled('semua_ruangan_id') ? (int) $request->semua_ruangan_id : null;
+            $ruanganSemua = ($requestedSemuaId && $allRuanganModels->contains('id', $requestedSemuaId))
+                ? $allRuanganModels->firstWhere('id', $requestedSemuaId)
+                : $allRuanganModels->first();
+
+            if ($ruanganSemua) {
+                $selectedSemuaRuanganId = $ruanganSemua->id;
+                $selectedSemuaRuanganNama = $ruanganSemua->nama_ruangan;
+                $selectedSemuaLevelNama = $ruanganSemua->level?->nama_level ?? '-';
+                $selectedSemuaWaliNama = $ruanganSemua->waliRuangan?->nama_lengkap ?? '-';
+
+                $jadwalSemua = JadwalPelajaran::with(['mataPelajaran', 'ustadz', 'ustadzs', 'ruangan.level', 'ruangan.gedung'])
+                    ->where('ruangan_id', $ruanganSemua->id)
+                    ->get();
+
+                $totalJadwalSemuaRuanganMingguan = $jadwalSemua->count();
+                $jadwalSemuaRuanganGrouped = $this->formatJadwalPerHari($jadwalSemua, $hariOrder);
             }
         }
 
         return response()->json([
             'success' => true,
             'data' => [
-                'ustadz_nama'                   => $ustadz->nama_lengkap,
-                'total_jadwal_mingguan'         => $jadwals->count(),
-                'jadwal_per_hari'               => $grouped,
-                'is_wali_ruangan'               => $isWaliRuangan,
-                'ruangan_wali_id'               => $ruanganWaliId,
-                'ruangan_wali_nama'             => $ruanganWaliNama,
-                'level_wali_nama'               => $levelWaliNama,
-                'total_jadwal_ruangan_mingguan' => $totalJadwalRuanganMingguan,
-                'jadwal_ruangan_per_hari'       => $jadwalRuanganGrouped,
+                'ustadz_nama'                         => $ustadz->nama_lengkap,
+                'total_jadwal_mingguan'               => $jadwals->count(),
+                'jadwal_per_hari'                     => $grouped,
+                'is_wali_ruangan'                     => $isWaliRuangan,
+                'ruangan_wali_id'                     => $ruanganWaliId,
+                'ruangan_wali_nama'                   => $ruanganWaliNama,
+                'level_wali_nama'                     => $levelWaliNama,
+                'total_jadwal_ruangan_mingguan'       => $totalJadwalRuanganMingguan,
+                'jadwal_ruangan_per_hari'             => $jadwalRuanganGrouped,
+                'daftar_semua_ruangan'                => $daftarSemuaRuangan,
+                'selected_semua_ruangan_id'           => $selectedSemuaRuanganId,
+                'selected_semua_ruangan_nama'         => $selectedSemuaRuanganNama,
+                'selected_semua_level_nama'           => $selectedSemuaLevelNama,
+                'selected_semua_wali_nama'            => $selectedSemuaWaliNama,
+                'total_jadwal_semua_ruangan_mingguan' => $totalJadwalSemuaRuanganMingguan,
+                'jadwal_semua_ruangan_per_hari'       => $jadwalSemuaRuanganGrouped,
             ]
         ], 200);
     }
