@@ -903,8 +903,9 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Header Santri (Avatar, Nama, NISM, Badge Status & Lock status)
+                      // Header Santri (Avatar, Nama, NISM, Badge Status & Catatan)
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Container(
                             width: 36,
@@ -950,31 +951,19 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        m.nama,
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.bold,
-                                          color: isTidakIkut
-                                              ? (isDark
-                                                    ? const Color(0xFFA1A1AA)
-                                                    : const Color(0xFF64748B))
-                                              : null,
-                                        ),
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    if (isTidakIkut)
-                                      _buildTidakIkutBadge(isDark)
-                                    else
-                                      _buildStatusBadge(m.status, isDark),
-                                  ],
+                                Text(
+                                  m.nama,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: isTidakIkut
+                                        ? (isDark
+                                              ? const Color(0xFFA1A1AA)
+                                              : const Color(0xFF64748B))
+                                        : null,
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
@@ -989,60 +978,50 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                               ],
                             ),
                           ),
-                          if (m.isLocked && !isTidakIkut)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.amberAccent.withValues(
-                                  alpha: 0.15,
-                                ),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.lock_outline_rounded,
-                                    size: 10,
-                                    color: AppColors.amberAccent,
-                                  ),
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    m.lockReason ?? 'Dispensasi',
-                                    style: const TextStyle(
-                                      fontSize: 9,
-                                      color: AppColors.amberAccent,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          if (!isTidakIkut && !isImni)
-                            IconButton(
-                              icon: Icon(
-                                m.catatan != null && m.catatan!.isNotEmpty
-                                    ? Icons.comment_rounded
-                                    : Icons.mode_comment_outlined,
-                                size: 16,
-                                color:
+                          const SizedBox(width: 8),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              if (isTidakIkut)
+                                _buildTidakIkutBadge(isDark)
+                              else
+                                _buildStatusBadge(m.status, isDark),
+                              if (!isTidakIkut && !isImni) ...[
+                                const SizedBox(width: 6),
+                                IconButton(
+                                  icon: Icon(
                                     m.catatan != null && m.catatan!.isNotEmpty
-                                    ? AppColors.skyBlueAccent
-                                    : (isDark
-                                          ? const Color(0xFF8D9387)
-                                          : const Color(0xFF73796E)),
-                              ),
-                              tooltip: 'Catatan Presensi',
-                              onPressed: () => _showCatatanDialog(
-                                m.muridId,
-                                m.nama,
-                                m.catatan,
-                              ),
-                              visualDensity: VisualDensity.compact,
-                            ),
+                                        ? Icons.comment_rounded
+                                        : Icons.mode_comment_outlined,
+                                    size: 17,
+                                    color:
+                                        m.catatan != null &&
+                                            m.catatan!.isNotEmpty
+                                        ? AppColors.skyBlueAccent
+                                        : (isDark
+                                              ? const Color(0xFF8D9387)
+                                              : const Color(0xFF73796E)),
+                                  ),
+                                  tooltip: 'Catatan Presensi',
+                                  onPressed: () => _showCatatanDialog(
+                                    m.muridId,
+                                    m.nama,
+                                    m.catatan,
+                                  ),
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(
+                                    minWidth: 28,
+                                    minHeight: 28,
+                                  ),
+                                  style: IconButton.styleFrom(
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
                         ],
                       ),
                       const SizedBox(height: 10),

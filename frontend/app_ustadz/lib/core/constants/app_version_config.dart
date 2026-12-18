@@ -41,7 +41,7 @@ class AppVersionConfig {
   // ---------------------------------------------------------------------------
   static const String appTitle = 'Ustadz - MDTHS';
   static const String appSubtitle = 'MDT Hidayatus Shibyan';
-  static const String version = '3.6.4';
+  static const String version = '3.6.5';
   static const String buildNumber = '2026.12.10';
   static const String releaseDate = 'Desember 2026';
   static const String statusBadge = 'Versi Stabil';
@@ -63,6 +63,10 @@ class AppVersionConfig {
     ChangelogEntry(
       title: 'Default Seleksi Agenda Ujian',
       description: 'Default Pilihan opsi Ujian Aktif',
+    ),
+    ChangelogEntry(
+      title: 'Keterangan Tunggakan Tagihan pada Syarat Ujian',
+      description: 'Informasi Tunggakan Tagihan pada Syarat Ujian',
     ),
   ];
 
