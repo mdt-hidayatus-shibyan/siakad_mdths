@@ -29,6 +29,7 @@ import 'pengumuman_screen.dart';
 import 'detail_pengumuman_screen.dart';
 import '../catatan/catatan_ustadz_screen.dart';
 import '../../../providers/presensi_provider.dart';
+import '../../../providers/presensi_ujian_provider.dart';
 import '../presensi/checkin_ustadz_sheet.dart';
 import '../panitia_imni/pembayaran_imni_screen.dart';
 import '../panitia_imni/pengeluaran_imni_screen.dart';
@@ -43,7 +44,7 @@ import 'widgets/customizable_menu_grid.dart';
 class HomeTab extends StatefulWidget {
   final VoidCallback? onNavigateToPresensiGuru;
   final VoidCallback? onNavigateToPresensiMurid;
-  final VoidCallback? onNavigateToUjian;
+  final void Function({int subTabIndex})? onNavigateToUjian;
 
   const HomeTab({
     super.key,
@@ -772,8 +773,8 @@ class _HomeTabState extends State<HomeTab> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 12),
-                          if (isImni && !isPanitia)
+                          if (isImni && !isPanitia) ...[
+                            const SizedBox(height: 12),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
@@ -808,45 +809,37 @@ class _HomeTabState extends State<HomeTab> {
                                   ),
                                 ],
                               ),
-                            )
-                          else
+                            ),
+                          ] else if (isImni) ...[
+                            const SizedBox(height: 12),
                             SizedBox(
                               width: double.infinity,
                               child: FilledButton.icon(
                                 onPressed: () {
                                   HapticHelper.medium();
-                                  if (isImni) {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) =>
-                                            const PresensiImniScreen(),
-                                      ),
-                                    );
-                                  } else {
-                                    widget.onNavigateToUjian?.call();
-                                  }
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const PresensiImniScreen(),
+                                    ),
+                                  );
                                 },
                                 icon: const Icon(
                                   Icons.arrow_forward_rounded,
                                   size: 16,
                                 ),
-                                label: Text(
-                                  isImni
-                                      ? 'Buka Presensi IMNI'
-                                      : 'Buka Presensi Ujian',
-                                ),
+                                label: const Text('Buka Presensi IMNI'),
                                 style: FilledButton.styleFrom(
                                   backgroundColor: accentColor,
-                                  foregroundColor: isImni
-                                      ? Colors.white
-                                      : colorScheme.onPrimary,
+                                  foregroundColor: Colors.white,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14),
                                   ),
                                 ),
                               ),
                             ),
+                          ],
                         ],
                       ),
                     );
@@ -901,11 +894,24 @@ class _HomeTabState extends State<HomeTab> {
                           );
                         }
                       } else {
-                        widget.onNavigateToUjian?.call();
+                        widget.onNavigateToUjian?.call(subTabIndex: 2);
                       }
                     },
                   ),
                 ),
+
+              // 2.1 Jadwal Mengawas Ujian Hari Ini (hanya muncul jika ada tugas mengawas)
+              if (!(dashboard.dashboardData?.isLiburHariIni ?? false) &&
+                  (dashboard.dashboardData?.jadwalUjianHariIniList.isNotEmpty ??
+                      false)) ...[
+                const SizedBox(height: 18),
+                _buildJadwalUjianHariIniSection(
+                  context,
+                  dashboard.dashboardData!.jadwalUjianHariIniList,
+                  isDark,
+                  user?.isPanitiaImni ?? false,
+                ),
+              ],
               const SizedBox(height: 22),
 
               // 2.5 Menu Tersemat (Hanya tampil saat ada menu yang terpin)
@@ -1862,6 +1868,248 @@ class _HomeTabState extends State<HomeTab> {
                 size: 16,
                 color: isDark ? AppColors.primaryDark : AppColors.primaryLight,
               ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildJadwalUjianHariIniSection(
+    BuildContext context,
+    List<JadwalUjianHariIniItem> ujianTasks,
+    bool isDark,
+    bool isPanitiaImni,
+  ) {
+    final accentColor = isDark
+        ? AppColors.primaryDark
+        : AppColors.primaryLight;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.quiz_rounded, size: 19, color: accentColor),
+                const SizedBox(width: 6),
+                const Text(
+                  'Jadwal Mengawas Ujian Hari Ini',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: accentColor.withValues(alpha: isDark ? 0.2 : 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '${ujianTasks.length} Tugas',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: accentColor,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        ...ujianTasks.map(
+          (task) => _buildJadwalUjianHariIniCard(
+            context,
+            task,
+            isDark,
+            isPanitiaImni,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildJadwalUjianHariIniCard(
+    BuildContext context,
+    JadwalUjianHariIniItem task,
+    bool isDark,
+    bool isPanitiaImni,
+  ) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final badgeAccent = task.isUjianImni
+        ? AppColors.amberAccent
+        : colorScheme.primary;
+    final canOpenAction = !task.isUjianImni || isPanitiaImni;
+
+    final statusBg = task.sudahAbsen
+        ? (isDark ? AppColors.hadirBgDark : AppColors.hadirBgLight)
+        : (isDark ? AppColors.sakitBgDark : AppColors.sakitBgLight);
+    final statusFg = task.sudahAbsen
+        ? (isDark ? AppColors.hadirTextDark : AppColors.hadirTextLight)
+        : (isDark ? AppColors.sakitTextDark : AppColors.sakitTextLight);
+
+    return GlassCard(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      onTap: canOpenAction
+          ? () {
+              HapticHelper.light();
+              if (task.isUjianImni) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const PresensiImniScreen()),
+                );
+                return;
+              }
+              if (task.ujianId > 0 && task.ruanganId > 0 && task.id > 0) {
+                context.read<PresensiUjianProvider>().openFromDashboard(
+                  ujianId: task.ujianId,
+                  ruanganId: task.ruanganId,
+                  jadwalUjianId: task.id,
+                );
+              }
+              widget.onNavigateToUjian?.call(subTabIndex: 2);
+            }
+          : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: badgeAccent.withValues(alpha: isDark ? 0.2 : 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.schedule_rounded, size: 12, color: badgeAccent),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          '${task.jam} • ${task.tipeUjian}',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.bold,
+                            color: badgeAccent,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                decoration: BoxDecoration(
+                  color: statusBg,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  task.sudahAbsen ? 'Sudah Presensi' : 'Belum Presensi',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: statusFg,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            task.namaMapel,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${task.namaRuangan} (${task.namaLevel}) • ${task.peranPengawas}',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: isDark ? const Color(0xFFD1D5DB) : const Color(0xFF374151),
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 2),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  task.namaUjian,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: isDark
+                        ? const Color(0xFF8D9387)
+                        : const Color(0xFF73796E),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (canOpenAction)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      task.isUjianImni
+                          ? 'Buka Presensi IMNI'
+                          : 'Isi Presensi Ujian',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: badgeAccent,
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 15,
+                      color: badgeAccent,
+                    ),
+                  ],
+                )
+              else
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.info_outline_rounded,
+                      size: 13,
+                      color: isDark
+                          ? const Color(0xFF8D9387)
+                          : const Color(0xFF73796E),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Informasi Tugas Mengawas',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: isDark
+                            ? const Color(0xFF8D9387)
+                            : const Color(0xFF73796E),
+                      ),
+                    ),
+                  ],
+                ),
             ],
           ),
         ],

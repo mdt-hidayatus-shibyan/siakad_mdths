@@ -21,11 +21,13 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final p = context.read<PresensiUjianProvider>();
-      p.fetchData().then((_) {
-        if (mounted && p.pengawas?.catatanBeritaAcara != null) {
-          _beritaAcaraController.text = p.pengawas!.catatanBeritaAcara!;
-        }
-      });
+      if (!p.isLoading) {
+        p.fetchData().then((_) {
+          if (mounted && p.pengawas?.catatanBeritaAcara != null) {
+            _beritaAcaraController.text = p.pengawas!.catatanBeritaAcara!;
+          }
+        });
+      }
     });
   }
 
@@ -553,6 +555,48 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                 ),
               ),
               const SizedBox(height: 12),
+            ],
+            if (provider.isBelumTanggalUjian) ...[
+              GlassCard(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.amberAccent.withValues(alpha: 0.14),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.schedule_rounded,
+                        size: 30,
+                        color: AppColors.amberAccent,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Belum Memasuki Tanggal Ujian',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Data presensi untuk mata pelajaran ini belum ditampilkan karena jadwal ujian berlangsung pada ${provider.tanggalUjianTerjadwal ?? provider.currentJadwal?.hariTanggal ?? "-"}. Data presensi akan otomatis muncul saat memasuki tanggal tersebut.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.45,
+                        color: isDark
+                            ? const Color(0xFF8D9387)
+                            : const Color(0xFF555555),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
             // ===================================================================
             // 3. CARD PENGAWAS UJIAN & BERITA ACARA

@@ -12,6 +12,9 @@ use App\Models\PresensiUstadz;
 use App\Models\Ruangan;
 use App\Models\TahunPelajaran;
 use App\Models\Ujian\JadwalUjian;
+use App\Models\Ujian\PengawasRuanganImni;
+use App\Models\Ujian\PresensiPengawasUjian;
+use App\Models\Ujian\PresensiUjian;
 use App\Models\Ujian\Ujian;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -313,6 +316,12 @@ class DashboardController extends Controller
             'tahun_pelajaran' => null,
         ];
 
+        $jadwalUjianHariIni = $this->getJadwalUjianMengawasHariIni(
+            $ustadzId,
+            $tahunAktif?->id,
+            $todayDate
+        );
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -330,10 +339,212 @@ class DashboardController extends Controller
                     'total_murid_wali' => $totalMuridWali,
                 ],
                 'jadwal_hari_ini' => $formattedJadwal,
+                'jadwal_ujian_hari_ini' => $jadwalUjianHariIni,
                 'pengumuman' => $pengumuman,
                 'panitia_imni' => $panitiaImniData,
             ]
         ], 200);
+    }
+
+    /**
+     * Ambil daftar jadwal / tugas mengawas ujian hari ini untuk ustadz yang login.
+     */
+    private function getJadwalUjianMengawasHariIni(?int $ustadzId, ?int $tahunId, string $todayDate): array
+    {
+        if (!$ustadzId) {
+            return [];
+        }
+
+        $jadwalsToday = JadwalUjian::with(['ujian', 'mataPelajaran', 'level', 'pengawas'])
+            ->whereDate('tanggal_ujian', $todayDate)
+            ->when($tahunId, fn($q) => $q->whereHas('ujian', fn($u) => $u->where('tahun_pelajaran_id', $tahunId)))
+            ->orderBy('waktu_mulai', 'asc')
+            ->orderBy('id', 'asc')
+            ->get();
+
+        $imniPlottedToday = PengawasRuanganImni::with(['ruanganImni.ruanganFisik.level', 'ustadz'])
+            ->whereDate('tanggal_ujian', $todayDate)
+            ->when($tahunId, fn($q) => $q->where('tahun_pelajaran_id', $tahunId))
+            ->get();
+
+        if ($jadwalsToday->isEmpty() && $imniPlottedToday->isEmpty()) {
+            return [];
+        }
+
+        $allRuangans = Ruangan::with(['waliRuangan', 'level'])
+            ->when($tahunId, fn($q) => $q->where('tahun_pelajaran_id', $tahunId))
+            ->orderBy('level_id', 'asc')
+            ->orderBy('nama_ruangan', 'asc')
+            ->get();
+        $ruangansByLevel = $allRuangans->groupBy('level_id');
+
+        $jadwalKbmList = JadwalPelajaran::with(['ustadz', 'ustadzs', 'ruangan'])
+            ->when($tahunId, fn($q) => $q->whereHas('ruangan', fn($r) => $r->where('tahun_pelajaran_id', $tahunId)))
+            ->get();
+
+        $guruMapelRuanganMap = [];
+        $guruMapelLevelMap = [];
+        $guruMapelGeneralMap = [];
+        foreach ($jadwalKbmList as $jk) {
+            if (!$jk->mata_pelajaran_id) {
+                continue;
+            }
+            $pengampus = $jk->daftar_ustadz;
+            if ($pengampus->isEmpty()) {
+                continue;
+            }
+
+            $rKey = $jk->mata_pelajaran_id . '_' . $jk->ruangan_id;
+            $guruMapelRuanganMap[$rKey] = ($guruMapelRuanganMap[$rKey] ?? collect())->concat($pengampus)->unique('id')->values();
+
+            if ($jk->ruangan && $jk->ruangan->level_id) {
+                $lKey = $jk->mata_pelajaran_id . '_' . $jk->ruangan->level_id;
+                $guruMapelLevelMap[$lKey] = ($guruMapelLevelMap[$lKey] ?? collect())->concat($pengampus)->unique('id')->values();
+            }
+
+            $guruMapelGeneralMap[$jk->mata_pelajaran_id] = ($guruMapelGeneralMap[$jk->mata_pelajaran_id] ?? collect())->concat($pengampus)->unique('id')->values();
+        }
+
+        $jadwalTodayIds = $jadwalsToday->pluck('id')->toArray();
+        $presensiPengawasMap = !empty($jadwalTodayIds)
+            ? PresensiPengawasUjian::whereIn('jadwal_ujian_id', $jadwalTodayIds)
+                ->get()
+                ->keyBy(fn($p) => $p->jadwal_ujian_id . '_' . $p->ruangan_id)
+            : collect();
+
+        $presensiMuridKeys = !empty($jadwalTodayIds)
+            ? PresensiUjian::whereIn('jadwal_ujian_id', $jadwalTodayIds)
+                ->whereNotNull('ruangan_id')
+                ->select('jadwal_ujian_id', 'ruangan_id')
+                ->distinct()
+                ->get()
+                ->mapWithKeys(fn($p) => [$p->jadwal_ujian_id . '_' . $p->ruangan_id => true])
+                ->toArray()
+            : [];
+
+        $presensiImniRuanganKeys = PresensiUjian::whereDate('tanggal_ujian', $todayDate)
+            ->whereNotNull('ruangan_imni_id')
+            ->distinct()
+            ->pluck('ruangan_imni_id')
+            ->flip()
+            ->toArray();
+
+        $tasks = [];
+        $hasImniPlottedToday = $imniPlottedToday->isNotEmpty();
+
+        // 1. Tugas mengawas IMNI dari plotting harian (PengawasRuanganImni)
+        if ($hasImniPlottedToday) {
+            $imniJadwalsToday = $jadwalsToday->filter(fn($j) => $j->ujian && $j->ujian->isImni())->values();
+            foreach ($imniPlottedToday->where('ustadz_id', $ustadzId) as $plotted) {
+                $ruanganImni = $plotted->ruanganImni;
+                $ruanganFisik = $ruanganImni?->ruanganFisik;
+                $levelId = $ruanganFisik?->level_id;
+
+                $matchedJadwal = $levelId
+                    ? $imniJadwalsToday->firstWhere('level_id', $levelId)
+                    : null;
+                $matchedJadwal = $matchedJadwal ?? $imniJadwalsToday->first();
+
+                $waktuMulai = $matchedJadwal?->jam_mulai_format ?? '19:45';
+                $waktuSelesai = $matchedJadwal?->jam_selesai_format ?? '21:00';
+
+                $tasks[] = [
+                    'id' => $matchedJadwal?->id ?? 0,
+                    'ujian_id' => $matchedJadwal?->ujian_id ?? 0,
+                    'nama_ujian' => $matchedJadwal?->ujian?->nama_ujian ?? 'Ujian IMNI',
+                    'tipe_ujian' => $matchedJadwal?->ujian?->tipe_ujian ?? 'IMNI',
+                    'is_ujian_imni' => true,
+                    'mata_pelajaran_id' => $matchedJadwal?->mata_pelajaran_id,
+                    'nama_mapel' => $matchedJadwal?->nama_mapel ?? 'Ujian IMNI',
+                    'ruangan_id' => $ruanganImni?->ruangan_id ?? 0,
+                    'ruangan_imni_id' => $plotted->ruangan_imni_id,
+                    'nama_ruangan' => $ruanganImni?->nama_ruangan ?? $ruanganFisik?->nama_ruangan ?? 'Ruangan IMNI',
+                    'nama_level' => $ruanganFisik?->level?->nama_level ?? $matchedJadwal?->level?->nama_level ?? 'Kelas Akhir',
+                    'waktu_mulai' => $waktuMulai,
+                    'waktu_selesai' => $waktuSelesai,
+                    'jam' => "{$waktuMulai} - {$waktuSelesai} WIB",
+                    'sudah_absen' => isset($presensiImniRuanganKeys[$plotted->ruangan_imni_id]),
+                    'status_pengawas' => null,
+                    'peran_pengawas' => 'Pengawas IMNI',
+                ];
+            }
+        }
+
+        // 2. Tugas mengawas ujian dari JadwalUjian hari ini (IMDA 1, IMDA 2, atau IMNI bila belum diplotting terpisah)
+        foreach ($jadwalsToday as $j) {
+            $isImni = $j->ujian?->isImni() ?? false;
+            if ($isImni && $hasImniPlottedToday) {
+                continue;
+            }
+
+            $targetRooms = $ruangansByLevel[$j->level_id] ?? collect();
+            $isCustomMapel = !empty($j->nama_mata_pelajaran_custom) || empty($j->mata_pelajaran_id);
+
+            foreach ($targetRooms as $tr) {
+                $key = $j->id . '_' . $tr->id;
+                $presPengawas = $presensiPengawasMap->get($key);
+
+                if ($presPengawas) {
+                    $isMyTask = ($presPengawas->ustadz_id == $ustadzId || $presPengawas->ustadz_pengganti_id == $ustadzId);
+                } else {
+                    if ($j->pengawas) {
+                        $resolvedPengawas = collect([$j->pengawas]);
+                    } elseif ($isCustomMapel) {
+                        $trWali = $tr->waliRuangan ?? ($tr->ustadz ?? null);
+                        $resolvedPengawas = $trWali ? collect([$trWali]) : collect();
+                    } else {
+                        $rKey = $j->mata_pelajaran_id . '_' . $tr->id;
+                        $lKey = $j->mata_pelajaran_id . '_' . $tr->level_id;
+                        $resolvedPengawas = $guruMapelRuanganMap[$rKey]
+                            ?? ($guruMapelLevelMap[$lKey]
+                                ?? ($guruMapelGeneralMap[$j->mata_pelajaran_id]
+                                    ?? collect([$tr->waliRuangan ?? ($tr->ustadz ?? null)])->filter()));
+                    }
+
+                    $isMyTask = $resolvedPengawas->contains('id', $ustadzId);
+                }
+
+                if (!$isMyTask) {
+                    continue;
+                }
+
+                $waktuMulai = $j->jam_mulai_format;
+                $waktuSelesai = $j->jam_selesai_format;
+                $peran = ($presPengawas && $presPengawas->ustadz_pengganti_id == $ustadzId)
+                    ? 'Badal Pengawas'
+                    : 'Pengawas Ujian';
+
+                $tasks[] = [
+                    'id' => $j->id,
+                    'ujian_id' => $j->ujian_id,
+                    'nama_ujian' => $j->ujian?->nama_ujian ?? 'Ujian Madrasah',
+                    'tipe_ujian' => $j->ujian?->tipe_ujian ?? 'Ujian',
+                    'is_ujian_imni' => $isImni,
+                    'mata_pelajaran_id' => $j->mata_pelajaran_id,
+                    'nama_mapel' => $j->nama_mapel,
+                    'ruangan_id' => $tr->id,
+                    'ruangan_imni_id' => null,
+                    'nama_ruangan' => $tr->nama_ruangan,
+                    'nama_level' => $tr->level?->nama_level ?? $j->level?->nama_level ?? '-',
+                    'waktu_mulai' => $waktuMulai,
+                    'waktu_selesai' => $waktuSelesai,
+                    'jam' => "{$waktuMulai} - {$waktuSelesai} WIB",
+                    'sudah_absen' => isset($presensiMuridKeys[$key]),
+                    'status_pengawas' => $presPengawas?->status,
+                    'peran_pengawas' => $peran,
+                ];
+            }
+        }
+
+        usort($tasks, function ($a, $b) {
+            $cmpTime = strcmp($a['waktu_mulai'] ?? '', $b['waktu_mulai'] ?? '');
+            if ($cmpTime !== 0) {
+                return $cmpTime;
+            }
+            return strnatcasecmp($a['nama_ruangan'] ?? '', $b['nama_ruangan'] ?? '');
+        });
+
+        return $tasks;
     }
 
     public function pengumuman()

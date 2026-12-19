@@ -35,6 +35,7 @@ class MainNavigationShell extends StatefulWidget {
 class _MainNavigationShellState extends State<MainNavigationShell> {
   late int _currentIndex;
   int _presensiSubTab = 0;
+  int _ujianSubTab = 0;
   StreamSubscription<BellEvent>? _bellSub;
 
   void navigateToTab(int tabIndex, {int? subTabIndex}) {
@@ -42,6 +43,8 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     setState(() {
       if (subTabIndex != null && tabIndex == 1) {
         _presensiSubTab = subTabIndex;
+      } else if (subTabIndex != null && tabIndex == 3) {
+        _ujianSubTab = subTabIndex;
       }
       _currentIndex = tabIndex;
     });
@@ -51,7 +54,8 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     HomeTab(
       onNavigateToPresensiGuru: () => navigateToTab(1, subTabIndex: 1),
       onNavigateToPresensiMurid: () => navigateToTab(1, subTabIndex: 0),
-      onNavigateToUjian: () => _onTabSelected(3),
+      onNavigateToUjian: ({int subTabIndex = 0}) =>
+          navigateToTab(3, subTabIndex: subTabIndex),
     ),
     PresensiTab(
       key: ValueKey('presensi_tab_$_presensiSubTab'),
@@ -59,7 +63,10 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       onNavigateToUjian: () => _onTabSelected(3),
     ),
     const PelanggaranTab(),
-    const UjianTab(),
+    UjianTab(
+      key: ValueKey('ujian_tab_$_ujianSubTab'),
+      initialSubTab: _ujianSubTab,
+    ),
     const AkunTab(),
   ];
 

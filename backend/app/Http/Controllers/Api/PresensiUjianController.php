@@ -58,8 +58,17 @@ class PresensiUjianController extends Controller
             ->pluck('ruangan_id')
             ->toArray();
 
-        $pengawasRuanganIds = PresensiPengawasUjian::where('ustadz_id', $ustadz->id)
-            ->orWhere('ustadz_pengganti_id', $ustadz->id)
+        $pengawasRuanganIds = PresensiPengawasUjian::where(function ($q) use ($ustadz) {
+                $q->where('ustadz_id', $ustadz->id)
+                    ->orWhere('ustadz_pengganti_id', $ustadz->id);
+            })
+            ->whereHas('ruangan', function ($q) use ($tahunPelajaranId) {
+                $q->where('tahun_pelajaran_id', $tahunPelajaranId);
+            })
+            ->whereHas('jadwalUjian.ujian', function ($q) use ($tahunPelajaranId) {
+                $q->where('tahun_pelajaran_id', $tahunPelajaranId)
+                    ->whereRaw("UPPER(COALESCE(tipe_ujian, '')) != 'IMNI'");
+            })
             ->pluck('ruangan_id')
             ->toArray();
 
@@ -132,10 +141,13 @@ class PresensiUjianController extends Controller
 
         $jadwalList = collect();
         $selectedJadwalId = null;
+        $isBelumTanggalUjian = false;
+        $tanggalUjianTerjadwal = null;
         $pengawasData = null;
         $muridList = collect();
         $summary = [
             'total' => 0,
+            'belum' => 0,
             'hadir' => 0,
             'izin' => 0,
             'sakit' => 0,
@@ -212,8 +224,13 @@ class PresensiUjianController extends Controller
                 ->orderBy('waktu_mulai', 'asc')
                 ->get();
 
+            $todayDate = date('Y-m-d');
+            $nowTime = date('H:i');
+
             $jadwalList = $jadwals->map(function ($j) use ($ruangan, $guruMapelRuanganMap, $guruMapelLevelMap, $ustadz) {
                 $resolvedPengawas = $j->resolvePengawasForRuangan($ruangan, $guruMapelRuanganMap, $guruMapelLevelMap);
+                $rawTanggal = $j->getRawOriginal('tanggal_ujian');
+                $tanggalYmd = $rawTanggal ? \Carbon\Carbon::parse($rawTanggal)->format('Y-m-d') : date('Y-m-d');
 
                 return [
                     'id' => $j->id,
@@ -223,7 +240,7 @@ class PresensiUjianController extends Controller
                     'hari_tanggal' => $j->hari_tanggal,
                     'hari_tanggal_singkat' => $j->hari_tanggal_singkat,
                     'tanggal_ujian' => $j->hari_tanggal_singkat,
-                    'tanggal_ujian_raw' => $j->getRawOriginal('tanggal_ujian') ?? date('Y-m-d'),
+                    'tanggal_ujian_raw' => $tanggalYmd,
                     'waktu_mulai' => $j->jam_mulai_format,
                     'waktu_selesai' => $j->jam_selesai_format,
                     'pengawas_id' => $resolvedPengawas?->id,
@@ -231,101 +248,125 @@ class PresensiUjianController extends Controller
                 ];
             });
 
-            $selectedJadwalId = $request->jadwal_ujian_id ? (int) $request->jadwal_ujian_id : ($jadwalList->first()['id'] ?? null);
+            // Default selected mata pelajaran ujian ke hari terkini (atau terdekat yang akan datang jika hari ini tidak ada jadwal)
+            $todaySchedules = $jadwalList->where('tanggal_ujian_raw', $todayDate)->values();
+            if ($todaySchedules->isNotEmpty()) {
+                $defaultJadwalItem = $todaySchedules->first(fn($item) => ($item['waktu_selesai'] ?? '23:59') >= $nowTime)
+                    ?? $todaySchedules->first();
+            } else {
+                $defaultJadwalItem = $jadwalList->first(fn($item) => ($item['tanggal_ujian_raw'] ?? '') >= $todayDate)
+                    ?? $jadwalList->first();
+            }
+            $defaultJadwalId = $defaultJadwalItem['id'] ?? null;
+
+            $requestedJadwalId = $request->filled('jadwal_ujian_id') ? (int) $request->jadwal_ujian_id : null;
+            if ($requestedJadwalId && $jadwalList->contains('id', $requestedJadwalId)) {
+                $selectedJadwalId = $requestedJadwalId;
+            } else {
+                $selectedJadwalId = $defaultJadwalId;
+            }
 
             // 4. Ambil Data Presensi Murid & Pengawas jika Jadwal Ujian terpilih
             if ($selectedJadwalId) {
                 $jadwalTerpilih = $jadwals->firstWhere('id', $selectedJadwalId);
+                $rawTanggalTerpilih = $jadwalTerpilih?->getRawOriginal('tanggal_ujian');
+                $tanggalTerpilihYmd = $rawTanggalTerpilih
+                    ? \Carbon\Carbon::parse($rawTanggalTerpilih)->format('Y-m-d')
+                    : null;
+                $tanggalUjianTerjadwal = $jadwalTerpilih?->hari_tanggal;
+                $isBelumTanggalUjian = ($tanggalTerpilihYmd !== null && $tanggalTerpilihYmd > $todayDate);
 
-                // Presensi Pengawas
-                $presensiPengawas = PresensiPengawasUjian::with(['ustadz', 'ustadzPengganti'])
-                    ->where('jadwal_ujian_id', $selectedJadwalId)
-                    ->where('ruangan_id', $selectedRuanganId)
-                    ->first();
+                if (!$isBelumTanggalUjian) {
+                    // Presensi Pengawas
+                    $presensiPengawas = PresensiPengawasUjian::with(['ustadz', 'ustadzPengganti'])
+                        ->where('jadwal_ujian_id', $selectedJadwalId)
+                        ->where('ruangan_id', $selectedRuanganId)
+                        ->first();
 
-                $defaultPengawas = $jadwalTerpilih ? $jadwalTerpilih->resolvePengawasForRuangan($ruangan, $guruMapelRuanganMap, $guruMapelLevelMap) : null;
-                // Jika ustadz yang login adalah pengampu mapel ini di ruangan ini, prioritaskan ustadz login sebagai pengawas default
-                if ($ustadz && $jadwalTerpilih) {
-                    $isPengampuIni = JadwalPelajaran::where('ruangan_id', $selectedRuanganId)
-                        ->where('mata_pelajaran_id', $jadwalTerpilih->mata_pelajaran_id)
-                        ->forUstadz($ustadz->id)
-                        ->exists();
-                    if ($isPengampuIni) {
-                        $defaultPengawas = $ustadz;
-                    }
-                }
-
-                $pengawasData = [
-                    'ustadz_id' => $presensiPengawas?->ustadz_id ?? $defaultPengawas?->id,
-                    'ustadz_nama' => $presensiPengawas?->ustadz?->nama_lengkap ?? $defaultPengawas?->nama_lengkap ?? 'Ustadz Pengawas',
-                    'ustadz_pengganti_id' => $presensiPengawas?->ustadz_pengganti_id,
-                    'ustadz_pengganti_nama' => $presensiPengawas?->ustadzPengganti?->nama_lengkap,
-                    'status' => $presensiPengawas?->status ?? 'Hadir',
-                    'catatan_berita_acara' => $presensiPengawas?->catatan_berita_acara,
-                ];
-
-                // Presensi Murid
-                $ujianModel = Ujian::find($selectedUjianId);
-                $murids = $this->muridRuanganRepo->getMuridByRuanganAndTahun($selectedRuanganId, $tahunPelajaranId, 'Aktif');
-                $muridsWithStatus = $this->nilaiUjianService->evaluasiSyaratAdmin($ujianModel, $ruangan, $murids);
-
-                $presensiExisting = PresensiUjian::where('ujian_id', $selectedUjianId)
-                    ->where('jadwal_ujian_id', $selectedJadwalId)
-                    ->where('ruangan_id', $selectedRuanganId)
-                    ->get()
-                    ->keyBy('murid_id');
-
-                $hadirCount = 0;
-                $izinCount = 0;
-                $sakitCount = 0;
-                $alphaCount = 0;
-                $dispensasiCount = 0;
-                $belumCount = 0;
-
-                $muridList = $muridsWithStatus->map(function ($item) use ($presensiExisting, &$hadirCount, &$izinCount, &$sakitCount, &$alphaCount, &$dispensasiCount, &$belumCount) {
-                    $m = $item->murid ?? $item;
-                    $existing = $presensiExisting->get($m->id);
-                    $isTidakIkut = $item->tidak_ikut_ujian ?? false;
-
-                    $status = $existing?->status ?? null;
-                    $catatan = $existing?->catatan;
-
-                    if ($status) {
-                        match ($status) {
-                            'Hadir' => $hadirCount++,
-                            'Izin' => $izinCount++,
-                            'Sakit' => $sakitCount++,
-                            'Alpha' => $alphaCount++,
-                            'Dispensasi' => $dispensasiCount++,
-                            default => null,
-                        };
-                    } elseif (!$isTidakIkut) {
-                        $belumCount++;
+                    $defaultPengawas = $jadwalTerpilih ? $jadwalTerpilih->resolvePengawasForRuangan($ruangan, $guruMapelRuanganMap, $guruMapelLevelMap) : null;
+                    // Jika ustadz yang login adalah pengampu mapel ini di ruangan ini, prioritaskan ustadz login sebagai pengawas default
+                    if ($ustadz && $jadwalTerpilih) {
+                        $isPengampuIni = JadwalPelajaran::where('ruangan_id', $selectedRuanganId)
+                            ->where('mata_pelajaran_id', $jadwalTerpilih->mata_pelajaran_id)
+                            ->forUstadz($ustadz->id)
+                            ->exists();
+                        if ($isPengampuIni) {
+                            $defaultPengawas = $ustadz;
+                        }
                     }
 
-                    return [
-                        'murid_id' => $m->id,
-                        'nama' => $m->nama_lengkap ?? $m->nama,
-                        'nism' => $m->nism ?? '-',
-                        'jenis_kelamin' => $m->jenis_kelamin ?? 'L',
-                        'is_locked' => $item->is_locked ?? false,
-                        'lock_reason' => $item->lock_reason ?? null,
-                        'tidak_ikut_ujian' => $isTidakIkut,
-                        'alasan_tidak_ikut' => $item->alasan_tidak_ikut ?? null,
-                        'status' => $status,
-                        'catatan' => $catatan,
+                    $pengawasData = [
+                        'ustadz_id' => $presensiPengawas?->ustadz_id ?? $defaultPengawas?->id,
+                        'ustadz_nama' => $presensiPengawas?->ustadz?->nama_lengkap ?? $defaultPengawas?->nama_lengkap ?? 'Ustadz Pengawas',
+                        'ustadz_pengganti_id' => $presensiPengawas?->ustadz_pengganti_id,
+                        'ustadz_pengganti_nama' => $presensiPengawas?->ustadzPengganti?->nama_lengkap,
+                        'status' => $presensiPengawas?->status ?? 'Hadir',
+                        'catatan_berita_acara' => $presensiPengawas?->catatan_berita_acara,
                     ];
-                });
 
-                $summary = [
-                    'total' => $muridList->count(),
-                    'belum' => $belumCount,
-                    'hadir' => $hadirCount,
-                    'izin' => $izinCount,
-                    'sakit' => $sakitCount,
-                    'alpha' => $alphaCount,
-                    'dispensasi' => $dispensasiCount,
-                ];
+                    // Presensi Murid
+                    $ujianModel = Ujian::find($selectedUjianId);
+                    $murids = $this->muridRuanganRepo->getMuridByRuanganAndTahun($selectedRuanganId, $tahunPelajaranId, 'Aktif');
+                    $muridsWithStatus = $this->nilaiUjianService->evaluasiSyaratAdmin($ujianModel, $ruangan, $murids);
+
+                    $presensiExisting = PresensiUjian::where('ujian_id', $selectedUjianId)
+                        ->where('jadwal_ujian_id', $selectedJadwalId)
+                        ->where('ruangan_id', $selectedRuanganId)
+                        ->get()
+                        ->keyBy('murid_id');
+
+                    $hadirCount = 0;
+                    $izinCount = 0;
+                    $sakitCount = 0;
+                    $alphaCount = 0;
+                    $dispensasiCount = 0;
+                    $belumCount = 0;
+
+                    $muridList = $muridsWithStatus->map(function ($item) use ($presensiExisting, &$hadirCount, &$izinCount, &$sakitCount, &$alphaCount, &$dispensasiCount, &$belumCount) {
+                        $m = $item->murid ?? $item;
+                        $existing = $presensiExisting->get($m->id);
+                        $isTidakIkut = $item->tidak_ikut_ujian ?? false;
+
+                        $status = $existing?->status ?? null;
+                        $catatan = $existing?->catatan;
+
+                        if ($status) {
+                            match ($status) {
+                                'Hadir' => $hadirCount++,
+                                'Izin' => $izinCount++,
+                                'Sakit' => $sakitCount++,
+                                'Alpha' => $alphaCount++,
+                                'Dispensasi' => $dispensasiCount++,
+                                default => null,
+                            };
+                        } elseif (!$isTidakIkut) {
+                            $belumCount++;
+                        }
+
+                        return [
+                            'murid_id' => $m->id,
+                            'nama' => $m->nama_lengkap ?? $m->nama,
+                            'nism' => $m->nism ?? '-',
+                            'jenis_kelamin' => $m->jenis_kelamin ?? 'L',
+                            'is_locked' => $item->is_locked ?? false,
+                            'lock_reason' => $item->lock_reason ?? null,
+                            'tidak_ikut_ujian' => $isTidakIkut,
+                            'alasan_tidak_ikut' => $item->alasan_tidak_ikut ?? null,
+                            'status' => $status,
+                            'catatan' => $catatan,
+                        ];
+                    });
+
+                    $summary = [
+                        'total' => $muridList->count(),
+                        'belum' => $belumCount,
+                        'hadir' => $hadirCount,
+                        'izin' => $izinCount,
+                        'sakit' => $sakitCount,
+                        'alpha' => $alphaCount,
+                        'dispensasi' => $dispensasiCount,
+                    ];
+                }
             }
         }
 
@@ -359,6 +400,8 @@ class PresensiUjianController extends Controller
                 'wali_ruangan_nama' => $ruangan?->waliRuangan?->nama_lengkap ?? '-',
                 'jadwal_list' => $jadwalList,
                 'selected_jadwal_id' => $selectedJadwalId,
+                'is_belum_tanggal_ujian' => $isBelumTanggalUjian,
+                'tanggal_ujian_terjadwal' => $tanggalUjianTerjadwal,
                 'pengawas' => $pengawasData,
                 'daftar_badal' => $daftarBadal,
                 'murid_list' => $muridList,
@@ -404,6 +447,16 @@ class PresensiUjianController extends Controller
                 'success' => false,
                 'message' => 'Presensi ujian IMNI dikelola khusus oleh Panitia IMNI melalui menu Kepanitiaan IMNI.',
             ], 403);
+        }
+
+        $jadwal = JadwalUjian::findOrFail($request->jadwal_ujian_id);
+        $rawTanggal = $jadwal->getRawOriginal('tanggal_ujian');
+        $tanggalYmd = $rawTanggal ? \Carbon\Carbon::parse($rawTanggal)->format('Y-m-d') : null;
+        if ($tanggalYmd !== null && $tanggalYmd > date('Y-m-d')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Presensi belum dapat diisi karena belum memasuki tanggal ujian (' . ($jadwal->hari_tanggal ?? $tanggalYmd) . ').',
+            ], 422);
         }
 
         try {

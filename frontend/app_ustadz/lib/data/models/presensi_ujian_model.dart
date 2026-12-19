@@ -268,6 +268,8 @@ class PresensiUjianDataResponse {
   final String waliRuanganNama;
   final List<JadwalUjianItem> jadwalList;
   final int? selectedJadwalId;
+  final bool isBelumTanggalUjian;
+  final String? tanggalUjianTerjadwal;
   final PengawasUjianData? pengawas;
   final List<BadalUstadzOption> daftarBadal;
   final List<MuridPresensiUjianItem> muridList;
@@ -284,6 +286,8 @@ class PresensiUjianDataResponse {
     this.waliRuanganNama = '-',
     required this.jadwalList,
     this.selectedJadwalId,
+    this.isBelumTanggalUjian = false,
+    this.tanggalUjianTerjadwal,
     this.pengawas,
     required this.daftarBadal,
     required this.muridList,
@@ -316,6 +320,8 @@ class PresensiUjianDataResponse {
               .toList() ??
           [],
       selectedJadwalId: json['selected_jadwal_id'],
+      isBelumTanggalUjian: json['is_belum_tanggal_ujian'] ?? false,
+      tanggalUjianTerjadwal: json['tanggal_ujian_terjadwal'],
       pengawas: json['pengawas'] != null
           ? PengawasUjianData.fromJson(json['pengawas'] as Map<String, dynamic>)
           : null,

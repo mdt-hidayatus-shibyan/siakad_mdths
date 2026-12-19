@@ -68,6 +68,8 @@ class PresensiUjianProvider extends ChangeNotifier {
   String get selectedRuanganNama => _data?.selectedRuanganNama ?? '';
   String get namaLevel => _data?.namaLevel ?? '';
   String get waliRuanganNama => _data?.waliRuanganNama ?? '-';
+  bool get isBelumTanggalUjian => _data?.isBelumTanggalUjian ?? false;
+  String? get tanggalUjianTerjadwal => _data?.tanggalUjianTerjadwal;
 
   // Live Summary Counters
   int get totalMurid => _muridList.length;
@@ -143,6 +145,22 @@ class PresensiUjianProvider extends ChangeNotifier {
       ujianId: _selectedUjianId,
       ruanganId: _selectedRuanganId,
       jadwalUjianId: jadwalId,
+    );
+  }
+
+  Future<void> openFromDashboard({
+    required int ujianId,
+    required int ruanganId,
+    required int jadwalUjianId,
+  }) {
+    _selectedUjianId = ujianId;
+    _hasExplicitUjianSelection = true;
+    _selectedRuanganId = ruanganId;
+    _selectedJadwalId = jadwalUjianId;
+    return fetchData(
+      ujianId: ujianId,
+      ruanganId: ruanganId,
+      jadwalUjianId: jadwalUjianId,
     );
   }
 

@@ -8,7 +8,9 @@ import 'persyaratan_ujian_tab_view.dart';
 import 'presensi_ujian_tab_view.dart';
 
 class UjianTab extends StatefulWidget {
-  const UjianTab({super.key});
+  final int initialSubTab;
+
+  const UjianTab({super.key, this.initialSubTab = 0});
 
   @override
   State<UjianTab> createState() => _UjianTabState();
@@ -21,12 +23,26 @@ class _UjianTabState extends State<UjianTab>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(
+      length: 4,
+      vsync: this,
+      initialIndex: widget.initialSubTab.clamp(0, 3),
+    );
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging) {
         setState(() {});
       }
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant UjianTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final nextIdx = widget.initialSubTab.clamp(0, 3);
+    if (oldWidget.initialSubTab != widget.initialSubTab &&
+        _tabController.index != nextIdx) {
+      _tabController.animateTo(nextIdx);
+    }
   }
 
   @override

@@ -13,6 +13,7 @@ class DashboardModel {
   final int presensiSelesaiHariIni;
   final int totalMuridWali;
   final List<JadwalHariIniItem> jadwalHariIniList;
+  final List<JadwalUjianHariIniItem> jadwalUjianHariIniList;
   final List<PengumumanItem> pengumumanList;
   final PanitiaImniInfo? panitiaImni;
 
@@ -29,6 +30,7 @@ class DashboardModel {
     required this.presensiSelesaiHariIni,
     required this.totalMuridWali,
     required this.jadwalHariIniList,
+    this.jadwalUjianHariIniList = const [],
     required this.pengumumanList,
     this.panitiaImni,
   });
@@ -36,6 +38,7 @@ class DashboardModel {
   factory DashboardModel.fromJson(Map<String, dynamic> json) {
     final stats = json['statistik'] ?? {};
     final rawJadwal = json['jadwal_hari_ini'] as List? ?? [];
+    final rawJadwalUjian = json['jadwal_ujian_hari_ini'] as List? ?? [];
     final rawPengumuman = json['pengumuman'] as List? ?? [];
     final rawPanitia = json['panitia_imni'];
 
@@ -60,10 +63,75 @@ class DashboardModel {
           if (wA != wB) return wA.compareTo(wB);
           return a.kelas.toLowerCase().compareTo(b.kelas.toLowerCase());
         }),
+      jadwalUjianHariIniList: rawJadwalUjian
+          .map((e) => JadwalUjianHariIniItem.fromJson(e))
+          .toList(),
       pengumumanList: rawPengumuman
           .map((e) => PengumumanItem.fromJson(e))
           .toList(),
       panitiaImni: rawPanitia != null ? PanitiaImniInfo.fromJson(rawPanitia) : null,
+    );
+  }
+}
+
+class JadwalUjianHariIniItem {
+  final int id;
+  final int ujianId;
+  final String namaUjian;
+  final String tipeUjian;
+  final bool isUjianImni;
+  final int? mataPelajaranId;
+  final String namaMapel;
+  final int ruanganId;
+  final int? ruanganImniId;
+  final String namaRuangan;
+  final String namaLevel;
+  final String waktuMulai;
+  final String waktuSelesai;
+  final String jam;
+  final bool sudahAbsen;
+  final String? statusPengawas;
+  final String peranPengawas;
+
+  JadwalUjianHariIniItem({
+    required this.id,
+    required this.ujianId,
+    required this.namaUjian,
+    required this.tipeUjian,
+    this.isUjianImni = false,
+    this.mataPelajaranId,
+    required this.namaMapel,
+    required this.ruanganId,
+    this.ruanganImniId,
+    required this.namaRuangan,
+    required this.namaLevel,
+    required this.waktuMulai,
+    required this.waktuSelesai,
+    required this.jam,
+    this.sudahAbsen = false,
+    this.statusPengawas,
+    this.peranPengawas = 'Pengawas Ujian',
+  });
+
+  factory JadwalUjianHariIniItem.fromJson(Map<String, dynamic> json) {
+    return JadwalUjianHariIniItem(
+      id: json['id'] ?? 0,
+      ujianId: json['ujian_id'] ?? 0,
+      namaUjian: json['nama_ujian'] ?? 'Ujian Madrasah',
+      tipeUjian: json['tipe_ujian'] ?? 'Ujian',
+      isUjianImni: json['is_ujian_imni'] ?? false,
+      mataPelajaranId: json['mata_pelajaran_id'],
+      namaMapel: json['nama_mapel'] ?? 'Mata Pelajaran',
+      ruanganId: json['ruangan_id'] ?? 0,
+      ruanganImniId: json['ruangan_imni_id'],
+      namaRuangan: json['nama_ruangan'] ?? '-',
+      namaLevel: json['nama_level'] ?? '-',
+      waktuMulai: json['waktu_mulai'] ?? '07:30',
+      waktuSelesai: json['waktu_selesai'] ?? '09:00',
+      jam: json['jam'] ?? '-',
+      sudahAbsen: json['sudah_absen'] ?? false,
+      statusPengawas: json['status_pengawas'],
+      peranPengawas: json['peran_pengawas'] ?? 'Pengawas Ujian',
     );
   }
 }
