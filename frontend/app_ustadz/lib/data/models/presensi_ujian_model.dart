@@ -102,7 +102,7 @@ class PengawasUjianData {
   final String ustadzNama;
   int? ustadzPenggantiId;
   String? ustadzPenggantiNama;
-  String status; // Hadir, Izin, Sakit, Badal
+  String? status; // Hadir, Izin, Sakit, Badal, or null if belum diisi
   String? catatanBeritaAcara;
 
   PengawasUjianData({
@@ -110,7 +110,7 @@ class PengawasUjianData {
     required this.ustadzNama,
     this.ustadzPenggantiId,
     this.ustadzPenggantiNama,
-    required this.status,
+    this.status,
     this.catatanBeritaAcara,
   });
 
@@ -120,7 +120,7 @@ class PengawasUjianData {
       ustadzNama: json['ustadz_nama'] ?? 'Ustadz Pengawas',
       ustadzPenggantiId: json['ustadz_pengganti_id'],
       ustadzPenggantiNama: json['ustadz_pengganti_nama'],
-      status: json['status'] ?? 'Hadir',
+      status: json['status']?.toString(),
       catatanBeritaAcara: json['catatan_berita_acara'],
     );
   }

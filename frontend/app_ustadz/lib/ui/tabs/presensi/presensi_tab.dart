@@ -212,30 +212,7 @@ class _PresensiTabState extends State<PresensiTab>
               color: isDark ? const Color(0xFF8D9387) : const Color(0xFF73796E),
             ),
           ),
-          if (!isImni) ...[
-            const SizedBox(height: 20),
-            FilledButton.icon(
-              onPressed: () {
-                HapticHelper.medium();
-                if (widget.onNavigateToUjian != null) {
-                  widget.onNavigateToUjian!();
-                }
-              },
-              icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-              label: const Text('Buka Presensi Ujian'),
-              style: FilledButton.styleFrom(
-                backgroundColor: colorScheme.primary,
-                foregroundColor: colorScheme.onPrimary,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 22,
-                  vertical: 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
-              ),
-            ),
-          ] else if (isPanitiaImni) ...[
+          if (isImni && isPanitiaImni) ...[
             const SizedBox(height: 20),
             FilledButton.icon(
               onPressed: () {
@@ -259,7 +236,7 @@ class _PresensiTabState extends State<PresensiTab>
                 ),
               ),
             ),
-          ] else ...[
+          ] else if (isImni) ...[
             const SizedBox(height: 18),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),

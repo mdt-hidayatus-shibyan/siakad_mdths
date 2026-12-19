@@ -25,11 +25,14 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final p = context.read<PanitiaImniProvider>();
-      p.fetchPresensiData().then((_) {
-        if (mounted && p.presensiPengawas?.catatanBeritaAcara != null) {
-          _beritaAcaraController.text = p.presensiPengawas!.catatanBeritaAcara!;
-        }
-      });
+      if (!p.isLoadingPresensi) {
+        p.fetchPresensiData().then((_) {
+          if (mounted && p.presensiPengawas?.catatanBeritaAcara != null) {
+            _beritaAcaraController.text =
+                p.presensiPengawas!.catatanBeritaAcara!;
+          }
+        });
+      }
     });
   }
 

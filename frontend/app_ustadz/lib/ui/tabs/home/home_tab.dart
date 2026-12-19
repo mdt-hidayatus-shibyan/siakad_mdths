@@ -28,6 +28,7 @@ import 'kalendar_screen.dart';
 import 'pengumuman_screen.dart';
 import 'detail_pengumuman_screen.dart';
 import '../catatan/catatan_ustadz_screen.dart';
+import '../../../providers/panitia_imni_provider.dart';
 import '../../../providers/presensi_provider.dart';
 import '../../../providers/presensi_ujian_provider.dart';
 import '../presensi/checkin_ustadz_sheet.dart';
@@ -691,9 +692,7 @@ class _HomeTabState extends State<HomeTab> {
                     final isImni = data.isUjianImniHariIni;
                     final isPanitia = user?.isPanitiaImni ?? false;
                     final colorScheme = Theme.of(context).colorScheme;
-                    final accentColor = isImni
-                        ? AppColors.amberAccent
-                        : colorScheme.primary;
+                    final accentColor = colorScheme.primary;
                     return GlassCard(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
@@ -707,11 +706,7 @@ class _HomeTabState extends State<HomeTab> {
                               Container(
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                  color: isImni
-                                      ? (isDark
-                                            ? const Color(0xFF382305)
-                                            : const Color(0xFFFEF3C7))
-                                      : colorScheme.primaryContainer,
+                                  color: colorScheme.primaryContainer,
                                   borderRadius: BorderRadius.circular(16),
                                 ),
                                 child: Icon(
@@ -734,14 +729,9 @@ class _HomeTabState extends State<HomeTab> {
                                       style: TextStyle(
                                         fontSize: 14.5,
                                         fontWeight: FontWeight.bold,
-                                        color: isImni
-                                            ? (isDark
-                                                  ? Colors.white
-                                                  : const Color(0xFF92400E))
-                                            : (isDark
-                                                  ? Colors.white
-                                                  : colorScheme
-                                                        .onPrimaryContainer),
+                                        color: isDark
+                                            ? Colors.white
+                                            : colorScheme.onPrimaryContainer,
                                       ),
                                     ),
                                     const SizedBox(height: 2),
@@ -810,35 +800,6 @@ class _HomeTabState extends State<HomeTab> {
                                 ],
                               ),
                             ),
-                          ] else if (isImni) ...[
-                            const SizedBox(height: 12),
-                            SizedBox(
-                              width: double.infinity,
-                              child: FilledButton.icon(
-                                onPressed: () {
-                                  HapticHelper.medium();
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          const PresensiImniScreen(),
-                                    ),
-                                  );
-                                },
-                                icon: const Icon(
-                                  Icons.arrow_forward_rounded,
-                                  size: 16,
-                                ),
-                                label: const Text('Buka Presensi IMNI'),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: accentColor,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                ),
-                              ),
-                            ),
                           ],
                         ],
                       ),
@@ -900,7 +861,7 @@ class _HomeTabState extends State<HomeTab> {
                   ),
                 ),
 
-              // 2.1 Jadwal Mengawas Ujian Hari Ini (hanya muncul jika ada tugas mengawas)
+              // 2.1 Jadwal Mengawas Ujian Hari Ini (IMDA aktif & IMNI TPQ bila ada tugas mengawas)
               if (!(dashboard.dashboardData?.isLiburHariIni ?? false) &&
                   (dashboard.dashboardData?.jadwalUjianHariIniList.isNotEmpty ??
                       false)) ...[
@@ -1938,9 +1899,7 @@ class _HomeTabState extends State<HomeTab> {
     bool isPanitiaImni,
   ) {
     final colorScheme = Theme.of(context).colorScheme;
-    final badgeAccent = task.isUjianImni
-        ? AppColors.amberAccent
-        : colorScheme.primary;
+    final badgeAccent = colorScheme.primary;
     final canOpenAction = !task.isUjianImni || isPanitiaImni;
 
     final statusBg = task.sudahAbsen
@@ -1957,6 +1916,10 @@ class _HomeTabState extends State<HomeTab> {
           ? () {
               HapticHelper.light();
               if (task.isUjianImni) {
+                context.read<PanitiaImniProvider>().openPresensiTpqFromDashboard(
+                  ruanganId: task.ruanganId,
+                  jadwalUjianId: task.id,
+                );
                 Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const PresensiImniScreen()),
@@ -2070,7 +2033,7 @@ class _HomeTabState extends State<HomeTab> {
                   children: [
                     Text(
                       task.isUjianImni
-                          ? 'Buka Presensi IMNI'
+                          ? 'Buka Presensi IMNI TPQ'
                           : 'Isi Presensi Ujian',
                       style: TextStyle(
                         fontSize: 11,
@@ -2099,7 +2062,7 @@ class _HomeTabState extends State<HomeTab> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'Informasi Tugas Mengawas',
+                      'Khusus Panitia IMNI',
                       style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w600,

@@ -487,6 +487,20 @@ class PanitiaImniProvider extends ChangeNotifier {
     await fetchPresensiData(kategori: 'imni', ruanganImniId: ruanganImniId);
   }
 
+  Future<void> openPresensiTpqFromDashboard({
+    required int ruanganId,
+    required int jadwalUjianId,
+  }) async {
+    _presensiKategori = 'tpq';
+    _presensiRuanganId = ruanganId;
+    _presensiJadwalId = jadwalUjianId;
+    await fetchPresensiData(
+      kategori: 'tpq',
+      ruanganId: ruanganId,
+      jadwalUjianId: jadwalUjianId,
+    );
+  }
+
   void setPresensiStatus(int muridId, String? status) {
     final idx = _presensiMuridList.indexWhere((m) => m.muridId == muridId);
     if (idx != -1) {
@@ -523,8 +537,13 @@ class PanitiaImniProvider extends ChangeNotifier {
   void updatePengawasStatus(String status) {
     HapticHelper.selection();
     _presensiPengawas ??= PengawasPresensiData();
-    _presensiPengawas!.status = status;
-    if (status != 'Badal' && status != 'Digantikan') {
+    if (_presensiPengawas!.status == status) {
+      _presensiPengawas!.status = null;
+    } else {
+      _presensiPengawas!.status = status;
+    }
+    if (_presensiPengawas!.status != 'Badal' &&
+        _presensiPengawas!.status != 'Digantikan') {
       _presensiPengawas!.ustadzPenggantiId = null;
       _presensiPengawas!.ustadzPenggantiNama = null;
     }

@@ -300,7 +300,7 @@ class PresensiUjianController extends Controller
                         'ustadz_nama' => $presensiPengawas?->ustadz?->nama_lengkap ?? $defaultPengawas?->nama_lengkap ?? 'Ustadz Pengawas',
                         'ustadz_pengganti_id' => $presensiPengawas?->ustadz_pengganti_id,
                         'ustadz_pengganti_nama' => $presensiPengawas?->ustadzPengganti?->nama_lengkap,
-                        'status' => $presensiPengawas?->status ?? 'Hadir',
+                        'status' => $presensiPengawas?->status,
                         'catatan_berita_acara' => $presensiPengawas?->catatan_berita_acara,
                     ];
 

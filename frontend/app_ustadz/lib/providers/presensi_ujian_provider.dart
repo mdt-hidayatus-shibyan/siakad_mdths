@@ -202,8 +202,12 @@ class PresensiUjianProvider extends ChangeNotifier {
   void updatePengawasStatus(String status) {
     HapticHelper.selection();
     if (_pengawas != null) {
-      _pengawas!.status = status;
-      if (status != 'Badal') {
+      if (_pengawas!.status == status) {
+        _pengawas!.status = null;
+      } else {
+        _pengawas!.status = status;
+      }
+      if (_pengawas!.status != 'Badal') {
         _pengawas!.ustadzPenggantiId = null;
         _pengawas!.ustadzPenggantiNama = null;
       }

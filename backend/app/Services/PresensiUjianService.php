@@ -148,8 +148,8 @@ class PresensiUjianService
                 }
             }
 
-            // 2. Simpan Presensi Pengawas Ujian & Berita Acara (jika disertakan)
-            if (!empty($pengawasData)) {
+            // 2. Simpan Presensi Pengawas Ujian & Berita Acara (hanya jika status dipilih)
+            if (!empty($pengawasData) && !empty($pengawasData['status'])) {
                 PresensiPengawasUjian::updateOrCreate(
                     [
                         'jadwal_ujian_id' => $jadwalId,
@@ -158,11 +158,15 @@ class PresensiUjianService
                     [
                         'ustadz_id'             => $pengawasData['ustadz_id'] ?? null,
                         'ustadz_pengganti_id'   => $pengawasData['ustadz_pengganti_id'] ?? null,
-                        'status'                => $pengawasData['status'] ?? 'Hadir',
+                        'status'                => $pengawasData['status'],
                         'catatan_berita_acara'  => $pengawasData['catatan_berita_acara'] ?? null,
                         'diinput_oleh'          => $userId,
                     ]
                 );
+            } elseif (is_array($pengawasData) && array_key_exists('status', $pengawasData) && empty($pengawasData['status'])) {
+                PresensiPengawasUjian::where('jadwal_ujian_id', $jadwalId)
+                    ->where('ruangan_id', $ruanganId)
+                    ->delete();
             }
 
             return $jumlahDisimpan;
