@@ -52,23 +52,17 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::get('/profile', [AuthController::class, 'profile']);
     Route::post('/profile/update-password', [AuthController::class, 'updatePassword']);
     Route::post('/profile/update-account', [AuthController::class, 'updateAccount']);
-    Route::get('/ustadz/biodata', [AuthController::class, 'getBiodata']);
-    Route::post('/ustadz/update-biodata', [AuthController::class, 'updateBiodata']);
-    Route::post('/ustadz/update-foto', [AuthController::class, 'updateFoto']);
-    Route::post('/ustadz/update-tanda-tangan', [AuthController::class, 'updateTandaTangan']);
 
     // 2.2 Dashboard & Pengumuman
     Route::get('/dashboard', [DashboardController::class, 'index']);
     Route::get('/pengumuman', [DashboardController::class, 'pengumuman']);
 
-    // 2.3 Akademik & Menu Cepat Ustadz
+    // 2.3 Akademik & Jadwal (Diizinkan untuk Ustadz & Sekretaris)
     Route::get('/kalendar-pendidikan', [AkademikController::class, 'getKalendar']);
-    Route::get('/referensi-pelanggaran', [AkademikController::class, 'getReferensiPelanggaran']);
-    Route::get('/mata-pelajaran', [AkademikController::class, 'getMataPelajaran']);
     Route::get('/jadwal-pelajaran', [AkademikController::class, 'getJadwalPelajaran']);
     Route::get('/jadwal-ujian', [AkademikController::class, 'getJadwalUjian']);
 
-    // 2.4 Presensi Murid, Ustadz, & Guru Pengganti (Badal)
+    // 2.4 Presensi Murid & Ustadz (Diizinkan untuk Ustadz & Sekretaris)
     Route::get('/presensi-murid/sesi', [PresensiMuridController::class, 'getSesi']);
     Route::get('/presensi-murid/murid', [PresensiMuridController::class, 'getMurid']);
     Route::post('/presensi-murid/simpan', [PresensiMuridController::class, 'simpan']);
@@ -79,34 +73,8 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::post('/presensi-kegiatan/checkin-ustadz', [PresensiUstadzController::class, 'checkinKegiatan']);
     Route::get('/presensi-ustadz/daftar-ustadz', [PresensiUstadzController::class, 'getDaftarUstadz']);
     Route::get('/presensi-ustadz/riwayat', [PresensiUstadzController::class, 'getRiwayat']);
-    Route::get('/badal/ruangan-list', [BadalController::class, 'getRuanganList']);
-    Route::get('/badal/jadwal-ruangan', [BadalController::class, 'getJadwalRuangan']);
 
-    // 2.5 Buku Kasus & Pelanggaran Murid
-    Route::get('/pelanggaran/referensi', [PelanggaranMuridController::class, 'getReferensi']);
-    Route::get('/pelanggaran/ruangan-list', [PelanggaranMuridController::class, 'getRuanganList']);
-    Route::get('/pelanggaran/murid-by-ruangan/{ruangan_id}', [PelanggaranMuridController::class, 'getMuridByRuangan']);
-    Route::get('/pelanggaran/harian', [PelanggaranMuridController::class, 'getHarian']);
-    Route::get('/pelanggaran/riwayat', [PelanggaranMuridController::class, 'getRiwayat']);
-    Route::post('/pelanggaran/simpan', [PelanggaranMuridController::class, 'simpan']);
-    Route::post('/pelanggaran/simpan-massal', [PelanggaranMuridController::class, 'simpanMassal']);
-    Route::delete('/pelanggaran/{id}', [PelanggaranMuridController::class, 'destroy']);
-
-    // 2.6 Penilaian & Leger Nilai Ujian
-    Route::get('/ujian/list', [NilaiUjianController::class, 'getUjianList']);
-    Route::get('/ujian/mapel-jadwal', [NilaiUjianController::class, 'getMapelJadwal']);
-    Route::get('/ujian/input-data', [NilaiUjianController::class, 'getInputData']);
-    Route::post('/ujian/simpan-nilai', [NilaiUjianController::class, 'simpanNilai']);
-    Route::post('/ujian/beri-dispensasi', [NilaiUjianController::class, 'beriDispensasi']);
-    Route::post('/ujian/batal-dispensasi', [NilaiUjianController::class, 'batalkanDispensasi']);
-    Route::get('/ujian/leger', [NilaiUjianController::class, 'getLeger']);
-    Route::get('/ujian/syarat-ujian', [NilaiUjianController::class, 'getSyaratUjian']);
-
-    // 2.7 Presensi Ujian Murid & Pengawas
-    Route::get('/presensi-ujian/data', [PresensiUjianController::class, 'getData']);
-    Route::post('/presensi-ujian/simpan', [PresensiUjianController::class, 'simpan']);
-
-    // 2.7 Kas Ruangan (Wali Ruangan)
+    // 2.5 Kas Ruangan (Diizinkan untuk Wali Ruangan & Sekretaris Ruangan)
     Route::get('/kas-ruangan/ringkasan', [KasRuanganController::class, 'getRingkasan']);
     Route::get('/kas-ruangan/murid-list', [KasRuanganController::class, 'getMuridList']);
     Route::post('/kas-ruangan/simpan-bayar', [KasRuanganController::class, 'simpanBayar']);
@@ -125,93 +93,113 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::post('/kas-ruangan/pengeluaran/update/{id}', [KasRuanganController::class, 'updatePengeluaran']);
     Route::delete('/kas-ruangan/pengeluaran/hapus/{id}', [KasRuanganController::class, 'hapusPengeluaran']);
 
-    // 2.8 Tagihan & SPP (Wali Ruangan)
+    // 2.6 Tagihan SPP (Read-Only) & Non-SPP (Diizinkan untuk Wali Ruangan & Sekretaris Ruangan)
     Route::get('/tagihan/spp/ringkasan', [TagihanController::class, 'getSppRingkasan']);
     Route::get('/tagihan/spp/murid-list', [TagihanController::class, 'getSppMuridList']);
     Route::get('/tagihan/spp/kartu/{murid_id}', [TagihanController::class, 'getKartuSppMurid']);
-
-    // Tagihan Non-SPP (Semester & Insidental)
     Route::get('/tagihan/non-spp/master-list', [TagihanController::class, 'getNonSppMasterList']);
     Route::get('/tagihan/non-spp/ringkasan', [TagihanController::class, 'getNonSppRingkasan']);
     Route::get('/tagihan/non-spp/murid-list', [TagihanController::class, 'getNonSppMuridList']);
     Route::post('/tagihan/non-spp/bayar', [TagihanController::class, 'prosesBayarNonSpp']);
     Route::post('/tagihan/non-spp/batal-bayar/{tagihan_id}', [TagihanController::class, 'batalBayarNonSpp']);
 
-    // 2.9 Direktori Murid
+    // 2.6b Direktori / Anggota Murid Ruangan (Diizinkan untuk Ustadz & Sekretaris)
     Route::get('/murid/ruangan', [MuridController::class, 'getMuridRuangan']);
 
-    // 2.10 Pusat Laporan Terpadu
-    Route::get('/laporan/presensi-murid', [LaporanController::class, 'getLaporanPresensiMurid']);
-    Route::get('/laporan/presensi-ustadz', [LaporanController::class, 'getLaporanPresensiUstadz']);
-    Route::get('/laporan/pelanggaran-murid', [LaporanController::class, 'getLaporanPelanggaranMurid']);
-    Route::get('/laporan/ujian', [LaporanController::class, 'getLaporanUjian']);
-    Route::get('/laporan/kenaikan-kelas', [LaporanController::class, 'getLaporanKenaikanKelas']);
-
-    // 2.11 Pusat Bantuan, Laporan Kendala, & Hubungi Admin
+    // 2.7 Pusat Bantuan & Hubungi Admin
     Route::get('/bantuan/kontak', [\App\Http\Controllers\Api\BantuanController::class, 'getKontak']);
     Route::post('/bantuan/laporan', [\App\Http\Controllers\Api\BantuanController::class, 'simpanLaporan']);
     Route::get('/bantuan/riwayat', [\App\Http\Controllers\Api\BantuanController::class, 'getRiwayat']);
 
-    // 2.12 Tabungan Madrasah (Ustadz & Wali Ruangan)
-    Route::get('/tabungan/ustadz/rekening', [TabunganApiController::class, 'getRingkasanUstadz']);
-    Route::get('/tabungan/ruangan', [TabunganApiController::class, 'getTabunganRuangan']);
-    Route::get('/tabungan/detail/{id}', [TabunganApiController::class, 'getDetailTabungan']);
-    Route::post('/tabungan/setor', [TabunganApiController::class, 'setorTunai']);
-    Route::get('/tabungan/cari', [TabunganApiController::class, 'cariRekening']);
+    // =========================================================================
+    // 2B. RUTE KHUSUS USTADZ / WALI / PANITIA (DITOLAK 403 UNTUK SEKRETARIS)
+    // =========================================================================
+    Route::middleware(['reject_sekretaris'])->group(function () {
+        Route::get('/ustadz/biodata', [AuthController::class, 'getBiodata']);
+        Route::post('/ustadz/update-biodata', [AuthController::class, 'updateBiodata']);
+        Route::post('/ustadz/update-foto', [AuthController::class, 'updateFoto']);
+        Route::post('/ustadz/update-tanda-tangan', [AuthController::class, 'updateTandaTangan']);
+        Route::get('/referensi-pelanggaran', [AkademikController::class, 'getReferensiPelanggaran']);
+        Route::get('/mata-pelajaran', [AkademikController::class, 'getMataPelajaran']);
+        Route::get('/badal/ruangan-list', [BadalController::class, 'getRuanganList']);
+        Route::get('/badal/jadwal-ruangan', [BadalController::class, 'getJadwalRuangan']);
 
-    // 2.13 Catatan & Keluhan Ustadz (CRUD Penuh Ustadz)
-    Route::get('/catatan-ustadz/options', [CatatanUstadzController::class, 'getOptions']);
-    Route::get('/catatan-ustadz', [CatatanUstadzController::class, 'index']);
-    Route::get('/catatan-ustadz/{id}', [CatatanUstadzController::class, 'show']);
-    Route::post('/catatan-ustadz', [CatatanUstadzController::class, 'store']);
-    Route::post('/catatan-ustadz/{id}', [CatatanUstadzController::class, 'update']);
-    Route::delete('/catatan-ustadz/{id}', [CatatanUstadzController::class, 'destroy']);
+        // Buku Kasus & Pelanggaran Murid
+        Route::get('/pelanggaran/referensi', [PelanggaranMuridController::class, 'getReferensi']);
+        Route::get('/pelanggaran/ruangan-list', [PelanggaranMuridController::class, 'getRuanganList']);
+        Route::get('/pelanggaran/murid-by-ruangan/{ruangan_id}', [PelanggaranMuridController::class, 'getMuridByRuangan']);
+        Route::get('/pelanggaran/harian', [PelanggaranMuridController::class, 'getHarian']);
+        Route::get('/pelanggaran/riwayat', [PelanggaranMuridController::class, 'getRiwayat']);
+        Route::post('/pelanggaran/simpan', [PelanggaranMuridController::class, 'simpan']);
+        Route::post('/pelanggaran/simpan-massal', [PelanggaranMuridController::class, 'simpanMassal']);
+        Route::delete('/pelanggaran/{id}', [PelanggaranMuridController::class, 'destroy']);
 
-    // 2.14 Kepanitiaan IMNI (Fitur Khusus Ustadz Panitia IMNI)
-    Route::prefix('panitia-imni')->group(function () {
-        // Pembayaran & Penerimaan Kas IMNI
-        Route::get('/pembayaran/ringkasan', [PanitiaImniApiController::class, 'getPembayaranRingkasan']);
-        Route::get('/pembayaran/peserta-list', [PanitiaImniApiController::class, 'getPembayaranPesertaList']);
-        Route::post('/pembayaran/simpan-bayar', [PanitiaImniApiController::class, 'simpanPembayaran']);
-        Route::post('/pembayaran/batal-bayar/{id}', [PanitiaImniApiController::class, 'batalPembayaran']);
+        // Penilaian, Syarat, Leger, & Presensi Ujian
+        Route::get('/ujian/list', [NilaiUjianController::class, 'getUjianList']);
+        Route::get('/ujian/mapel-jadwal', [NilaiUjianController::class, 'getMapelJadwal']);
+        Route::get('/ujian/input-data', [NilaiUjianController::class, 'getInputData']);
+        Route::post('/ujian/simpan-nilai', [NilaiUjianController::class, 'simpanNilai']);
+        Route::post('/ujian/beri-dispensasi', [NilaiUjianController::class, 'beriDispensasi']);
+        Route::post('/ujian/batal-dispensasi', [NilaiUjianController::class, 'batalkanDispensasi']);
+        Route::get('/ujian/leger', [NilaiUjianController::class, 'getLeger']);
+        Route::get('/ujian/syarat-ujian', [NilaiUjianController::class, 'getSyaratUjian']);
+        Route::get('/presensi-ujian/data', [PresensiUjianController::class, 'getData']);
+        Route::post('/presensi-ujian/simpan', [PresensiUjianController::class, 'simpan']);
 
-        // Pengeluaran & Anggaran Kas IMNI
-        Route::get('/pengeluaran/ringkasan', [PanitiaImniApiController::class, 'getPengeluaranRingkasan']);
-        Route::get('/pengeluaran/list', [PanitiaImniApiController::class, 'getPengeluaranList']);
-        Route::post('/pengeluaran/simpan', [PanitiaImniApiController::class, 'simpanPengeluaran']);
-        Route::post('/pengeluaran/update/{id}', [PanitiaImniApiController::class, 'updatePengeluaran']);
-        Route::delete('/pengeluaran/{id}', [PanitiaImniApiController::class, 'hapusPengeluaran']);
+        // Pusat Laporan (Khusus Ustadz)
+        Route::get('/laporan/presensi-murid', [LaporanController::class, 'getLaporanPresensiMurid']);
+        Route::get('/laporan/presensi-ustadz', [LaporanController::class, 'getLaporanPresensiUstadz']);
+        Route::get('/laporan/pelanggaran-murid', [LaporanController::class, 'getLaporanPelanggaranMurid']);
+        Route::get('/laporan/ujian', [LaporanController::class, 'getLaporanUjian']);
+        Route::get('/laporan/kenaikan-kelas', [LaporanController::class, 'getLaporanKenaikanKelas']);
 
-        // Presensi Ujian IMNI
-        Route::get('/presensi/data', [PanitiaImniApiController::class, 'getPresensiData']);
-        Route::post('/presensi/simpan', [PanitiaImniApiController::class, 'simpanPresensi']);
+        // Tabungan Pribadi Murid & Ustadz
+        Route::get('/tabungan/ustadz/rekening', [TabunganApiController::class, 'getRingkasanUstadz']);
+        Route::get('/tabungan/ruangan', [TabunganApiController::class, 'getTabunganRuangan']);
+        Route::get('/tabungan/detail/{id}', [TabunganApiController::class, 'getDetailTabungan']);
+        Route::post('/tabungan/setor', [TabunganApiController::class, 'setorTunai']);
+        Route::get('/tabungan/cari', [TabunganApiController::class, 'cariRekening']);
 
-        // Penilaian & Leger IMNI
-        Route::get('/nilai/data', [PanitiaImniApiController::class, 'getNilaiData']);
-        Route::post('/nilai/simpan', [PanitiaImniApiController::class, 'simpanNilai']);
-        Route::get('/nilai/leger', [PanitiaImniApiController::class, 'getLegerNilai']);
-    });
+        // Catatan Ustadz
+        Route::get('/catatan-ustadz/options', [CatatanUstadzController::class, 'getOptions']);
+        Route::get('/catatan-ustadz', [CatatanUstadzController::class, 'index']);
+        Route::get('/catatan-ustadz/{id}', [CatatanUstadzController::class, 'show']);
+        Route::post('/catatan-ustadz', [CatatanUstadzController::class, 'store']);
+        Route::post('/catatan-ustadz/{id}', [CatatanUstadzController::class, 'update']);
+        Route::delete('/catatan-ustadz/{id}', [CatatanUstadzController::class, 'destroy']);
 
-    // 2.15 Kepanitiaan Ikhtibar (Fitur Khusus Ustadz Panitia Ikhtibar)
-    Route::prefix('panitia-ikhtibar')->group(function () {
-        Route::get('/profile-status', [PanitiaIkhtibarApiController::class, 'getProfileStatus']);
+        // Kepanitiaan IMNI & Ikhtibar
+        Route::prefix('panitia-imni')->group(function () {
+            Route::get('/pembayaran/ringkasan', [PanitiaImniApiController::class, 'getPembayaranRingkasan']);
+            Route::get('/pembayaran/peserta-list', [PanitiaImniApiController::class, 'getPembayaranPesertaList']);
+            Route::post('/pembayaran/simpan-bayar', [PanitiaImniApiController::class, 'simpanPembayaran']);
+            Route::post('/pembayaran/batal-bayar/{id}', [PanitiaImniApiController::class, 'batalPembayaran']);
+            Route::get('/pengeluaran/ringkasan', [PanitiaImniApiController::class, 'getPengeluaranRingkasan']);
+            Route::get('/pengeluaran/list', [PanitiaImniApiController::class, 'getPengeluaranList']);
+            Route::post('/pengeluaran/simpan', [PanitiaImniApiController::class, 'simpanPengeluaran']);
+            Route::post('/pengeluaran/update/{id}', [PanitiaImniApiController::class, 'updatePengeluaran']);
+            Route::delete('/pengeluaran/{id}', [PanitiaImniApiController::class, 'hapusPengeluaran']);
+            Route::get('/presensi/data', [PanitiaImniApiController::class, 'getPresensiData']);
+            Route::post('/presensi/simpan', [PanitiaImniApiController::class, 'simpanPresensi']);
+            Route::get('/nilai/data', [PanitiaImniApiController::class, 'getNilaiData']);
+            Route::post('/nilai/simpan', [PanitiaImniApiController::class, 'simpanNilai']);
+            Route::get('/nilai/leger', [PanitiaImniApiController::class, 'getLegerNilai']);
+        });
 
-        // Kasir Pembayaran Tagihan KK Ikhtibar (Khusus BPH)
-        Route::get('/kasir/ringkasan', [PanitiaIkhtibarApiController::class, 'getKasirRingkasan']);
-        Route::get('/kasir/list', [PanitiaIkhtibarApiController::class, 'getKasirList']);
-        Route::post('/kasir/bayar', [PanitiaIkhtibarApiController::class, 'simpanPembayaran']);
-        Route::post('/kasir/verifikasi-tabungan/{id}', [PanitiaIkhtibarApiController::class, 'toggleVerifikasiTabungan']);
-
-        // Laporan Pembayaran Tagihan Ikhtibar (Khusus BPH)
-        Route::get('/laporan/ringkasan', [PanitiaIkhtibarApiController::class, 'getLaporanRingkasan']);
-        Route::get('/laporan/riwayat', [PanitiaIkhtibarApiController::class, 'getLaporanRiwayat']);
-
-        // Pagu & Realisasi SPJ (BPH & Divisi)
-        Route::get('/pagu-spj/ringkasan', [PanitiaIkhtibarApiController::class, 'getPaguSpjRingkasan']);
-        Route::get('/spj/list', [PanitiaIkhtibarApiController::class, 'getSpjList']);
-        Route::post('/spj/simpan', [PanitiaIkhtibarApiController::class, 'simpanSpj']);
-        Route::post('/spj/update/{id}', [PanitiaIkhtibarApiController::class, 'updateSpj']);
-        Route::delete('/spj/{id}', [PanitiaIkhtibarApiController::class, 'hapusSpj']);
+        Route::prefix('panitia-ikhtibar')->group(function () {
+            Route::get('/profile-status', [PanitiaIkhtibarApiController::class, 'getProfileStatus']);
+            Route::get('/kasir/ringkasan', [PanitiaIkhtibarApiController::class, 'getKasirRingkasan']);
+            Route::get('/kasir/list', [PanitiaIkhtibarApiController::class, 'getKasirList']);
+            Route::post('/kasir/bayar', [PanitiaIkhtibarApiController::class, 'simpanPembayaran']);
+            Route::post('/kasir/verifikasi-tabungan/{id}', [PanitiaIkhtibarApiController::class, 'toggleVerifikasiTabungan']);
+            Route::get('/laporan/ringkasan', [PanitiaIkhtibarApiController::class, 'getLaporanRingkasan']);
+            Route::get('/laporan/riwayat', [PanitiaIkhtibarApiController::class, 'getLaporanRiwayat']);
+            Route::get('/pagu-spj/ringkasan', [PanitiaIkhtibarApiController::class, 'getPaguSpjRingkasan']);
+            Route::get('/spj/list', [PanitiaIkhtibarApiController::class, 'getSpjList']);
+            Route::post('/spj/simpan', [PanitiaIkhtibarApiController::class, 'simpanSpj']);
+            Route::post('/spj/update/{id}', [PanitiaIkhtibarApiController::class, 'updateSpj']);
+            Route::delete('/spj/{id}', [PanitiaIkhtibarApiController::class, 'hapusSpj']);
+        });
     });
 
     // =========================================================================

@@ -81,6 +81,16 @@ class Ruangan extends Model
         return $this->belongsTo(Ustadz::class, 'ustadz_id');
     }
 
+    public function sekretarisRuangan()
+    {
+        return $this->hasOne(SekretarisRuangan::class, 'ruangan_id')->where('is_active', true);
+    }
+
+    public function sekretarisRuangans()
+    {
+        return $this->hasMany(SekretarisRuangan::class, 'ruangan_id');
+    }
+
     public function murids()
     {
         return $this->belongsToMany(Murid::class, 'murid_ruangans', 'ruangan_id', 'murid_id')

@@ -21,6 +21,7 @@ class RoleSeeder extends Seeder
             'petugas-tabungan',
             'petugas-koperasi',
             'ustadz',
+            'sekretaris',
             'wali-murid',
         ];
 

@@ -19,6 +19,7 @@ use App\Http\Controllers\MasterData\TingkatController;
 use App\Http\Controllers\MasterData\LevelController;
 use App\Http\Controllers\MasterData\GedungController;
 use App\Http\Controllers\MasterData\RuanganController;
+use App\Http\Controllers\MasterData\SekretarisRuanganController;
 use App\Http\Controllers\MasterData\SarprasController;
 use App\Http\Controllers\MasterData\MataPelajaranController;
 use App\Http\Controllers\MasterData\ReferensiPelanggaranController;
@@ -343,6 +344,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/{id}/toggle-status', [RuanganController::class, 'toggleStatus'])->name('toggle-status');
     });
     Route::resource('ruangan', RuanganController::class)->except(['show']);
+
+    // -- Sekretaris Ruangan (Murid Pembantu Wali Ruangan) --
+    Route::prefix('sekretaris-ruangan')->name('sekretaris-ruangan.')->group(function () {
+        Route::get('/murid-by-ruangan', [SekretarisRuanganController::class, 'muridByRuangan'])->name('murid-by-ruangan');
+        Route::get('/ruangan-by-tahun', [SekretarisRuanganController::class, 'ruanganByTahun'])->name('ruangan-by-tahun');
+        Route::post('/{id}/toggle-status', [SekretarisRuanganController::class, 'toggleStatus'])->name('toggle-status');
+    });
+    Route::resource('sekretaris-ruangan', SekretarisRuanganController::class)->except(['show']);
 
     // -- Sarana & Prasarana --
     Route::prefix('sarpras')->name('sarpras.')->group(function () {

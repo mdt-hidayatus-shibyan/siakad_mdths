@@ -1,0 +1,72 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'core/storage/storage_service.dart';
+import 'core/theme/app_theme.dart';
+import 'core/utils/session_helper.dart';
+import 'providers/akademik_provider.dart';
+import 'providers/app_version_provider.dart';
+import 'providers/auth_provider.dart';
+import 'providers/bantuan_provider.dart';
+import 'providers/dashboard_provider.dart';
+import 'providers/kas_provider.dart';
+import 'providers/murid_provider.dart';
+import 'providers/presensi_provider.dart';
+import 'providers/signal_provider.dart';
+import 'providers/tagihan_provider.dart';
+import 'providers/theme_provider.dart';
+import 'ui/splash/splash_screen.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await StorageService.init();
+
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarContrastEnforced: true,
+    ),
+  );
+
+  runApp(const SekretarisMDTHSApp());
+}
+
+class SekretarisMDTHSApp extends StatelessWidget {
+  const SekretarisMDTHSApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => DashboardProvider()),
+        ChangeNotifierProvider(create: (_) => MuridProvider()),
+        ChangeNotifierProvider(create: (_) => PresensiProvider()),
+        ChangeNotifierProvider(create: (_) => KasProvider()),
+        ChangeNotifierProvider(create: (_) => TagihanProvider()),
+        ChangeNotifierProvider(create: (_) => AkademikProvider()),
+        ChangeNotifierProvider(create: (_) => BantuanProvider()),
+        ChangeNotifierProvider(create: (_) => AppVersionProvider()),
+        ChangeNotifierProvider(create: (_) => SignalProvider()),
+      ],
+      child: Consumer<ThemeProvider>(
+        builder: (context, themeProvider, _) {
+          return MaterialApp(
+            navigatorKey: SessionHelper.navigatorKey,
+            scaffoldMessengerKey: SessionHelper.scaffoldMessengerKey,
+            title: 'Sekretaris MDTHS',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: themeProvider.themeMode,
+            home: const SplashScreen(),
+          );
+        },
+      ),
+    );
+  }
+}

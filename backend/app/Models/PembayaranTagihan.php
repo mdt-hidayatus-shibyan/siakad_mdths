@@ -23,4 +23,9 @@ class PembayaranTagihan extends Model
     {
         return $this->belongsTo(PengaturanTagihan::class, 'pengaturan_tagihan_id');
     }
+
+    public function diinputOleh()
+    {
+        return $this->belongsTo(User::class, 'diinput_oleh_id');
+    }
 }

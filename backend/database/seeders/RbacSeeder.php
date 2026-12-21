@@ -15,37 +15,22 @@ use Spatie\Permission\PermissionRegistrar;
 
 class RbacSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
-    public function run(): void
+    public static function defaultRoles(): array
     {
-        // 1. Reset Spatie Permission Cache
-        app()[PermissionRegistrar::class]->forgetCachedPermissions();
-
-        // 2. Daftar Role Standar Profesional
-        $rolesData = [
+        return [
             'administrator'     => 'Administrator Utama (Super Admin)',
             'staff'             => 'Staff Administrasi / TU',
             'petugas-tabungan'  => 'Petugas Tabungan Madrasah',
             'petugas-koperasi'  => 'Petugas Koperasi & Toko Madrasah',
             'ustadz'            => 'Dewan Guru / Tenaga Pendidik',
+            'sekretaris'        => 'Sekretaris Ruangan (Pembantu Wali Ruangan)',
             'wali-murid'        => 'Wali Murid',
         ];
+    }
 
-        $roles = [];
-        foreach ($rolesData as $roleName => $roleDesc) {
-            $roles[$roleName] = Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web']);
-        }
-
-        // 3. Bersihkan tabel relasi menu_permission & menu sebelum re-seed
-        Schema::disableForeignKeyConstraints();
-        DB::table('menu_permission')->truncate();
-        Menu::truncate();
-        Schema::enableForeignKeyConstraints();
-
-        // 4. Struktur Definisi Menu Navigasi Profesional
-        $menuTree = [
+    public static function menuTree(): array
+    {
+        return [
             // ==========================================
             // KATEGORI 1: UTAMA
             // ==========================================
@@ -158,17 +143,24 @@ class RbacSeeder extends Seeder
                         'permissions' => ['read', 'create', 'update', 'delete'],
                     ],
                     [
+                        'name'        => 'Sekretaris Ruangan',
+                        'url'         => 'sekretaris-ruangan.index',
+                        'icon'        => 'bi-person-check-fill',
+                        'orders'      => 9,
+                        'permissions' => ['read', 'create', 'update', 'delete'],
+                    ],
+                    [
                         'name'        => 'Sarana & Prasarana',
                         'url'         => 'sarpras.index',
                         'icon'        => 'bi-box-seam-fill',
-                        'orders'      => 9,
+                        'orders'      => 10,
                         'permissions' => ['read', 'create', 'update', 'delete'],
                     ],
                     [
                         'name'        => 'Mata Pelajaran',
                         'url'         => 'mata-pelajaran.index',
                         'icon'        => 'bi-book-half',
-                        'orders'      => 10,
+                        'orders'      => 11,
                         'permissions' => ['read', 'create', 'update', 'delete'],
                     ],
                     [
@@ -1027,6 +1019,30 @@ class RbacSeeder extends Seeder
                 ],
             ],
         ];
+    }
+
+    /**
+     * Run the database seeds.
+     */
+    public function run(): void
+    {
+        // 1. Reset Spatie Permission Cache
+        app()[PermissionRegistrar::class]->forgetCachedPermissions();
+
+        // 2. Daftar Role Standar Profesional
+        $roles = [];
+        foreach (self::defaultRoles() as $roleName => $roleDesc) {
+            $roles[$roleName] = Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web']);
+        }
+
+        // 3. Bersihkan tabel relasi menu_permission & menu sebelum re-seed
+        Schema::disableForeignKeyConstraints();
+        DB::table('menu_permission')->truncate();
+        Menu::truncate();
+        Schema::enableForeignKeyConstraints();
+
+        // 4. Struktur Definisi Menu Navigasi Profesional
+        $menuTree = self::menuTree();
 
         // 5. Eksekusi Pembuatan Menu & Permissions
         $allPermissions = [];

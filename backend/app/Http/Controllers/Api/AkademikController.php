@@ -13,11 +13,13 @@ use App\Models\ReferensiPelanggaran;
 use App\Models\Ruangan;
 use App\Models\TahunPelajaran;
 use App\Models\Ujian\Ujian;
+use App\Traits\ResolvesMobileRuanganAccess;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class AkademikController extends Controller
 {
+    use ResolvesMobileRuanganAccess;
     /**
      * Ambil data Kalender Pendidikan (Agenda Kegiatan, Ujian, Hari Libur, dan Bulan Hijriyah)
      */
@@ -287,10 +289,17 @@ class AkademikController extends Controller
     public function getJadwalPelajaran(Request $request)
     {
         $user = $request->user();
-        $ustadz = $user->ustadz;
-        $ustadzId = $ustadz->id ?? null;
+        $tahunAktif = TahunPelajaran::where('is_active', true)->first();
+        $tahunId = $request->tahun_id ?? $tahunAktif?->id ?? TahunPelajaran::orderBy('id', 'desc')->value('id');
+        $access = $this->resolveMobileRuanganAccess($user, $tahunId);
+        $isSekretaris = $this->isActingAsSekretaris($user, $access);
 
-        if (!$ustadzId) {
+        if ($isSekretaris) {
+            $guard = $this->guardSekretarisRuangan($user, $access);
+            if ($guard) {
+                return $guard;
+            }
+        } elseif (!$access['ustadz_id']) {
             return response()->json([
                 'success' => false,
                 'message' => 'Akun Anda tidak terhubung dengan profil Ustadz.',
@@ -298,18 +307,23 @@ class AkademikController extends Controller
             ], 403);
         }
 
-        $tahunAktif = TahunPelajaran::where('is_active', true)->first();
-        $tahunId = $request->tahun_id ?? $tahunAktif?->id ?? TahunPelajaran::orderBy('id', 'desc')->value('id');
+        $ustadz = $user->ustadz;
+        $ustadzId = $access['ustadz_id'];
         $hariOrder = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Sabtu'];
 
-        // 1. Jadwal Mengajar Pribadi Ustadz (Mendukung Multi-Pengampu / Team Teaching)
-        $jadwals = JadwalPelajaran::with(['mataPelajaran', 'ustadz', 'ustadzs', 'ruangan.level', 'ruangan.gedung'])
-            ->forUstadz($ustadzId)
-            ->get();
+        // 1. Jadwal Mengajar Pribadi Ustadz (Kosong untuk Sekretaris Ruangan)
+        if ($isSekretaris) {
+            $jadwals = collect();
+            $grouped = [];
+        } else {
+            $jadwals = JadwalPelajaran::with(['mataPelajaran', 'ustadz', 'ustadzs', 'ruangan.level', 'ruangan.gedung'])
+                ->forUstadz($ustadzId)
+                ->get();
 
-        $grouped = $this->formatJadwalPerHari($jadwals, $hariOrder);
+            $grouped = $this->formatJadwalPerHari($jadwals, $hariOrder);
+        }
 
-        // 2. Deteksi Apakah Ustadz adalah Wali Ruangan
+        // 2. Ruangan Binaan (Wali Ruangan / Sekretaris Ruangan)
         $isWaliRuangan = false;
         $ruanganWaliNama = null;
         $ruanganWaliId = null;
@@ -318,10 +332,12 @@ class AkademikController extends Controller
         $jadwalRuanganGrouped = [];
 
         if ($tahunId) {
-            $ruanganWali = Ruangan::with(['level', 'gedung'])
-                ->where('tahun_pelajaran_id', $tahunId)
-                ->where('ustadz_id', $ustadz->id)
-                ->first();
+            $ruanganWali = $isSekretaris
+                ? Ruangan::with(['level', 'gedung'])->find($access['ruangan_sekretaris_id'])
+                : Ruangan::with(['level', 'gedung'])
+                    ->where('tahun_pelajaran_id', $tahunId)
+                    ->where('ustadz_id', $ustadzId)
+                    ->first();
 
             if ($ruanganWali) {
                 $isWaliRuangan = true;
@@ -392,7 +408,7 @@ class AkademikController extends Controller
         return response()->json([
             'success' => true,
             'data' => [
-                'ustadz_nama'                         => $ustadz->nama_lengkap,
+                'ustadz_nama'                         => $isSekretaris ? ($user->name ?? 'Sekretaris Ruangan') : ($ustadz->nama_lengkap ?? '-'),
                 'total_jadwal_mingguan'               => $jadwals->count(),
                 'jadwal_per_hari'                     => $grouped,
                 'is_wali_ruangan'                     => $isWaliRuangan,
@@ -434,24 +450,39 @@ class AkademikController extends Controller
             $tahunId = $firstTahun ? $firstTahun->id : null;
         }
 
-        // 1. Daftar Ruangan yang diampu Ustadz Login (Wali Ruangan & Guru Pengampu KBM)
-        $accessibleRuanganIds = [];
-        if ($ustadzId) {
-            $ruanganWaliIds = Ruangan::where('ustadz_id', $ustadzId)
-                ->where('tahun_pelajaran_id', $tahunId)
-                ->pluck('id')
-                ->toArray();
+        $access = $this->resolveMobileRuanganAccess($user, $tahunId);
+        $isSekretaris = $this->isActingAsSekretaris($user, $access);
 
-            $ruanganMengajarIds = JadwalPelajaran::forUstadz($ustadzId)
-                ->whereHas('ruangan', fn($q) => $q->where('tahun_pelajaran_id', $tahunId))
-                ->pluck('ruangan_id')
-                ->toArray();
+        if ($isSekretaris) {
+            $guard = $this->guardSekretarisRuangan(
+                $user,
+                $access,
+                $request->filled('ruangan_id') ? (int) $request->ruangan_id : null
+            );
+            if ($guard) {
+                return $guard;
+            }
+            $accessibleRuanganIds = [$access['ruangan_sekretaris_id']];
+        } else {
+            // 1. Daftar Ruangan yang diampu Ustadz Login (Wali Ruangan & Guru Pengampu KBM)
+            $accessibleRuanganIds = [];
+            if ($ustadzId) {
+                $ruanganWaliIds = Ruangan::where('ustadz_id', $ustadzId)
+                    ->where('tahun_pelajaran_id', $tahunId)
+                    ->pluck('id')
+                    ->toArray();
 
-            $accessibleRuanganIds = array_values(array_unique(array_merge($ruanganWaliIds, $ruanganMengajarIds)));
-        }
+                $ruanganMengajarIds = JadwalPelajaran::forUstadz($ustadzId)
+                    ->whereHas('ruangan', fn($q) => $q->where('tahun_pelajaran_id', $tahunId))
+                    ->pluck('ruangan_id')
+                    ->toArray();
 
-        if (empty($accessibleRuanganIds)) {
-            $accessibleRuanganIds = Ruangan::where('tahun_pelajaran_id', $tahunId)->pluck('id')->toArray();
+                $accessibleRuanganIds = array_values(array_unique(array_merge($ruanganWaliIds, $ruanganMengajarIds)));
+            }
+
+            if (empty($accessibleRuanganIds)) {
+                $accessibleRuanganIds = Ruangan::where('tahun_pelajaran_id', $tahunId)->pluck('id')->toArray();
+            }
         }
 
         $daftarRuangan = Ruangan::whereIn('id', $accessibleRuanganIds)
@@ -468,18 +499,20 @@ class AkademikController extends Controller
                 ];
             });
 
-        // Deteksi Ruangan Binaan Ustadz Login
+        // Deteksi Ruangan Binaan Ustadz Login / Sekretaris Ruangan
         $ruanganWali = null;
-        if ($ustadzId && $tahunId) {
+        if ($isSekretaris && $access['ruangan_sekretaris_id']) {
+            $ruanganWali = Ruangan::with('level')->find($access['ruangan_sekretaris_id']);
+        } elseif ($ustadzId && $tahunId) {
             $ruanganWali = Ruangan::with('level')
                 ->where('tahun_pelajaran_id', $tahunId)
                 ->where('ustadz_id', $ustadzId)
                 ->first();
         }
 
-        // Cek apakah memilih mode "Semua Tugas Saya" (Lintas Ruangan / ruangan_id = 0)
+        // Cek apakah memilih mode "Semua Tugas Saya" (Lintas Ruangan / ruangan_id = 0) - hanya untuk Ustadz
         $isAllTasksMode = false;
-        if ($request->has('ruangan_id') && ($request->ruangan_id === 0 || $request->ruangan_id === '0' || $request->ruangan_id === 'tugas_saya')) {
+        if (!$isSekretaris && $request->has('ruangan_id') && ($request->ruangan_id === 0 || $request->ruangan_id === '0' || $request->ruangan_id === 'tugas_saya')) {
             $isAllTasksMode = true;
             $selectedRuanganId = 0;
             $selectedRuanganNama = 'Semua Tugas Mengawas Saya';
@@ -496,7 +529,7 @@ class AkademikController extends Controller
                 $selectedRuanganId = $daftarRuangan->first()['id'] ?? null;
             }
 
-            if ($selectedRuanganId === 0) {
+            if ($selectedRuanganId === 0 && !$isSekretaris) {
                 $isAllTasksMode = true;
                 $selectedRuanganNama = 'Semua Tugas Mengawas Saya';
                 $namaLevel = 'Lintas Ruangan';
@@ -510,21 +543,23 @@ class AkademikController extends Controller
                 }
                 $selectedRuanganNama = $ruangan?->nama_ruangan ?? '';
                 $namaLevel = $ruangan?->level?->nama_level ?? '';
-                $isWaliRuangan = ($ustadzId && $ruangan && $ruangan->ustadz_id == $ustadzId);
+                $isWaliRuangan = $isSekretaris ? true : ($ustadzId && $ruangan && $ruangan->ustadz_id == $ustadzId);
                 $waliRuanganNama = $ruangan?->waliRuangan?->nama_lengkap ?? '-';
             }
         }
 
-        // Tambahkan opsi "Semua Tugas Mengawas Saya" ke daftar ruangan untuk dropdown
-        $daftarRuanganList = collect([
-            [
-                'id' => 0,
-                'nama_ruangan' => '⭐ Semua Tugas Mengawas Saya',
-                'level_id' => 0,
-                'nama_level' => 'Semua Ruangan',
-                'wali_ruangan_nama' => '-',
-            ]
-        ])->concat($daftarRuangan)->values();
+        // Tambahkan opsi "Semua Tugas Mengawas Saya" ke daftar ruangan untuk dropdown (khusus Ustadz)
+        $daftarRuanganList = $isSekretaris
+            ? $daftarRuangan->values()
+            : collect([
+                [
+                    'id' => 0,
+                    'nama_ruangan' => '⭐ Semua Tugas Mengawas Saya',
+                    'level_id' => 0,
+                    'nama_level' => 'Semua Ruangan',
+                    'wali_ruangan_nama' => '-',
+                ]
+            ])->concat($daftarRuangan)->values();
 
         // 2. Daftar Agenda Ujian berdasarkan Level Ruangan (Sesuai Aturan Madrasah)
         // Jika mode Lintas Ruangan (Semua Tugas): tampilkan seluruh agenda ujian di tahun aktif
@@ -681,7 +716,7 @@ class AkademikController extends Controller
                             $resolvedPengawas = $guruMapelRuanganMap[$rKey]
                                 ?? ($guruMapelLevelMap[$lKey]
                                     ?? ($guruMapelGeneralMap[$j->mata_pelajaran_id]
-                                        ?? collect([$tr->waliRuangan ?? ($tr->ustadz ?? null)]->filter())));
+                                        ?? collect([$tr->waliRuangan ?? ($tr->ustadz ?? null)])->filter()));
                         }
                     }
 
@@ -736,7 +771,7 @@ class AkademikController extends Controller
                         $resolvedPengawas = $guruMapelRuanganMap[$rKey]
                             ?? ($guruMapelLevelMap[$lKey]
                                 ?? ($guruMapelGeneralMap[$j->mata_pelajaran_id]
-                                    ?? collect([$ruangan->waliRuangan ?? ($ruangan->ustadz ?? null)]->filter())));
+                                    ?? collect([$ruangan->waliRuangan ?? ($ruangan->ustadz ?? null)])->filter()));
                     }
                 }
 

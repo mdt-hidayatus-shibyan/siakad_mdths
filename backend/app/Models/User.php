@@ -47,6 +47,22 @@ class User extends Authenticatable
         return $this->hasOne(Ustadz::class);
     }
 
+    public function sekretarisRuangans()
+    {
+        return $this->hasMany(SekretarisRuangan::class, 'user_id');
+    }
+
+    public function sekretarisRuanganAktif(?int $tahunPelajaranId = null): ?SekretarisRuangan
+    {
+        $tahunId = $tahunPelajaranId ?? TahunPelajaran::where('is_active', true)->value('id');
+
+        return $this->sekretarisRuangans()
+            ->with(['ruangan.level.tingkat', 'ruangan.waliRuangan', 'murid', 'tahunPelajaran'])
+            ->where('is_active', true)
+            ->when($tahunId, fn($q) => $q->where('tahun_pelajaran_id', $tahunId))
+            ->first();
+    }
+
     public function activityLogs()
     {
         return $this->hasMany(ActivityLog::class);
@@ -59,6 +75,10 @@ class User extends Authenticatable
         }
         if ($this->ustadz && $this->ustadz->foto) {
             return $this->ustadz->foto_url ?? asset('storage/' . $this->ustadz->foto);
+        }
+        $sekretaris = $this->sekretarisRuanganAktif();
+        if ($sekretaris && $sekretaris->murid && $sekretaris->murid->foto) {
+            return $sekretaris->murid->foto_url;
         }
         return null;
     }

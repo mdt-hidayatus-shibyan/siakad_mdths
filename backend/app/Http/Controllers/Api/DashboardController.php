@@ -15,18 +15,32 @@ use App\Models\Ujian\JadwalUjian;
 use App\Models\Ujian\PresensiPengawasUjian;
 use App\Models\Ujian\PresensiUjian;
 use App\Models\Ujian\Ujian;
+use App\Traits\ResolvesMobileRuanganAccess;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
+    use ResolvesMobileRuanganAccess;
+
     public function index(Request $request)
     {
         $user = $request->user();
-        $ustadz = $user->ustadz;
-        $ustadzId = $ustadz->id ?? null;
-
         $tahunAktif = TahunPelajaran::where('is_active', true)->first();
+        $access = $this->resolveMobileRuanganAccess($user, $tahunAktif?->id);
+        $isSekretaris = $this->isActingAsSekretaris($user, $access);
+
+        if ($isSekretaris) {
+            $guard = $this->guardSekretarisRuangan($user, $access);
+            if ($guard) {
+                return $guard;
+            }
+        }
+
+        $ustadzId = $access['ustadz_id'];
+        $ruanganSekretaris = $access['ruangan_sekretaris'];
+        $ruanganSekretarisId = $access['ruangan_sekretaris_id'];
+
         $todayDate = date('Y-m-d');
 
         $mapHari = [
@@ -40,10 +54,14 @@ class DashboardController extends Controller
         ];
         $hariIni = $mapHari[Carbon::now()->format('l')];
 
-        // Total Jadwal Mingguan (Guru Utama maupun Pendamping)
-        $totalJadwalMingguan = $ustadzId
-            ? JadwalPelajaran::forUstadz($ustadzId)->count()
-            : 0;
+        // Total Jadwal Mingguan (Guru Utama maupun Pendamping, atau Ruangan Binaan untuk Sekretaris)
+        if ($isSekretaris && $ruanganSekretarisId) {
+            $totalJadwalMingguan = JadwalPelajaran::where('ruangan_id', $ruanganSekretarisId)->count();
+        } else {
+            $totalJadwalMingguan = $ustadzId
+                ? JadwalPelajaran::forUstadz($ustadzId)->count()
+                : 0;
+        }
 
         // Cek Libur Hari Ini (Seharian Penuh atau Rutin Jumat)
         $checkLiburSeharian = HariLibur::checkBebasKbm($todayDate, null);
@@ -74,7 +92,9 @@ class DashboardController extends Controller
             $jadwalHariIniQuery = JadwalPelajaran::with(['mataPelajaran', 'ruangan.level', 'ustadz', 'ustadzs'])
                 ->where('hari', $hariIni);
 
-            if ($ustadzId) {
+            if ($isSekretaris && $ruanganSekretarisId) {
+                $jadwalHariIniQuery->where('ruangan_id', $ruanganSekretarisId);
+            } elseif ($ustadzId) {
                 $jadwalHariIniQuery->forUstadz($ustadzId);
             }
 
@@ -119,18 +139,22 @@ class DashboardController extends Controller
                     $ujianIdHariIni = $firstUjian->id;
                 }
             } else {
-                // Jika tidak ada jadwal KBM reguler hari ini, cek apakah wali ruangan sedang IMNI atau ujian global non-IMNI
-                $ruanganWaliList = $ustadzId
-                    ? Ruangan::with('level')
-                        ->where('ustadz_id', $ustadzId)
-                        ->when($tahunAktif, function ($q) use ($tahunAktif) {
-                            $q->where(function ($sub) use ($tahunAktif) {
-                                $sub->where('tahun_pelajaran_id', $tahunAktif->id)
-                                    ->orWhereNull('tahun_pelajaran_id');
-                            });
-                        })
-                        ->get()
-                    : collect();
+                // Jika tidak ada jadwal KBM reguler hari ini, cek apakah ruangan binaan sedang IMNI atau ujian global non-IMNI
+                if ($isSekretaris && $ruanganSekretaris) {
+                    $ruanganWaliList = collect([$ruanganSekretaris->loadMissing('level')]);
+                } else {
+                    $ruanganWaliList = $ustadzId
+                        ? Ruangan::with('level')
+                            ->where('ustadz_id', $ustadzId)
+                            ->when($tahunAktif, function ($q) use ($tahunAktif) {
+                                $q->where(function ($sub) use ($tahunAktif) {
+                                    $sub->where('tahun_pelajaran_id', $tahunAktif->id)
+                                        ->orWhereNull('tahun_pelajaran_id');
+                                });
+                            })
+                            ->get()
+                        : collect();
+                }
 
                 if ($ruanganWaliList->isNotEmpty()) {
                     $waliExams = $ruanganWaliList->map(fn($rw) => Ujian::resolveForTanggalAndLevel(
@@ -173,7 +197,7 @@ class DashboardController extends Controller
                 ->get()
                 : collect();
 
-            $formattedJadwal = $jadwalHariIniList->map(function ($j) use ($sudahAbsenMuridMap, $presensiUstadzList, &$presensiSelesaiCount, $ustadzId, $todayDate, $ujianPerJadwal) {
+            $formattedJadwal = $jadwalHariIniList->map(function ($j) use ($sudahAbsenMuridMap, $presensiUstadzList, &$presensiSelesaiCount, $ustadzId, $isSekretaris, $todayDate, $ujianPerJadwal) {
                 $checkSesi = HariLibur::checkBebasKbm($todayDate, $j->jam_ke, $j->ruangan_id, $j->ruangan?->level_id);
                 $isBebasKbm = $checkSesi['is_libur'];
                 $keteranganBebasKbm = $checkSesi['keterangan'];
@@ -207,11 +231,18 @@ class DashboardController extends Controller
                     default => 'Jam Ke-' . $j->jam_ke,
                 };
 
-                // Periksa peran user: apakah Guru Utama atau Guru Pendamping
-                $isUtama = ($j->ustadz_id == $ustadzId);
-                $currentUserPivot = $j->ustadzs->firstWhere('id', $ustadzId);
-                if ($currentUserPivot && isset($currentUserPivot->pivot->is_utama)) {
-                    $isUtama = (bool) $currentUserPivot->pivot->is_utama;
+                // Periksa peran user: apakah Guru Utama atau Guru Pendamping (atau Sekretaris Ruangan)
+                $isUtama = false;
+                $peranLabel = 'Guru Pendamping';
+                if ($isSekretaris) {
+                    $peranLabel = 'Sekretaris Ruangan';
+                } elseif ($ustadzId) {
+                    $isUtama = ($j->ustadz_id == $ustadzId);
+                    $currentUserPivot = $j->ustadzs->firstWhere('id', $ustadzId);
+                    if ($currentUserPivot && isset($currentUserPivot->pivot->is_utama)) {
+                        $isUtama = (bool) $currentUserPivot->pivot->is_utama;
+                    }
+                    $peranLabel = $isUtama ? 'Guru Utama' : 'Guru Pendamping';
                 }
 
                 return [
@@ -222,7 +253,7 @@ class DashboardController extends Controller
                     'kelas'                  => $j->ruangan->nama_ruangan ?? '-',
                     'guru'                   => $j->daftar_nama_pengampu,
                     'is_utama'               => $isUtama,
-                    'peran'                  => $isUtama ? 'Guru Utama' : 'Guru Pendamping',
+                    'peran'                  => $peranLabel,
                     'is_team_teaching'       => $j->daftar_ustadz->count() > 1,
                     'sudah_absen'            => $sudahAbsenMurid, // backward compatibility
                     'sudah_absen_murid'      => $sudahAbsenMurid,
@@ -238,9 +269,11 @@ class DashboardController extends Controller
             });
         }
 
-        // Total Murid Wali
+        // Total Murid Wali / Ruangan Sekretaris
         $totalMuridWali = 0;
-        if ($tahunAktif && $ustadzId) {
+        if ($isSekretaris && $ruanganSekretaris) {
+            $totalMuridWali = $ruanganSekretaris->murids()->count();
+        } elseif ($tahunAktif && $ustadzId) {
             $ruanganWali = Ruangan::where('tahun_pelajaran_id', $tahunAktif->id)
                 ->where('ustadz_id', $ustadzId)
                 ->first();
@@ -262,7 +295,11 @@ class DashboardController extends Controller
                 $q->whereNull('tanggal_selesai')
                     ->orWhere('tanggal_selesai', '>=', $today);
             })
-            ->where('target_audience', 'Ustadz')
+            ->when(
+                $isSekretaris,
+                fn($q) => $q->whereIn('target_audience', ['Ustadz', 'Murid', 'Semua']),
+                fn($q) => $q->where('target_audience', 'Ustadz')
+            )
             ->latest()
             ->take(5)
             ->get()
@@ -315,11 +352,22 @@ class DashboardController extends Controller
             'tahun_pelajaran' => null,
         ];
 
-        $jadwalUjianHariIni = $this->getJadwalUjianMengawasHariIni(
-            $ustadzId,
-            $tahunAktif?->id,
-            $todayDate
-        );
+        if ($isSekretaris && $ruanganSekretaris) {
+            if ($isUjianHariIni) {
+                $formattedJadwal = collect();
+            }
+            $jadwalUjianHariIni = $this->getJadwalUjianRuanganHariIni(
+                $ruanganSekretaris,
+                $tahunAktif?->id,
+                $todayDate
+            );
+        } else {
+            $jadwalUjianHariIni = $this->getJadwalUjianMengawasHariIni(
+                $ustadzId,
+                $tahunAktif?->id,
+                $todayDate
+            );
+        }
 
         return response()->json([
             'success' => true,
@@ -519,6 +567,80 @@ class DashboardController extends Controller
         });
 
         return $tasks;
+    }
+
+    /**
+     * Ambil daftar jadwal ujian / IMNI hari ini khusus untuk ruangan binaan Sekretaris.
+     */
+    private function getJadwalUjianRuanganHariIni(Ruangan $ruangan, ?int $tahunId, string $todayDate): array
+    {
+        $ruangan->loadMissing(['level', 'waliRuangan', 'ustadz']);
+        $level = $ruangan->level;
+        if (!$level) {
+            return [];
+        }
+
+        $jadwalsToday = JadwalUjian::with(['ujian', 'mataPelajaran', 'level', 'pengawas'])
+            ->whereDate('tanggal_ujian', $todayDate)
+            ->where('level_id', $level->id)
+            ->whereHas('ujian', function ($q) use ($tahunId) {
+                $q->when($tahunId, fn($tp) => $tp->where('tahun_pelajaran_id', $tahunId));
+            })
+            ->orderBy('waktu_mulai', 'asc')
+            ->orderBy('id', 'asc')
+            ->get()
+            ->filter(fn($j) => $j->ujian && $j->ujian->appliesToLevelInPresensi($level))
+            ->values();
+
+        if ($jadwalsToday->isEmpty()) {
+            return [];
+        }
+
+        $jadwalKbmByMapel = JadwalPelajaran::with(['ustadz', 'ustadzs'])
+            ->where('ruangan_id', $ruangan->id)
+            ->get()
+            ->keyBy('mata_pelajaran_id');
+
+        $waliNama = $ruangan->waliRuangan?->nama_lengkap
+            ?? $ruangan->ustadz?->nama_lengkap
+            ?? 'Pengawas Ruangan';
+
+        return $jadwalsToday->map(function ($j) use ($ruangan, $level, $jadwalKbmByMapel, $waliNama) {
+            $isImni = $j->ujian?->isImni() ?? false;
+            $waktuMulai = $j->jam_mulai_format;
+            $waktuSelesai = $j->jam_selesai_format;
+            $jamText = ($waktuMulai && $waktuSelesai)
+                ? "{$waktuMulai} - {$waktuSelesai} WIB"
+                : ($waktuMulai ? "{$waktuMulai} WIB" : 'Waktu Belum Diatur');
+
+            if ($j->pengawas) {
+                $namaPengawas = $j->pengawas->nama_lengkap;
+            } elseif ($j->mata_pelajaran_id && isset($jadwalKbmByMapel[$j->mata_pelajaran_id])) {
+                $namaPengawas = $jadwalKbmByMapel[$j->mata_pelajaran_id]->daftar_nama_pengampu ?: $waliNama;
+            } else {
+                $namaPengawas = $waliNama;
+            }
+
+            return [
+                'id' => $j->id,
+                'ujian_id' => $j->ujian_id,
+                'nama_ujian' => $j->ujian?->nama_ujian ?? 'Ujian Madrasah',
+                'tipe_ujian' => $j->ujian?->tipe_ujian ?? ($isImni ? 'IMNI' : 'Ujian'),
+                'is_ujian_imni' => $isImni,
+                'mata_pelajaran_id' => $j->mata_pelajaran_id,
+                'nama_mapel' => $j->nama_mapel,
+                'ruangan_id' => $ruangan->id,
+                'ruangan_imni_id' => null,
+                'nama_ruangan' => $ruangan->nama_ruangan,
+                'nama_level' => $level->nama_level ?? '-',
+                'waktu_mulai' => $waktuMulai ?? '',
+                'waktu_selesai' => $waktuSelesai ?? '',
+                'jam' => $jamText,
+                'sudah_absen' => false,
+                'status_pengawas' => null,
+                'peran_pengawas' => $namaPengawas,
+            ];
+        })->toArray();
     }
 
     public function pengumuman()

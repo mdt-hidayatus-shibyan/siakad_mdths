@@ -13,6 +13,7 @@ use App\Models\Tabungan\TransaksiTabungan;
 use App\Models\TahunPelajaran;
 use App\Models\User;
 use App\Repositories\MuridRuanganRepository;
+use App\Traits\ResolvesMobileRuanganAccess;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,8 @@ use Illuminate\Support\Facades\Validator;
 
 class KasRuanganController extends Controller
 {
+    use ResolvesMobileRuanganAccess;
+
     protected $muridRuanganRepo;
 
     public function __construct(MuridRuanganRepository $muridRuanganRepo)
@@ -31,32 +34,47 @@ class KasRuanganController extends Controller
     public function getRingkasan(Request $request)
     {
         $user = $request->user();
-        $ustadz = $user->ustadz;
-        $ustadzId = $ustadz->id ?? null;
-
         $tahunAktif = TahunPelajaran::where('is_active', true)->first();
+        $access = $this->resolveMobileRuanganAccess($user, $tahunAktif?->id);
+        $isSekretaris = $this->isActingAsSekretaris($user, $access);
 
-        // Cari ruangan di mana ustadz ini adalah walinya
-        $accessibleRuangans = Ruangan::with('level')
-            ->where('tahun_pelajaran_id', $tahunAktif->id ?? 0)
-            ->where('ustadz_id', $ustadzId)
-            ->get();
+        if ($isSekretaris) {
+            $guard = $this->guardSekretarisRuangan(
+                $user,
+                $access,
+                $request->filled('ruangan_id') ? (int) $request->ruangan_id : null
+            );
+            if ($guard) {
+                return $guard;
+            }
+            $ruangan = Ruangan::with('level')->find($access['ruangan_sekretaris_id']);
+            $accessibleRuangans = collect([$ruangan])->filter();
+        } else {
+            $ustadz = $user->ustadz;
+            $ustadzId = $ustadz->id ?? null;
 
-        if ($accessibleRuangans->isEmpty()) {
+            // Cari ruangan di mana ustadz ini adalah walinya
             $accessibleRuangans = Ruangan::with('level')
+                ->where('tahun_pelajaran_id', $tahunAktif->id ?? 0)
                 ->where('ustadz_id', $ustadzId)
                 ->get();
-        }
 
-        if ($request->filled('ruangan_id')) {
-            $ruangan = $accessibleRuangans->firstWhere('id', $request->ruangan_id) ?? Ruangan::with('level')->find($request->ruangan_id);
-        } else {
-            $ruangan = $accessibleRuangans->first();
-        }
+            if ($accessibleRuangans->isEmpty()) {
+                $accessibleRuangans = Ruangan::with('level')
+                    ->where('ustadz_id', $ustadzId)
+                    ->get();
+            }
 
-        if (!$ruangan) {
-            // Fallback cari ruangan pertama jika admin / test
-            $ruangan = Ruangan::with('level')->first();
+            if ($request->filled('ruangan_id')) {
+                $ruangan = $accessibleRuangans->firstWhere('id', $request->ruangan_id) ?? Ruangan::with('level')->find($request->ruangan_id);
+            } else {
+                $ruangan = $accessibleRuangans->first();
+            }
+
+            if (!$ruangan) {
+                // Fallback cari ruangan pertama jika admin / test
+                $ruangan = Ruangan::with('level')->first();
+            }
         }
 
         if (!$ruangan) {
@@ -125,7 +143,21 @@ class KasRuanganController extends Controller
 
     public function getMuridList(Request $request)
     {
-        $ruanganId = $request->ruangan_id;
+        $user = $request->user();
+        $access = $this->resolveMobileRuanganAccess($user);
+        if ($this->isActingAsSekretaris($user, $access)) {
+            $guard = $this->guardSekretarisRuangan(
+                $user,
+                $access,
+                $request->filled('ruangan_id') ? (int) $request->ruangan_id : null
+            );
+            if ($guard) {
+                return $guard;
+            }
+            $ruanganId = $access['ruangan_sekretaris_id'];
+        } else {
+            $ruanganId = $request->ruangan_id;
+        }
         $ruangan = Ruangan::findOrFail($ruanganId);
 
         $tahunAktif = TahunPelajaran::where('is_active', true)->first();
@@ -183,7 +215,25 @@ class KasRuanganController extends Controller
             ], 422);
         }
 
-        $userId = $request->user()->id;
+        $user = $request->user();
+        $access = $this->resolveMobileRuanganAccess($user);
+        if ($this->isActingAsSekretaris($user, $access)) {
+            $guard = $this->guardSekretarisRuangan($user, $access, (int) $request->ruangan_id);
+            if ($guard) {
+                return $guard;
+            }
+            $validMurid = $this->muridRuanganRepo
+                ->getMuridByRuanganAndTahun((int) $request->ruangan_id, $access['tahun_id'], 'Aktif')
+                ->contains('id', (int) $request->murid_id);
+            if (!$validMurid) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Murid tersebut bukan anggota aktif di ruangan binaan Anda.'
+                ], 403);
+            }
+        }
+
+        $userId = $user->id;
 
         try {
             PembayaranKasRuangan::create([
@@ -210,6 +260,12 @@ class KasRuanganController extends Controller
     public function updateBayar(Request $request, $id)
     {
         $bayar = PembayaranKasRuangan::findOrFail($id);
+        $user = $request->user();
+        $access = $this->resolveMobileRuanganAccess($user);
+        $guard = $this->guardSekretarisRuangan($user, $access, (int) $bayar->ruangan_id);
+        if ($guard) {
+            return $guard;
+        }
 
         if ($bayar->is_disetor) {
             return response()->json([
@@ -252,6 +308,12 @@ class KasRuanganController extends Controller
     public function hapusBayar(Request $request, $id)
     {
         $bayar = PembayaranKasRuangan::findOrFail($id);
+        $user = $request->user();
+        $access = $this->resolveMobileRuanganAccess($user);
+        $guard = $this->guardSekretarisRuangan($user, $access, (int) $bayar->ruangan_id);
+        if ($guard) {
+            return $guard;
+        }
 
         if ($bayar->is_disetor) {
             return response()->json([
@@ -268,9 +330,29 @@ class KasRuanganController extends Controller
         ], 200);
     }
 
-    public function getRiwayatMurid($muridId)
+    public function getRiwayatMurid(Request $request, $muridId)
     {
+        $user = $request->user();
+        $access = $this->resolveMobileRuanganAccess($user);
+        $isSekretaris = $this->isActingAsSekretaris($user, $access);
+        if ($isSekretaris) {
+            $guard = $this->guardSekretarisRuangan($user, $access);
+            if ($guard) {
+                return $guard;
+            }
+            $validMurid = $this->muridRuanganRepo
+                ->getMuridByRuanganAndTahun($access['ruangan_sekretaris_id'], $access['tahun_id'], 'Aktif')
+                ->contains('id', (int) $muridId);
+            if (!$validMurid) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Akses ditolak! Murid tidak berada di ruangan binaan Anda.'
+                ], 403);
+            }
+        }
+
         $riwayat = PembayaranKasRuangan::where('murid_id', $muridId)
+            ->when($isSekretaris, fn($q) => $q->where('ruangan_id', $access['ruangan_sekretaris_id']))
             ->latest('tanggal_bayar')
             ->latest('id')
             ->get();
@@ -309,15 +391,27 @@ class KasRuanganController extends Controller
     public function getRiwayatSetoran(Request $request)
     {
         $user = $request->user();
-        $ustadzId = $user->ustadz->id ?? null;
         $tahunAktif = TahunPelajaran::where('is_active', true)->first();
-
-        $ruanganId = $request->ruangan_id;
-        if (!$ruanganId) {
-            $ruangan = Ruangan::where('tahun_pelajaran_id', $tahunAktif->id ?? 0)
-                ->where('ustadz_id', $ustadzId)
-                ->first();
-            $ruanganId = $ruangan->id ?? Ruangan::first()?->id;
+        $access = $this->resolveMobileRuanganAccess($user, $tahunAktif?->id);
+        if ($this->isActingAsSekretaris($user, $access)) {
+            $guard = $this->guardSekretarisRuangan(
+                $user,
+                $access,
+                $request->filled('ruangan_id') ? (int) $request->ruangan_id : null
+            );
+            if ($guard) {
+                return $guard;
+            }
+            $ruanganId = $access['ruangan_sekretaris_id'];
+        } else {
+            $ustadzId = $user->ustadz->id ?? null;
+            $ruanganId = $request->ruangan_id;
+            if (!$ruanganId) {
+                $ruangan = Ruangan::where('tahun_pelajaran_id', $tahunAktif->id ?? 0)
+                    ->where('ustadz_id', $ustadzId)
+                    ->first();
+                $ruanganId = $ruangan->id ?? Ruangan::first()?->id;
+            }
         }
 
         if (!$ruanganId) {
@@ -476,6 +570,13 @@ class KasRuanganController extends Controller
             ], 422);
         }
 
+        $user = $request->user();
+        $access = $this->resolveMobileRuanganAccess($user);
+        $guard = $this->guardSekretarisRuangan($user, $access, (int) $request->ruangan_id);
+        if ($guard) {
+            return $guard;
+        }
+
         $ruanganId = $request->ruangan_id;
         $terkumpul = PembayaranKasRuangan::where('ruangan_id', $ruanganId)->sum('jumlah_bayar');
         $disetor = SetoranKasRuangan::where('ruangan_id', $ruanganId)->where('status', 'Diterima')->sum('jumlah_setor');
@@ -534,6 +635,12 @@ class KasRuanganController extends Controller
     public function updateSetoran(Request $request, $id)
     {
         $setoran = SetoranKasRuangan::findOrFail($id);
+        $user = $request->user();
+        $access = $this->resolveMobileRuanganAccess($user);
+        $guard = $this->guardSekretarisRuangan($user, $access, (int) $setoran->ruangan_id);
+        if ($guard) {
+            return $guard;
+        }
 
         if ($setoran->status !== 'Menunggu Verifikasi') {
             return response()->json([
@@ -601,6 +708,12 @@ class KasRuanganController extends Controller
     public function hapusSetoran(Request $request, $id)
     {
         $setoran = SetoranKasRuangan::findOrFail($id);
+        $user = $request->user();
+        $access = $this->resolveMobileRuanganAccess($user);
+        $guard = $this->guardSekretarisRuangan($user, $access, (int) $setoran->ruangan_id);
+        if ($guard) {
+            return $guard;
+        }
 
         if ($setoran->status !== 'Menunggu Verifikasi') {
             return response()->json([
@@ -672,21 +785,33 @@ class KasRuanganController extends Controller
     public function getPengaturan(Request $request)
     {
         $user = $request->user();
-        $ustadz = $user->ustadz;
-        $ustadzId = $ustadz->id ?? null;
-
         $tahunAktif = TahunPelajaran::where('is_active', true)->first();
-
-        if ($request->filled('ruangan_id')) {
-            $ruangan = Ruangan::find($request->ruangan_id);
+        $access = $this->resolveMobileRuanganAccess($user, $tahunAktif?->id);
+        if ($this->isActingAsSekretaris($user, $access)) {
+            $guard = $this->guardSekretarisRuangan(
+                $user,
+                $access,
+                $request->filled('ruangan_id') ? (int) $request->ruangan_id : null
+            );
+            if ($guard) {
+                return $guard;
+            }
+            $ruangan = Ruangan::find($access['ruangan_sekretaris_id']);
         } else {
-            // Cari ruangan di mana ustadz ini adalah walinya
-            $ruangan = Ruangan::where('tahun_pelajaran_id', $tahunAktif->id ?? 0)
-                ->where('ustadz_id', $ustadzId)
-                ->first();
+            $ustadz = $user->ustadz;
+            $ustadzId = $ustadz->id ?? null;
 
-            if (!$ruangan) {
-                $ruangan = Ruangan::where('ustadz_id', $ustadzId)->first();
+            if ($request->filled('ruangan_id')) {
+                $ruangan = Ruangan::find($request->ruangan_id);
+            } else {
+                // Cari ruangan di mana ustadz ini adalah walinya
+                $ruangan = Ruangan::where('tahun_pelajaran_id', $tahunAktif->id ?? 0)
+                    ->where('ustadz_id', $ustadzId)
+                    ->first();
+
+                if (!$ruangan) {
+                    $ruangan = Ruangan::where('ustadz_id', $ustadzId)->first();
+                }
             }
         }
 
@@ -743,13 +868,25 @@ class KasRuanganController extends Controller
         }
 
         $tahunAktif = TahunPelajaran::where('is_active', true)->first();
-
-        $ruanganId = $request->ruangan_id;
-        if (!$ruanganId) {
-            $ruangan = Ruangan::where('tahun_pelajaran_id', $tahunAktif->id ?? 0)
-                ->where('ustadz_id', $ustadzId)
-                ->first();
-            $ruanganId = $ruangan->id ?? null;
+        $access = $this->resolveMobileRuanganAccess($user, $tahunAktif?->id);
+        if ($this->isActingAsSekretaris($user, $access)) {
+            $guard = $this->guardSekretarisRuangan(
+                $user,
+                $access,
+                $request->filled('ruangan_id') ? (int) $request->ruangan_id : null
+            );
+            if ($guard) {
+                return $guard;
+            }
+            $ruanganId = $access['ruangan_sekretaris_id'];
+        } else {
+            $ruanganId = $request->ruangan_id;
+            if (!$ruanganId) {
+                $ruangan = Ruangan::where('tahun_pelajaran_id', $tahunAktif->id ?? 0)
+                    ->where('ustadz_id', $ustadzId)
+                    ->first();
+                $ruanganId = $ruangan->id ?? null;
+            }
         }
 
         if (!$ruanganId) {
@@ -785,15 +922,27 @@ class KasRuanganController extends Controller
     public function getRiwayatPengeluaran(Request $request)
     {
         $user = $request->user();
-        $ustadzId = $user->ustadz->id ?? null;
         $tahunAktif = TahunPelajaran::where('is_active', true)->first();
-
-        $ruanganId = $request->ruangan_id;
-        if (!$ruanganId) {
-            $ruangan = Ruangan::where('tahun_pelajaran_id', $tahunAktif->id ?? 0)
-                ->where('ustadz_id', $ustadzId)
-                ->first();
-            $ruanganId = $ruangan->id ?? Ruangan::first()?->id;
+        $access = $this->resolveMobileRuanganAccess($user, $tahunAktif?->id);
+        if ($this->isActingAsSekretaris($user, $access)) {
+            $guard = $this->guardSekretarisRuangan(
+                $user,
+                $access,
+                $request->filled('ruangan_id') ? (int) $request->ruangan_id : null
+            );
+            if ($guard) {
+                return $guard;
+            }
+            $ruanganId = $access['ruangan_sekretaris_id'];
+        } else {
+            $ustadzId = $user->ustadz->id ?? null;
+            $ruanganId = $request->ruangan_id;
+            if (!$ruanganId) {
+                $ruangan = Ruangan::where('tahun_pelajaran_id', $tahunAktif->id ?? 0)
+                    ->where('ustadz_id', $ustadzId)
+                    ->first();
+                $ruanganId = $ruangan->id ?? Ruangan::first()?->id;
+            }
         }
 
         if (!$ruanganId) {
@@ -892,6 +1041,13 @@ class KasRuanganController extends Controller
             ], 422);
         }
 
+        $user = $request->user();
+        $access = $this->resolveMobileRuanganAccess($user);
+        $guard = $this->guardSekretarisRuangan($user, $access, (int) $request->ruangan_id);
+        if ($guard) {
+            return $guard;
+        }
+
         $ruanganId = $request->ruangan_id;
         $terkumpul = PembayaranKasRuangan::where('ruangan_id', $ruanganId)->sum('jumlah_bayar');
         $disetor = SetoranKasRuangan::where('ruangan_id', $ruanganId)->where('status', 'Diterima')->sum('jumlah_setor');
@@ -955,6 +1111,12 @@ class KasRuanganController extends Controller
     public function updatePengeluaran(Request $request, $id)
     {
         $pengeluaran = PengeluaranKasRuangan::findOrFail($id);
+        $user = $request->user();
+        $access = $this->resolveMobileRuanganAccess($user);
+        $guard = $this->guardSekretarisRuangan($user, $access, (int) $pengeluaran->ruangan_id);
+        if ($guard) {
+            return $guard;
+        }
 
         $validator = Validator::make($request->all(), [
             'judul' => 'required|string|max:255',
@@ -1033,6 +1195,12 @@ class KasRuanganController extends Controller
     public function hapusPengeluaran(Request $request, $id)
     {
         $pengeluaran = PengeluaranKasRuangan::findOrFail($id);
+        $user = $request->user();
+        $access = $this->resolveMobileRuanganAccess($user);
+        $guard = $this->guardSekretarisRuangan($user, $access, (int) $pengeluaran->ruangan_id);
+        if ($guard) {
+            return $guard;
+        }
 
         DB::beginTransaction();
         try {

@@ -25,7 +25,13 @@ class RuanganController extends Controller
             $filterTp = $activeTp ? $activeTp->id : null;
         }
 
-        $ruangans = Ruangan::with(['level.tingkat', 'waliRuangan', 'tahunPelajaran', 'gedung'])
+        $ruangans = Ruangan::with([
+            'level.tingkat',
+            'waliRuangan',
+            'tahunPelajaran',
+            'gedung',
+            'sekretarisRuangan' => fn($q) => $q->when($filterTp, fn($tp) => $tp->where('tahun_pelajaran_id', $filterTp))->with(['murid', 'user']),
+        ])
             ->when($filterTp, function ($query, $filterTp) {
                 return $query->where('tahun_pelajaran_id', $filterTp);
             })

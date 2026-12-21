@@ -11,6 +11,7 @@ use App\Models\PresensiUstadz;
 use App\Models\Ruangan;
 use App\Models\TahunPelajaran;
 use App\Models\Ustadz;
+use App\Traits\ResolvesMobileRuanganAccess;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,22 +19,34 @@ use Illuminate\Support\Facades\Validator;
 
 class PresensiUstadzController extends Controller
 {
+    use ResolvesMobileRuanganAccess;
+
     /**
-     * Ambil daftar jadwal mengajar harian ustadz & kelas binaan (Wali Ruangan) untuk Check-In Presensi
+     * Ambil daftar jadwal mengajar harian ustadz & kelas binaan (Wali Ruangan / Sekretaris Ruangan) untuk Check-In Presensi
      */
     public function getSesi(Request $request)
     {
         $user = $request->user();
-        $ustadz = $user->ustadz;
-        $ustadzId = $ustadz->id ?? null;
+        $tahunAktif = TahunPelajaran::where('is_active', true)->first();
+        $access = $this->resolveMobileRuanganAccess($user, $tahunAktif?->id);
+        $isSekretaris = $this->isActingAsSekretaris($user, $access);
 
-        if (!$ustadzId) {
+        if ($isSekretaris) {
+            $guard = $this->guardSekretarisRuangan($user, $access);
+            if ($guard) {
+                return $guard;
+            }
+        } elseif (!$access['ustadz_id']) {
             return response()->json([
                 'success' => false,
                 'message' => 'Akun Anda tidak terhubung dengan data Ustadz/Pengajar.',
                 'data' => []
             ], 403);
         }
+
+        $ustadz = $user->ustadz;
+        $ustadzId = $access['ustadz_id'];
+        $ruanganSekretarisId = $access['ruangan_sekretaris_id'];
 
         $tanggal = $request->tanggal ? Carbon::parse($request->tanggal)->format('Y-m-d') : date('Y-m-d');
 
@@ -63,34 +76,44 @@ class PresensiUstadzController extends Controller
             ], 200);
         }
 
-        // 2. Cek apakah ustadz yang login adalah Wali Ruangan
-        $tahunAktif = TahunPelajaran::where('is_active', true)->first();
-        $ruanganWaliList = Ruangan::with('level')
-            ->where('ustadz_id', $ustadzId)
-            ->when($tahunAktif, function ($q) use ($tahunAktif) {
-                $q->where(function ($sub) use ($tahunAktif) {
-                    $sub->where('tahun_pelajaran_id', $tahunAktif->id)
-                        ->orWhereNull('tahun_pelajaran_id');
-                });
-            })
-            ->get();
+        // 2. Cek apakah ustadz yang login adalah Wali Ruangan (atau Sekretaris Ruangan)
+        if ($isSekretaris) {
+            $ruanganWaliList = collect([$access['ruangan_sekretaris']?->loadMissing('level')])->filter();
+            $ruanganWaliIds = [$ruanganSekretarisId];
+            $ruanganWaliNama = $access['ruangan_sekretaris']?->nama_ruangan ?? '';
 
-        $ruanganWaliIds = $ruanganWaliList->pluck('id')->toArray();
-        $ruanganWaliNama = $ruanganWaliList->pluck('nama_ruangan')->join(', ');
-
-        // 3. Query Jadwal Pelajaran:
-        // - Mengambil jadwal mengajar pribadi ustadz (forUstadz: utama maupun multi-pengampu)
-        // - ATAU jika dia adalah Wali Ruangan, mencakup juga seluruh jadwal di ruangan binaannya
-        $query = JadwalPelajaran::with(['mataPelajaran', 'ruangan.level', 'ustadz', 'ustadzs'])
-            ->where('hari', $hari);
-
-        if (!empty($ruanganWaliIds)) {
-            $query->where(function ($q) use ($ustadzId, $ruanganWaliIds) {
-                $q->forUstadz($ustadzId)
-                    ->orWhereIn('ruangan_id', $ruanganWaliIds);
-            });
+            // 3. Query Jadwal Pelajaran dikunci ketat ke ruangan sekretaris
+            $query = JadwalPelajaran::with(['mataPelajaran', 'ruangan.level', 'ustadz', 'ustadzs'])
+                ->where('hari', $hari)
+                ->where('ruangan_id', $ruanganSekretarisId);
         } else {
-            $query->forUstadz($ustadzId);
+            $ruanganWaliList = Ruangan::with('level')
+                ->where('ustadz_id', $ustadzId)
+                ->when($tahunAktif, function ($q) use ($tahunAktif) {
+                    $q->where(function ($sub) use ($tahunAktif) {
+                        $sub->where('tahun_pelajaran_id', $tahunAktif->id)
+                            ->orWhereNull('tahun_pelajaran_id');
+                    });
+                })
+                ->get();
+
+            $ruanganWaliIds = $ruanganWaliList->pluck('id')->toArray();
+            $ruanganWaliNama = $ruanganWaliList->pluck('nama_ruangan')->join(', ');
+
+            // 3. Query Jadwal Pelajaran:
+            // - Mengambil jadwal mengajar pribadi ustadz (forUstadz: utama maupun multi-pengampu)
+            // - ATAU jika dia adalah Wali Ruangan, mencakup juga seluruh jadwal di ruangan binaannya
+            $query = JadwalPelajaran::with(['mataPelajaran', 'ruangan.level', 'ustadz', 'ustadzs'])
+                ->where('hari', $hari);
+
+            if (!empty($ruanganWaliIds)) {
+                $query->where(function ($q) use ($ustadzId, $ruanganWaliIds) {
+                    $q->forUstadz($ustadzId)
+                        ->orWhereIn('ruangan_id', $ruanganWaliIds);
+                });
+            } else {
+                $query->forUstadz($ustadzId);
+            }
         }
 
         $jadwals = $query->get()->sortBy([
@@ -117,6 +140,26 @@ class PresensiUstadzController extends Controller
             $sesiList = $eventPresensi->sesi_kegiatan ?? ($eventPresensi->tipe_presensi === 'harian' ? ['Harian'] : ['Siang', 'Malam']);
             if (empty($sesiList)) {
                 $sesiList = ['Harian'];
+            }
+
+            if ($isSekretaris) {
+                return response()->json([
+                    'success'          => true,
+                    'is_libur'         => false,
+                    'keterangan_libur' => null,
+                    'is_event'         => true,
+                    'event_info'       => [
+                        'id'              => $eventPresensi->id,
+                        'nama_kegiatan'   => $eventPresensi->nama_kegiatan,
+                        'kategori'        => $eventPresensi->kategoriKegiatan?->nama_kategori ?? 'Kegiatan',
+                        'tipe_presensi'   => $eventPresensi->tipe_presensi,
+                        'sesi_list'       => $sesiList,
+                        'tanggal_mulai'   => $eventPresensi->tanggal_mulai->format('Y-m-d'),
+                        'tanggal_selesai' => $eventPresensi->tanggal_selesai->format('Y-m-d'),
+                    ],
+                    'ruangan_wali'     => $ruanganWaliNama ?: null,
+                    'data'             => []
+                ], 200);
             }
 
             $eventUstadzData = [];
@@ -261,8 +304,8 @@ class PresensiUstadzController extends Controller
             $isUjianItem = ($ujianItem !== null);
             $isUjianImniItem = $ujianItem ? $ujianItem->isImni() : false;
 
-            $isPengampuJadwal = $j->daftar_ustadz->contains('id', $ustadzId);
-            $isMilikWali = in_array($j->ruangan_id, $ruanganWaliIds) && !$isPengampuJadwal;
+            $isPengampuJadwal = $ustadzId ? $j->daftar_ustadz->contains('id', $ustadzId) : false;
+            $isMilikWali = $isSekretaris ? true : (in_array($j->ruangan_id, $ruanganWaliIds) && !$isPengampuJadwal);
 
             // Jika ustadz login adalah salah satu pengampu jadwal, cari presensi miliknya sendiri
             // Jika wali ruangan melihat jadwal ustadz lain, cari presensi ustadz utama jadwal
@@ -350,19 +393,33 @@ class PresensiUstadzController extends Controller
         }
 
         $user = $request->user();
-        $ustadz = $user->ustadz;
-        $ustadzId = $ustadz->id ?? null;
+        $tahunAktif = TahunPelajaran::where('is_active', true)->first();
+        $access = $this->resolveMobileRuanganAccess($user, $tahunAktif?->id);
+        $isSekretaris = $this->isActingAsSekretaris($user, $access);
 
-        if (!$ustadzId) {
+        if ($isSekretaris) {
+            $guard = $this->guardSekretarisRuangan($user, $access);
+            if ($guard) {
+                return $guard;
+            }
+        } elseif (!$access['ustadz_id']) {
             return response()->json([
                 'success' => false,
                 'message' => 'Akun Anda tidak terhubung dengan profil Ustadz.'
             ], 403);
         }
 
+        $ustadzId = $access['ustadz_id'];
         $tanggal = Carbon::parse($request->tanggal)->format('Y-m-d');
 
         $jadwal = JadwalPelajaran::with(['ustadz', 'ustadzs', 'ruangan'])->findOrFail($request->jadwal_id);
+
+        if ($isSekretaris) {
+            $guardRoom = $this->guardSekretarisRuangan($user, $access, (int) $jadwal->ruangan_id);
+            if ($guardRoom) {
+                return $guardRoom;
+            }
+        }
 
         // Cek Bebas KBM / Hari Libur untuk sesi ini
         $checkBebas = HariLibur::checkBebasKbm($tanggal, $jadwal->jam_ke, $jadwal->ruangan_id, $jadwal->ruangan?->level_id);
@@ -373,20 +430,24 @@ class PresensiUstadzController extends Controller
             ], 422);
         }
 
-        // Cek hak akses: Wali Ruangan dari kelas jadwal tersebut ATAU Guru Pengajar Pribadi / Pengampu
-        $tahunAktif = TahunPelajaran::where('is_active', true)->first();
-        $ruanganWaliIds = Ruangan::where('ustadz_id', $ustadzId)
-            ->when($tahunAktif, function ($q) use ($tahunAktif) {
-                $q->where(function ($sub) use ($tahunAktif) {
-                    $sub->where('tahun_pelajaran_id', $tahunAktif->id)
-                        ->orWhereNull('tahun_pelajaran_id');
-                });
-            })
-            ->pluck('id')
-            ->toArray();
+        // Cek hak akses: Wali Ruangan / Sekretaris Ruangan dari kelas jadwal tersebut ATAU Guru Pengajar Pribadi / Pengampu
+        if ($isSekretaris) {
+            $isGuruPengajar = false;
+            $isWaliRuangan = ((int) $jadwal->ruangan_id === (int) $access['ruangan_sekretaris_id']);
+        } else {
+            $ruanganWaliIds = Ruangan::where('ustadz_id', $ustadzId)
+                ->when($tahunAktif, function ($q) use ($tahunAktif) {
+                    $q->where(function ($sub) use ($tahunAktif) {
+                        $sub->where('tahun_pelajaran_id', $tahunAktif->id)
+                            ->orWhereNull('tahun_pelajaran_id');
+                    });
+                })
+                ->pluck('id')
+                ->toArray();
 
-        $isGuruPengajar = $jadwal->daftar_ustadz->contains('id', $ustadzId);
-        $isWaliRuangan = in_array($jadwal->ruangan_id, $ruanganWaliIds);
+            $isGuruPengajar = $jadwal->daftar_ustadz->contains('id', $ustadzId);
+            $isWaliRuangan = in_array($jadwal->ruangan_id, $ruanganWaliIds);
+        }
 
         if (!$isGuruPengajar && !$isWaliRuangan) {
             return response()->json([
@@ -397,8 +458,8 @@ class PresensiUstadzController extends Controller
 
         // Tentukan ustadz_id yang dicatat presensinya:
         // Jika Ustadz yang login adalah pengampu jadwal ini, catat presensi diri sendiri ($ustadzId).
-        // Jika Ustadz login adalah Wali Ruangan dan BUKAN pengampu jadwal ini, catat untuk ustadz yang dipilih atau ustadz utama jadwal ($jadwal->ustadz_id).
-        $targetUstadzId = $isGuruPengajar ? $ustadzId : ($request->input('ustadz_id') ?? $jadwal->ustadz_id);
+        // Jika Wali Ruangan / Sekretaris Ruangan, catat untuk ustadz yang dipilih atau ustadz utama jadwal ($jadwal->ustadz_id).
+        $targetUstadzId = (!$isSekretaris && $isGuruPengajar) ? $ustadzId : ($request->input('ustadz_id') ?? $jadwal->ustadz_id);
         if (!$jadwal->daftar_ustadz->contains('id', $targetUstadzId)) {
             $targetUstadzId = $jadwal->ustadz_id;
         }
@@ -446,7 +507,7 @@ class PresensiUstadzController extends Controller
         $ustadzId = $user->ustadz->id ?? null;
 
         $ustadzList = Ustadz::where('is_active', true)
-            ->where('id', '!=', $ustadzId)
+            ->when($ustadzId, fn($q) => $q->where('id', '!=', $ustadzId))
             ->orderBy('nama_lengkap')
             ->get(['id', 'nama_lengkap', 'jenis_kelamin', 'no_hp']);
 
@@ -462,27 +523,42 @@ class PresensiUstadzController extends Controller
     public function getRiwayat(Request $request)
     {
         $user = $request->user();
+        $access = $this->resolveMobileRuanganAccess($user);
+        $isSekretaris = $this->isActingAsSekretaris($user, $access);
         $ustadz = $user->ustadz;
-        $ustadzId = $ustadz->id ?? null;
+        $ustadzId = $access['ustadz_id'];
 
-        if (!$ustadzId) {
-            return response()->json([
-                'success' => true,
-                'data' => [
-                    'total_hadir' => 0,
-                    'total_izin' => 0,
-                    'total_sakit' => 0,
-                    'total_alpha' => 0,
-                    'riwayat' => [],
-                ]
-            ], 200);
+        if ($isSekretaris) {
+            $guard = $this->guardSekretarisRuangan($user, $access);
+            if ($guard) {
+                return $guard;
+            }
+
+            $riwayat = PresensiUstadz::with(['jadwalPelajaran.mataPelajaran', 'jadwalPelajaran.ruangan', 'guruPengganti', 'ustadz'])
+                ->whereHas('jadwalPelajaran', fn($q) => $q->where('ruangan_id', $access['ruangan_sekretaris_id']))
+                ->latest('tanggal')
+                ->take(50)
+                ->get();
+        } else {
+            if (!$ustadzId) {
+                return response()->json([
+                    'success' => true,
+                    'data' => [
+                        'total_hadir' => 0,
+                        'total_izin' => 0,
+                        'total_sakit' => 0,
+                        'total_alpha' => 0,
+                        'riwayat' => [],
+                    ]
+                ], 200);
+            }
+
+            $riwayat = PresensiUstadz::with(['jadwalPelajaran.mataPelajaran', 'jadwalPelajaran.ruangan', 'guruPengganti'])
+                ->where('ustadz_id', $ustadzId)
+                ->latest('tanggal')
+                ->take(50)
+                ->get();
         }
-
-        $riwayat = PresensiUstadz::with(['jadwalPelajaran.mataPelajaran', 'jadwalPelajaran.ruangan', 'guruPengganti'])
-            ->where('ustadz_id', $ustadzId)
-            ->latest('tanggal')
-            ->take(50)
-            ->get();
 
         $totalHadir = $riwayat->where('status', 'Hadir')->count();
         $totalIzin  = $riwayat->where('status', 'Izin')->count();

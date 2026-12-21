@@ -11,12 +11,15 @@ use App\Models\Ruangan;
 use App\Models\TagihanMurid;
 use App\Models\TahunPelajaran;
 use App\Repositories\MuridRuanganRepository;
+use App\Traits\ResolvesMobileRuanganAccess;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class TagihanController extends Controller
 {
+    use ResolvesMobileRuanganAccess;
+
     protected $muridRuanganRepo;
 
     public function __construct(MuridRuanganRepository $muridRuanganRepo)
@@ -30,29 +33,44 @@ class TagihanController extends Controller
     public function getSppRingkasan(Request $request)
     {
         $user = $request->user();
-        $ustadzId = $user->ustadz->id ?? null;
         $tahunAktif = TahunPelajaran::where('is_active', true)->first();
         $tahunId = $tahunAktif->id ?? 1;
+        $access = $this->resolveMobileRuanganAccess($user, $tahunId);
 
-        $accessibleRuangans = Ruangan::with('level')
-            ->where('tahun_pelajaran_id', $tahunId)
-            ->where('ustadz_id', $ustadzId)
-            ->get();
+        if ($this->isActingAsSekretaris($user, $access)) {
+            $guard = $this->guardSekretarisRuangan(
+                $user,
+                $access,
+                $request->filled('ruangan_id') ? (int) $request->ruangan_id : null
+            );
+            if ($guard) {
+                return $guard;
+            }
+            $ruangan = Ruangan::with('level')->find($access['ruangan_sekretaris_id']);
+            $accessibleRuangans = collect([$ruangan])->filter();
+        } else {
+            $ustadzId = $user->ustadz->id ?? null;
 
-        if ($accessibleRuangans->isEmpty()) {
             $accessibleRuangans = Ruangan::with('level')
+                ->where('tahun_pelajaran_id', $tahunId)
                 ->where('ustadz_id', $ustadzId)
                 ->get();
-        }
 
-        if ($request->filled('ruangan_id')) {
-            $ruangan = $accessibleRuangans->firstWhere('id', $request->ruangan_id) ?? Ruangan::with('level')->find($request->ruangan_id);
-        } else {
-            $ruangan = $accessibleRuangans->first();
-        }
+            if ($accessibleRuangans->isEmpty()) {
+                $accessibleRuangans = Ruangan::with('level')
+                    ->where('ustadz_id', $ustadzId)
+                    ->get();
+            }
 
-        if (!$ruangan) {
-            $ruangan = Ruangan::with('level')->first();
+            if ($request->filled('ruangan_id')) {
+                $ruangan = $accessibleRuangans->firstWhere('id', $request->ruangan_id) ?? Ruangan::with('level')->find($request->ruangan_id);
+            } else {
+                $ruangan = $accessibleRuangans->first();
+            }
+
+            if (!$ruangan) {
+                $ruangan = Ruangan::with('level')->first();
+            }
         }
 
         if (!$ruangan) {
@@ -164,12 +182,26 @@ class TagihanController extends Controller
      */
     public function getSppMuridList(Request $request)
     {
-        $ruanganId = $request->ruangan_id;
-        if (!$ruanganId) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Parameter ruangan_id wajib diisi.'
-            ], 422);
+        $user = $request->user();
+        $access = $this->resolveMobileRuanganAccess($user);
+        if ($this->isActingAsSekretaris($user, $access)) {
+            $guard = $this->guardSekretarisRuangan(
+                $user,
+                $access,
+                $request->filled('ruangan_id') ? (int) $request->ruangan_id : null
+            );
+            if ($guard) {
+                return $guard;
+            }
+            $ruanganId = $access['ruangan_sekretaris_id'];
+        } else {
+            $ruanganId = $request->ruangan_id;
+            if (!$ruanganId) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Parameter ruangan_id wajib diisi.'
+                ], 422);
+            }
         }
 
         $ruangan = Ruangan::with('level')->findOrFail($ruanganId);
@@ -348,6 +380,15 @@ class TagihanController extends Controller
         $ruangan = $murid->ruangans()->where('ruangans.tahun_pelajaran_id', $tahunId)->first()
             ?? $murid->ruangans()->first();
 
+        $user = $request->user();
+        $access = $this->resolveMobileRuanganAccess($user, $tahunId);
+        if ($this->isActingAsSekretaris($user, $access)) {
+            $guard = $this->guardSekretarisRuangan($user, $access, $ruangan ? (int) $ruangan->id : -1);
+            if ($guard) {
+                return $guard;
+            }
+        }
+
         $bulanHijriyah = BulanHijriyah::where('tahun_pelajaran_id', $tahunId)
             ->orderBy('urutan', 'asc')
             ->get();
@@ -490,18 +531,32 @@ class TagihanController extends Controller
     public function getNonSppMasterList(Request $request)
     {
         $user = $request->user();
-        $ustadzId = $user->ustadz->id ?? null;
         $tahunAktif = TahunPelajaran::where('is_active', true)->first();
         $tahunId = $tahunAktif->id ?? 1;
+        $access = $this->resolveMobileRuanganAccess($user, $tahunId);
 
-        $ruangan = null;
-        if ($request->filled('ruangan_id')) {
-            $ruangan = Ruangan::with('level')->find($request->ruangan_id);
-        } elseif ($ustadzId) {
-            $ruangan = Ruangan::with('level')
-                ->where('tahun_pelajaran_id', $tahunId)
-                ->where('ustadz_id', $ustadzId)
-                ->first();
+        if ($this->isActingAsSekretaris($user, $access)) {
+            $guard = $this->guardSekretarisRuangan(
+                $user,
+                $access,
+                $request->filled('ruangan_id') ? (int) $request->ruangan_id : null
+            );
+            if ($guard) {
+                return $guard;
+            }
+            $ruangan = Ruangan::with('level')->find($access['ruangan_sekretaris_id']);
+        } else {
+            $ustadzId = $user->ustadz->id ?? null;
+
+            $ruangan = null;
+            if ($request->filled('ruangan_id')) {
+                $ruangan = Ruangan::with('level')->find($request->ruangan_id);
+            } elseif ($ustadzId) {
+                $ruangan = Ruangan::with('level')
+                    ->where('tahun_pelajaran_id', $tahunId)
+                    ->where('ustadz_id', $ustadzId)
+                    ->first();
+            }
         }
 
         $mastersQuery = PengaturanTagihan::where('tahun_pelajaran_id', $tahunId)
@@ -556,37 +611,52 @@ class TagihanController extends Controller
     public function getNonSppRingkasan(Request $request)
     {
         $user = $request->user();
-        $ustadzId = $user->ustadz->id ?? null;
         $tahunAktif = TahunPelajaran::where('is_active', true)->first();
         $tahunId = $tahunAktif->id ?? 1;
+        $access = $this->resolveMobileRuanganAccess($user, $tahunId);
 
-        // 1. Ambil ruangan binaan Ustadz (Wali Ruangan)
-        $accessibleRuangans = Ruangan::with('level')
-            ->where('tahun_pelajaran_id', $tahunId)
-            ->where('ustadz_id', $ustadzId)
-            ->get();
+        if ($this->isActingAsSekretaris($user, $access)) {
+            $guard = $this->guardSekretarisRuangan(
+                $user,
+                $access,
+                $request->filled('ruangan_id') ? (int) $request->ruangan_id : null
+            );
+            if ($guard) {
+                return $guard;
+            }
+            $ruangan = Ruangan::with('level')->find($access['ruangan_sekretaris_id']);
+            $accessibleRuangans = collect([$ruangan])->filter();
+        } else {
+            $ustadzId = $user->ustadz->id ?? null;
 
-        if ($accessibleRuangans->isEmpty() && $ustadzId) {
-            $accessibleRuangans = Ruangan::with('level')
-                ->where('ustadz_id', $ustadzId)
-                ->get();
-        }
-
-        if ($accessibleRuangans->isEmpty()) {
+            // 1. Ambil ruangan binaan Ustadz (Wali Ruangan)
             $accessibleRuangans = Ruangan::with('level')
                 ->where('tahun_pelajaran_id', $tahunId)
+                ->where('ustadz_id', $ustadzId)
                 ->get();
-        }
 
-        if ($request->filled('ruangan_id')) {
-            $ruangan = $accessibleRuangans->firstWhere('id', $request->ruangan_id)
-                ?? Ruangan::with('level')->find($request->ruangan_id);
-        } else {
-            $ruangan = $accessibleRuangans->first();
-        }
+            if ($accessibleRuangans->isEmpty() && $ustadzId) {
+                $accessibleRuangans = Ruangan::with('level')
+                    ->where('ustadz_id', $ustadzId)
+                    ->get();
+            }
 
-        if (!$ruangan) {
-            $ruangan = Ruangan::with('level')->first();
+            if ($accessibleRuangans->isEmpty()) {
+                $accessibleRuangans = Ruangan::with('level')
+                    ->where('tahun_pelajaran_id', $tahunId)
+                    ->get();
+            }
+
+            if ($request->filled('ruangan_id')) {
+                $ruangan = $accessibleRuangans->firstWhere('id', $request->ruangan_id)
+                    ?? Ruangan::with('level')->find($request->ruangan_id);
+            } else {
+                $ruangan = $accessibleRuangans->first();
+            }
+
+            if (!$ruangan) {
+                $ruangan = Ruangan::with('level')->first();
+            }
         }
 
         if (!$ruangan) {
@@ -701,7 +771,22 @@ class TagihanController extends Controller
      */
     public function getNonSppMuridList(Request $request)
     {
-        $ruanganId = $request->ruangan_id;
+        $user = $request->user();
+        $access = $this->resolveMobileRuanganAccess($user);
+        if ($this->isActingAsSekretaris($user, $access)) {
+            $guard = $this->guardSekretarisRuangan(
+                $user,
+                $access,
+                $request->filled('ruangan_id') ? (int) $request->ruangan_id : null
+            );
+            if ($guard) {
+                return $guard;
+            }
+            $ruanganId = $access['ruangan_sekretaris_id'];
+        } else {
+            $ruanganId = $request->ruangan_id;
+        }
+
         $pengaturanTagihanId = $request->pengaturan_tagihan_id;
 
         if (!$ruanganId || !$pengaturanTagihanId) {
@@ -813,6 +898,16 @@ class TagihanController extends Controller
             'catatan' => 'nullable|string',
         ]);
 
+        $user = $request->user();
+        $access = $this->resolveMobileRuanganAccess($user);
+        $isSekretaris = $this->isActingAsSekretaris($user, $access);
+        if ($isSekretaris) {
+            $guard = $this->guardSekretarisRuangan($user, $access);
+            if ($guard) {
+                return $guard;
+            }
+        }
+
         $tagihanIds = $request->tagihan_ids;
         $tipePembayar = $request->tipe_pembayar ?? 'Wali Murid';
         $metodePembayaran = $request->metode_pembayaran ?? 'Tunai';
@@ -829,7 +924,30 @@ class TagihanController extends Controller
                 throw new \Exception('Tidak ada tagihan yang valid.');
             }
 
-            $user = $request->user();
+            if ($isSekretaris) {
+                $allowedRuanganId = (int) $access['ruangan_sekretaris_id'];
+                $invalidRoom = $tagihans->first(fn($t) => (int) $t->ruangan_id !== $allowedRuanganId);
+                if ($invalidRoom) {
+                    DB::rollBack();
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Akses ditolak! Sekretaris hanya dapat memproses pembayaran tagihan murid di ruangan binaannya.',
+                    ], 403);
+                }
+
+                $forbiddenTagihan = $tagihans->first(function ($t) {
+                    $m = $t->pengaturanTagihan;
+                    return $m && ($m->tipe === 'bulanan' || ($m->sasaran ?? 'murid') === 'wali_murid');
+                });
+                if ($forbiddenTagihan) {
+                    DB::rollBack();
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Sekretaris hanya dapat menerima pembayaran tagihan Non-SPP tingkat murid.',
+                    ], 403);
+                }
+            }
+
             $isAdminOrStaff = false;
             if (method_exists($user, 'hasAnyRole')) {
                 $isAdminOrStaff = $user->hasAnyRole(['administrator', 'staff', 'admin']);
@@ -874,6 +992,7 @@ class TagihanController extends Controller
                 'metode_pembayaran' => $metodePembayaran,
                 'total_nominal'     => $totalNominal,
                 'catatan'           => $catatanFinal,
+                'diinput_oleh_id'   => $user->id,
             ]);
 
             $statusBaru = ($tipePembayar === 'Donatur') ? 'Ditanggung Donatur' : 'Lunas';
@@ -915,6 +1034,22 @@ class TagihanController extends Controller
             $tagihan = TagihanMurid::with('pengaturanTagihan')->findOrFail($tagihanId);
 
             $user = $request->user();
+            $access = $this->resolveMobileRuanganAccess($user);
+            if ($this->isActingAsSekretaris($user, $access)) {
+                $guard = $this->guardSekretarisRuangan($user, $access, (int) $tagihan->ruangan_id);
+                if ($guard) {
+                    DB::rollBack();
+                    return $guard;
+                }
+                if ($tagihan->pengaturanTagihan && $tagihan->pengaturanTagihan->tipe === 'bulanan') {
+                    DB::rollBack();
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Pembatalan tagihan SPP bulanan tidak dapat dilakukan oleh Sekretaris.',
+                    ], 403);
+                }
+            }
+
             $isAdminOrStaff = false;
             if (method_exists($user, 'hasAnyRole')) {
                 $isAdminOrStaff = $user->hasAnyRole(['administrator', 'staff', 'admin']);

@@ -51,6 +51,7 @@ class AuthController extends Controller
         if (Auth::attempt($credentials)) {
             $user = Auth::user();
             $user->load('ustadz');
+            $appSource = $request->input('app_source') ?? $request->header('X-App-Source', 'app_ustadz');
 
             // ====================================================
             // GERBANG SERVER: Tolak Administrator dan Staff
@@ -60,55 +61,46 @@ class AuthController extends Controller
                     $user->currentAccessToken()->delete();
                 }
 
-                // Catat log penolakan akses
                 ActivityLogService::recordFailedLogin(
                     $request,
-                    'app_ustadz',
+                    $appSource === 'app_sekretaris' ? 'app_sekretaris' : 'app_ustadz',
                     $request->login_id,
-                    'Akses Ditolak! Role Administrator/Staff dilarang login di App Ustadz.',
+                    'Akses Ditolak! Role Administrator/Staff dilarang login di aplikasi mobile.',
                     $user->id
                 );
 
                 return response()->json([
                     'success' => false,
-                    'message' => 'Akses Ditolak! Aplikasi seluler khusus untuk Ustadz.'
+                    'message' => 'Akses Ditolak! Role Administrator/Staff tidak dapat masuk melalui aplikasi mobile.'
                 ], 403);
             }
 
-            // ====================================================
-            // LOGIKA TAHUN PELAJARAN & WALI RUANGAN
-            // ====================================================
             $tahunAktif = TahunPelajaran::where('is_active', true)->first();
 
-            $isWaliRuangan = false;
-            $namaRuangan = null;
-            $ruanganId = null;
-
-            $panitiaImni = null;
-            if ($tahunAktif && $user->ustadz) {
-                $ruangan = Ruangan::where('tahun_pelajaran_id', $tahunAktif->id)
-                    ->where('ustadz_id', $user->ustadz->id)
-                    ->first();
-
-                if ($ruangan) {
-                    $isWaliRuangan = true;
-                    $namaRuangan = $ruangan->nama_ruangan;
-                    $ruanganId = $ruangan->id;
+            // Gerbang Khusus Aplikasi Sekretaris Ruangan
+            if ($appSource === 'app_sekretaris') {
+                if (!$user->hasRole('sekretaris')) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Akses Ditolak! Akun ini tidak terdaftar dengan role Sekretaris Ruangan.',
+                    ], 403);
                 }
 
-                $panitiaImni = PanitiaImni::where('ustadz_id', $user->ustadz->id)
-                    ->where('tahun_pelajaran_id', $tahunAktif->id)
-                    ->where('is_active', true)
-                    ->first();
-
-                $panitiaIkhtibar = PanitiaIkhtibar::with(['kegiatanIkhtibar', 'divisi'])
-                    ->where('ustadz_id', $user->ustadz->id)
-                    ->where('tahun_pelajaran_id', $tahunAktif->id)
-                    ->where('is_active', true)
-                    ->first();
+                $sekretarisAssignment = $user->sekretarisRuanganAktif($tahunAktif?->id);
+                if (!$sekretarisAssignment || !$sekretarisAssignment->ruangan) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Penugasan Sekretaris Ruangan Anda belum aktif pada Tahun Pelajaran ini.',
+                    ], 403);
+                }
+            } elseif ($user->hasRole('sekretaris') && !$user->ustadz) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Akun Sekretaris Ruangan silakan login melalui aplikasi Sekretaris MDTHS.',
+                ], 403);
             }
 
-            $roleName = $user->roles->first()->name ?? 'ustadz';
+            $userPayload = $this->buildMobileUserPayload($user, $tahunAktif);
             $token = $user->createToken('MobileAppToken')->plainTextToken;
 
             // Update status online & last_seen_at
@@ -118,73 +110,26 @@ class AuthController extends Controller
                 'is_logout'    => false,
             ]);
 
-            // Catat riwayat login Ustadz ke ActivityLog
-            ActivityLogService::recordLogin($request, $user, 'app_ustadz', "Login berhasil ke Aplikasi Mobile Ustadz ({$user->name})", [
-                'ruangan_wali'    => $namaRuangan,
-                'ruangan_wali_id' => $ruanganId,
-                'kode_ustadz'     => $user->ustadz->kode_ustadz ?? null,
-                'nigm'            => $user->ustadz->nigm ?? null,
-            ]);
+            if ($appSource === 'app_sekretaris') {
+                ActivityLogService::recordLogin($request, $user, 'app_sekretaris', "Login berhasil ke Aplikasi Sekretaris ({$userPayload['name']})", [
+                    'ruangan_sekretaris'    => $userPayload['ruangan_sekretaris'],
+                    'ruangan_sekretaris_id' => $userPayload['ruangan_sekretaris_id'],
+                    'nism'                  => $userPayload['nism'],
+                ]);
+            } else {
+                ActivityLogService::recordLogin($request, $user, 'app_ustadz', "Login berhasil ke Aplikasi Mobile Ustadz ({$user->name})", [
+                    'ruangan_wali'    => $userPayload['ruangan_wali'],
+                    'ruangan_wali_id' => $userPayload['ruangan_wali_id'],
+                    'kode_ustadz'     => $userPayload['kode_ustadz'],
+                    'nigm'            => $userPayload['nigm'],
+                ]);
+            }
 
             return response()->json([
                 'success' => true,
                 'message' => 'Login Berhasil',
                 'token' => $token,
-                'user' => [
-                    'id' => $user->id,
-                    'ustadz_id' => $user->ustadz->id ?? null,
-                    'name' => $user->ustadz->nama_lengkap ?? $user->name,
-                    'email' => $user->email,
-                    'username' => $user->username,
-                    'role' => $roleName,
-                    'photo' => $user->ustadz && $user->ustadz->foto ? asset('storage/' . $user->ustadz->foto) : null,
-                    'kode_ustadz' => $user->ustadz->kode_ustadz ?? null,
-                    'nigm' => $user->ustadz->nigm ?? null,
-                    'nik' => $user->ustadz->nik ?? null,
-                    'jenis_kelamin' => $user->ustadz->jenis_kelamin ?? 'L',
-                    'tempat_lahir' => $user->ustadz->tempat_lahir ?? null,
-                    'tanggal_lahir' => $user->ustadz && $user->ustadz->tanggal_lahir ? Carbon::parse($user->ustadz->tanggal_lahir)->format('Y-m-d') : null,
-                    'alamat' => $user->ustadz->alamat ?? null,
-                    'no_hp' => $user->ustadz->no_hp ?? null,
-                    'tahun_mulai_mengajar' => $user->ustadz->tahun_mulai_mengajar ?? null,
-                    'tanda_tangan' => $user->ustadz && $user->ustadz->tanda_tangan ? asset('storage/' . $user->ustadz->tanda_tangan) : null,
-
-                    // --- DATA TAHUN & RUANGAN ---
-                    'tahun_pelajaran' => $tahunAktif ? $tahunAktif->nama_hijriyah . ' H | ' . $tahunAktif->nama_masehi . ' M' : 'Belum Diatur',
-                    'is_wali_ruangan' => $isWaliRuangan,
-                    'ruangan_wali' => $namaRuangan,
-                    'ruangan_wali_id' => $ruanganId,
-
-                    // --- DATA KEPANITIAAN IMNI ---
-                    'is_panitia_imni' => ($panitiaImni !== null),
-                    'jabatan_panitia_imni' => $panitiaImni?->jabatan,
-                    'no_sk_panitia_imni' => $panitiaImni?->no_sk,
-                    'panitia_imni' => $panitiaImni ? [
-                        'is_panitia' => true,
-                        'jabatan' => $panitiaImni->jabatan,
-                        'no_sk' => $panitiaImni->no_sk,
-                        'keterangan' => $panitiaImni->keterangan,
-                    ] : null,
-
-                    // --- DATA KEPANITIAAN IKHTIBAR ---
-                    'is_panitia_ikhtibar' => ($panitiaIkhtibar !== null),
-                    'ikhtibar_ke' => $panitiaIkhtibar?->kegiatanIkhtibar?->ikhtibar_ke ?? '52 Th',
-                    'nama_kegiatan_ikhtibar' => $panitiaIkhtibar?->kegiatanIkhtibar?->nama_kegiatan ?? 'Ikhtibar & Haflah Akhirussanah',
-                    'kelompok_jabatan_ikhtibar' => $panitiaIkhtibar?->kelompok_jabatan,
-                    'jabatan_ikhtibar' => $panitiaIkhtibar?->jabatan,
-                    'nama_divisi_ikhtibar' => $panitiaIkhtibar?->divisi?->nama_divisi,
-                    'divisi_ikhtibar_id' => $panitiaIkhtibar?->divisi_ikhtibar_id,
-                    'panitia_ikhtibar' => $panitiaIkhtibar ? [
-                        'id' => $panitiaIkhtibar->id,
-                        'kegiatan_ikhtibar_id' => $panitiaIkhtibar->kegiatan_ikhtibar_id,
-                        'kelompok_jabatan' => $panitiaIkhtibar->kelompok_jabatan,
-                        'jabatan' => $panitiaIkhtibar->jabatan,
-                        'divisi_id' => $panitiaIkhtibar->divisi_ikhtibar_id,
-                        'nama_divisi' => $panitiaIkhtibar->divisi?->nama_divisi,
-                        'ikhtibar_ke' => $panitiaIkhtibar->kegiatanIkhtibar?->ikhtibar_ke,
-                        'nama_kegiatan' => $panitiaIkhtibar->kegiatanIkhtibar?->nama_kegiatan,
-                    ] : null,
-                ]
+                'user' => $userPayload,
             ], 200);
         }
 
@@ -872,11 +817,23 @@ class AuthController extends Controller
         $user = $request->user()->load('ustadz');
         $tahunAktif = TahunPelajaran::where('is_active', true)->first();
 
+        return response()->json([
+            'success' => true,
+            'user' => $this->buildMobileUserPayload($user, $tahunAktif),
+        ], 200);
+    }
+
+    /**
+     * Payload user terpadu untuk aplikasi mobile (Ustadz & Sekretaris Ruangan).
+     */
+    private function buildMobileUserPayload(User $user, ?TahunPelajaran $tahunAktif): array
+    {
         $isWaliRuangan = false;
         $namaRuangan = null;
         $ruanganId = null;
 
         $panitiaImni = null;
+        $panitiaIkhtibar = null;
         if ($tahunAktif && $user->ustadz) {
             $ruangan = Ruangan::where('tahun_pelajaran_id', $tahunAktif->id)
                 ->where('ustadz_id', $user->ustadz->id)
@@ -900,62 +857,95 @@ class AuthController extends Controller
                 ->first();
         }
 
-        return response()->json([
-            'success' => true,
-            'user' => [
-                'id' => $user->id,
-                'ustadz_id' => $user->ustadz->id ?? null,
-                'name' => $user->ustadz->nama_lengkap ?? $user->name,
-                'email' => $user->email,
-                'username' => $user->username,
-                'role' => $user->roles->first()->name ?? 'ustadz',
-                'photo' => $user->ustadz && $user->ustadz->foto ? asset('storage/' . $user->ustadz->foto) : null,
-                'kode_ustadz' => $user->ustadz->kode_ustadz ?? null,
-                'nigm' => $user->ustadz->nigm ?? null,
-                'nik' => $user->ustadz->nik ?? null,
-                'jenis_kelamin' => $user->ustadz->jenis_kelamin ?? 'L',
-                'tempat_lahir' => $user->ustadz->tempat_lahir ?? null,
-                'tanggal_lahir' => $user->ustadz && $user->ustadz->tanggal_lahir ? Carbon::parse($user->ustadz->tanggal_lahir)->format('Y-m-d') : null,
-                'alamat' => $user->ustadz->alamat ?? null,
-                'no_hp' => $user->ustadz->no_hp ?? null,
-                'tahun_mulai_mengajar' => $user->ustadz->tahun_mulai_mengajar ?? null,
-                'tanda_tangan' => $user->ustadz && $user->ustadz->tanda_tangan ? asset('storage/' . $user->ustadz->tanda_tangan) : null,
-                'tahun_pelajaran' => $tahunAktif ? $tahunAktif->nama_hijriyah . ' H | ' . $tahunAktif->nama_masehi . ' M' : 'Belum Diatur',
-                'is_wali_ruangan' => $isWaliRuangan,
-                'ruangan_wali' => $namaRuangan,
-                'ruangan_wali_id' => $ruanganId,
+        $isSekretaris = $user->hasRole('sekretaris');
+        $sekretarisAssignment = $isSekretaris ? $user->sekretarisRuanganAktif($tahunAktif?->id) : null;
+        $ruanganSekretaris = $sekretarisAssignment?->ruangan;
+        $muridSekretaris = $sekretarisAssignment?->murid;
 
-                // --- DATA KEPANITIAAN IMNI ---
-                'is_panitia_imni' => ($panitiaImni !== null),
-                'jabatan_panitia_imni' => $panitiaImni?->jabatan,
-                'no_sk_panitia_imni' => $panitiaImni?->no_sk,
-                'panitia_imni' => $panitiaImni ? [
-                    'is_panitia' => true,
-                    'jabatan' => $panitiaImni->jabatan,
-                    'no_sk' => $panitiaImni->no_sk,
-                    'keterangan' => $panitiaImni->keterangan,
-                ] : null,
+        $photoUrl = null;
+        if ($user->ustadz && $user->ustadz->foto) {
+            $photoUrl = asset('storage/' . $user->ustadz->foto);
+        } elseif ($muridSekretaris && $muridSekretaris->foto) {
+            $photoUrl = asset('storage/' . $muridSekretaris->foto);
+        }
 
-                // --- DATA KEPANITIAAN IKHTIBAR ---
-                'is_panitia_ikhtibar' => ($panitiaIkhtibar !== null),
-                'ikhtibar_ke' => $panitiaIkhtibar?->kegiatanIkhtibar?->ikhtibar_ke ?? '52 Th',
-                'nama_kegiatan_ikhtibar' => $panitiaIkhtibar?->kegiatanIkhtibar?->nama_kegiatan ?? 'Ikhtibar & Haflah Akhirussanah',
-                'kelompok_jabatan_ikhtibar' => $panitiaIkhtibar?->kelompok_jabatan,
-                'jabatan_ikhtibar' => $panitiaIkhtibar?->jabatan,
-                'nama_divisi_ikhtibar' => $panitiaIkhtibar?->divisi?->nama_divisi,
-                'divisi_ikhtibar_id' => $panitiaIkhtibar?->divisi_ikhtibar_id,
-                'panitia_ikhtibar' => $panitiaIkhtibar ? [
-                    'id' => $panitiaIkhtibar->id,
-                    'kegiatan_ikhtibar_id' => $panitiaIkhtibar->kegiatan_ikhtibar_id,
-                    'kelompok_jabatan' => $panitiaIkhtibar->kelompok_jabatan,
-                    'jabatan' => $panitiaIkhtibar->jabatan,
-                    'divisi_id' => $panitiaIkhtibar->divisi_ikhtibar_id,
-                    'nama_divisi' => $panitiaIkhtibar->divisi?->nama_divisi,
-                    'ikhtibar_ke' => $panitiaIkhtibar->kegiatanIkhtibar?->ikhtibar_ke,
-                    'nama_kegiatan' => $panitiaIkhtibar->kegiatanIkhtibar?->nama_kegiatan,
-                ] : null,
-            ]
-        ], 200);
+        $displayName = $user->ustadz->nama_lengkap
+            ?? $muridSekretaris?->nama_lengkap
+            ?? $user->name;
+
+        $rolesList = $user->getRoleNames()->values()->toArray();
+        $primaryRole = $user->roles->first()->name ?? ($isSekretaris ? 'sekretaris' : 'ustadz');
+
+        return [
+            'id' => $user->id,
+            'ustadz_id' => $user->ustadz->id ?? null,
+            'name' => $displayName,
+            'email' => $user->email,
+            'username' => $user->username,
+            'role' => $primaryRole,
+            'roles' => $rolesList,
+            'photo' => $photoUrl,
+            'foto_url' => $photoUrl,
+            'kode_ustadz' => $user->ustadz->kode_ustadz ?? null,
+            'nigm' => $user->ustadz->nigm ?? null,
+            'nik' => $user->ustadz->nik ?? null,
+            'jenis_kelamin' => $user->ustadz->jenis_kelamin ?? $muridSekretaris?->jenis_kelamin ?? 'L',
+            'tempat_lahir' => $user->ustadz->tempat_lahir ?? $muridSekretaris?->tempat_lahir ?? null,
+            'tanggal_lahir' => $user->ustadz && $user->ustadz->tanggal_lahir ? Carbon::parse($user->ustadz->tanggal_lahir)->format('Y-m-d') : null,
+            'alamat' => $user->ustadz->alamat ?? $muridSekretaris?->alamat ?? null,
+            'no_hp' => $user->ustadz->no_hp ?? $sekretarisAssignment?->no_hp ?? null,
+            'no_hp_sekretaris' => $sekretarisAssignment?->no_hp,
+            'tahun_mulai_mengajar' => $user->ustadz->tahun_mulai_mengajar ?? null,
+            'tanda_tangan' => $user->ustadz && $user->ustadz->tanda_tangan ? asset('storage/' . $user->ustadz->tanda_tangan) : null,
+
+            // --- DATA TAHUN & RUANGAN WALI ---
+            'tahun_pelajaran_id' => $tahunAktif?->id,
+            'tahun_pelajaran' => $tahunAktif ? $tahunAktif->nama_hijriyah . ' H | ' . $tahunAktif->nama_masehi . ' M' : 'Belum Diatur',
+            'is_wali_ruangan' => $isWaliRuangan,
+            'ruangan_wali' => $namaRuangan,
+            'ruangan_wali_id' => $ruanganId,
+
+            // --- DATA SEKRETARIS RUANGAN (BASIS MURID) ---
+            'is_sekretaris' => ($isSekretaris && $sekretarisAssignment !== null),
+            'murid_id' => $muridSekretaris?->id,
+            'nism' => $muridSekretaris?->nism,
+            'sekretaris_ruangan_id' => $sekretarisAssignment?->id,
+            'ruangan_sekretaris_id' => $ruanganSekretaris?->id,
+            'ruangan_sekretaris' => $ruanganSekretaris?->nama_ruangan,
+            'level_sekretaris' => $ruanganSekretaris?->level?->nama_level,
+            'kode_warna_tingkat' => $ruanganSekretaris?->level?->tingkat?->kode_warna,
+            'wali_ruangan_nama' => $ruanganSekretaris?->waliRuangan?->nama_lengkap,
+
+            // --- DATA KEPANITIAAN IMNI ---
+            'is_panitia_imni' => ($panitiaImni !== null),
+            'jabatan_panitia_imni' => $panitiaImni?->jabatan,
+            'no_sk_panitia_imni' => $panitiaImni?->no_sk,
+            'panitia_imni' => $panitiaImni ? [
+                'is_panitia' => true,
+                'jabatan' => $panitiaImni->jabatan,
+                'no_sk' => $panitiaImni->no_sk,
+                'keterangan' => $panitiaImni->keterangan,
+            ] : null,
+
+            // --- DATA KEPANITIAAN IKHTIBAR ---
+            'is_panitia_ikhtibar' => ($panitiaIkhtibar !== null),
+            'ikhtibar_ke' => $panitiaIkhtibar?->kegiatanIkhtibar?->ikhtibar_ke ?? '52 Th',
+            'nama_kegiatan_ikhtibar' => $panitiaIkhtibar?->kegiatanIkhtibar?->nama_kegiatan ?? 'Ikhtibar & Haflah Akhirussanah',
+            'kelompok_jabatan_ikhtibar' => $panitiaIkhtibar?->kelompok_jabatan,
+            'jabatan_ikhtibar' => $panitiaIkhtibar?->jabatan,
+            'nama_divisi_ikhtibar' => $panitiaIkhtibar?->divisi?->nama_divisi,
+            'divisi_ikhtibar_id' => $panitiaIkhtibar?->divisi_ikhtibar_id,
+            'panitia_ikhtibar' => $panitiaIkhtibar ? [
+                'id' => $panitiaIkhtibar->id,
+                'kegiatan_ikhtibar_id' => $panitiaIkhtibar->kegiatan_ikhtibar_id,
+                'kelompok_jabatan' => $panitiaIkhtibar->kelompok_jabatan,
+                'jabatan' => $panitiaIkhtibar->jabatan,
+                'divisi_id' => $panitiaIkhtibar->divisi_ikhtibar_id,
+                'nama_divisi' => $panitiaIkhtibar->divisi?->nama_divisi,
+                'ikhtibar_ke' => $panitiaIkhtibar->kegiatanIkhtibar?->ikhtibar_ke,
+                'nama_kegiatan' => $panitiaIkhtibar->kegiatanIkhtibar?->nama_kegiatan,
+            ] : null,
+        ];
     }
 
     public function updatePassword(Request $request)
@@ -1035,6 +1025,7 @@ class AuthController extends Controller
         $validator = Validator::make($request->all(), [
             'username' => 'required|string|max:50|alpha_dash|unique:users,username,' . $user->id,
             'email' => 'required|email|max:100|unique:users,email,' . $user->id,
+            'no_hp' => 'nullable|string|max:25',
         ], [
             'username.unique' => 'Username ini sudah digunakan oleh akun lain.',
             'username.alpha_dash' => 'Username hanya boleh berisi huruf, angka, tanda strip, atau garis bawah.',
@@ -1054,12 +1045,25 @@ class AuthController extends Controller
             'email' => $request->email,
         ]);
 
+        $noHpValue = null;
+        if ($user->hasRole('sekretaris')) {
+            $sekAssignment = $user->sekretarisRuanganAktif();
+            if ($sekAssignment && $request->has('no_hp')) {
+                $noHpTrimmed = trim((string) $request->input('no_hp', ''));
+                $sekAssignment->update([
+                    'no_hp' => $noHpTrimmed !== '' ? $noHpTrimmed : null,
+                ]);
+            }
+            $noHpValue = $sekAssignment?->no_hp;
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Data akun login berhasil diperbarui.',
             'data' => [
                 'username' => $user->username,
                 'email' => $user->email,
+                'no_hp' => $noHpValue,
             ]
         ], 200);
     }

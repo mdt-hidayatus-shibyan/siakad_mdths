@@ -90,6 +90,41 @@
             @endif
         </div>
 
+        <!-- ================= 2.5 SECTION SEKRETARIS RUANGAN ================= -->
+        <div
+            class="flex items-center gap-2.5 w-full lg:w-auto lg:min-w-[185px] border-t lg:border-none border-zinc-100 dark:border-zinc-800/60 pt-3 lg:pt-0 relative z-10">
+            @if ($ruangan->sekretarisRuangan?->murid)
+                <div
+                    class="w-9 h-9 rounded-xl bg-teal-500/10 dark:bg-teal-400/15 text-teal-600 dark:text-teal-400 flex items-center justify-center text-xs font-black shrink-0 border border-teal-500/20">
+                    {{ substr($ruangan->sekretarisRuangan->murid->nama_lengkap, 0, 1) }}
+                </div>
+                <div class="flex flex-col overflow-hidden">
+                    <span class="text-[9px] font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">
+                        Sekretaris Ruangan
+                    </span>
+                    <a href="{{ route('sekretaris-ruangan.index', ['tahun_pelajaran_id' => $ruangan->tahun_pelajaran_id]) }}"
+                        class="text-xs font-bold text-zinc-900 dark:text-zinc-100 hover:text-primary dark:hover:text-primary-dark truncate"
+                        title="{{ $ruangan->sekretarisRuangan->murid->nama_lengkap }} ({{ $ruangan->sekretarisRuangan->murid->nism }})">
+                        {{ $ruangan->sekretarisRuangan->murid->nama_lengkap }}
+                    </a>
+                </div>
+            @else
+                <div
+                    class="w-9 h-9 rounded-xl bg-zinc-100 dark:bg-zinc-900 text-zinc-400 flex items-center justify-center text-xs shrink-0 border border-zinc-200/60 dark:border-zinc-800/60">
+                    <i class="bi bi-person-plus text-sm"></i>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-[9px] font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">
+                        Sekretaris Ruangan
+                    </span>
+                    <a href="{{ route('sekretaris-ruangan.index', ['tahun_pelajaran_id' => $ruangan->tahun_pelajaran_id]) }}"
+                        class="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline">
+                        Atur Sekretaris
+                    </a>
+                </div>
+            @endif
+        </div>
+
         <!-- ================= 3. SECTION AKSI & STATUS (Kanan) ================= -->
         <div
             class="flex items-center justify-between sm:justify-end gap-3 sm:gap-3.5 w-full lg:w-auto border-t sm:border-none border-zinc-100 dark:border-zinc-800/60 pt-3 sm:pt-0 relative z-10">

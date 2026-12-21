@@ -84,6 +84,16 @@ class Murid extends Model
         return $this->hasMany(\App\Models\UjianAlquran\PesertaUjianAlquran::class, 'murid_id');
     }
 
+    public function sekretarisRuangans()
+    {
+        return $this->hasMany(SekretarisRuangan::class, 'murid_id');
+    }
+
+    public function sekretarisRuanganAktif()
+    {
+        return $this->hasOne(SekretarisRuangan::class, 'murid_id')->where('is_active', true);
+    }
+
     /**
      * Accessor URL foto murid yang konsisten untuk Web & Mobile
      */

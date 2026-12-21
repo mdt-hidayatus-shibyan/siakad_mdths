@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
             'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
             'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
+            'reject_sekretaris' => \App\Http\Middleware\RejectSekretarisRole::class,
         ]);
         $middleware->web(append: [
             \App\Http\Middleware\UserActivityMiddleware::class,
