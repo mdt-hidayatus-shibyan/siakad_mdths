@@ -295,7 +295,7 @@ class PresensiUstadzController extends Controller
             ->whereIn('jadwal_pelajaran_id', $jadwals->pluck('id'))
             ->get();
 
-        $data = $jadwals->map(function ($j) use ($presensiTersimpan, $ruanganWaliIds, $ustadzId, $tanggal, $ujianPerJadwal) {
+        $data = $jadwals->map(function ($j) use ($presensiTersimpan, $ruanganWaliIds, $ustadzId, $tanggal, $ujianPerJadwal, $isSekretaris) {
             $checkSesi = HariLibur::checkBebasKbm($tanggal, $j->jam_ke, $j->ruangan_id, $j->ruangan?->level_id);
             $isBebasKbm = $checkSesi['is_libur'];
             $keteranganBebasKbm = $checkSesi['keterangan'];

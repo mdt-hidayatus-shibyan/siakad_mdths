@@ -54,6 +54,15 @@ class PresensiProvider extends ChangeNotifier {
 
   void setSelectedDate(DateTime date) {
     _selectedDate = date;
+    _sesiList = [];
+    _isLibur = false;
+    _keteranganLibur = null;
+    _isUjian = false;
+    _isUjianImni = false;
+    _namaUjian = null;
+    _ujianId = null;
+    _isEvent = false;
+    _eventInfo = null;
     fetchSesi();
   }
 
@@ -76,6 +85,10 @@ class PresensiProvider extends ChangeNotifier {
       _eventInfo = response.eventInfo;
       _sortSesiList();
     } catch (e) {
+      _sesiList = [];
+      _isLibur = false;
+      _isUjian = false;
+      _isEvent = false;
       _errorMessage = e.toString().replaceAll('Exception: ', '');
     } finally {
       _isLoading = false;
@@ -243,6 +256,7 @@ class PresensiProvider extends ChangeNotifier {
   EventPresensiInfo? _eventInfoUstadz;
   bool _isLoadingUstadz = false;
   bool _isCheckingInUstadz = false;
+  String? _errorMessageUstadz;
 
   DateTime get selectedDateUstadz => _selectedDateUstadz;
   List<SesiPresensiUstadzItem> get sesiUstadzList => _sesiUstadzList;
@@ -258,15 +272,25 @@ class PresensiProvider extends ChangeNotifier {
   EventPresensiInfo? get eventInfoUstadz => _eventInfoUstadz;
   bool get isLoadingUstadz => _isLoadingUstadz;
   bool get isCheckingInUstadz => _isCheckingInUstadz;
+  String? get errorMessageUstadz => _errorMessageUstadz;
 
   void setSelectedDateUstadz(DateTime date) {
     _selectedDateUstadz = date;
+    _sesiUstadzList = [];
+    _isLiburUstadz = false;
+    _keteranganLiburUstadz = null;
+    _isUjianUstadz = false;
+    _isUjianImniUstadz = false;
+    _namaUjianUstadz = null;
+    _ujianIdUstadz = null;
+    _isEventUstadz = false;
+    _eventInfoUstadz = null;
     fetchSesiUstadz();
   }
 
   Future<void> fetchSesiUstadz() async {
     _isLoadingUstadz = true;
-    _errorMessage = null;
+    _errorMessageUstadz = null;
     notifyListeners();
 
     try {
@@ -283,7 +307,11 @@ class PresensiProvider extends ChangeNotifier {
       _eventInfoUstadz = response.eventInfo;
       _sortSesiUstadzList();
     } catch (e) {
-      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      _sesiUstadzList = [];
+      _isLiburUstadz = false;
+      _isUjianUstadz = false;
+      _isEventUstadz = false;
+      _errorMessageUstadz = e.toString().replaceAll('Exception: ', '');
     } finally {
       _isLoadingUstadz = false;
       notifyListeners();
@@ -438,6 +466,7 @@ class PresensiProvider extends ChangeNotifier {
     _eventInfoUstadz = null;
     _isLoadingUstadz = false;
     _isCheckingInUstadz = false;
+    _errorMessageUstadz = null;
     notifyListeners();
   }
 }

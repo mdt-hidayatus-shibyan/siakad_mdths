@@ -398,6 +398,36 @@ class _JadwalPelajaranScreenState extends State<JadwalPelajaranScreen> {
             // 4. Sesi List on Selected Day
             if (akademik.isLoadingJadwal)
               const ShimmerLoadingList(count: 3)
+            else if (akademik.jadwalError != null && jadwalData == null)
+              SizedBox(
+                width: double.infinity,
+                child: GlassCard(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.error_outline_rounded,
+                        size: 40,
+                        color: AppColors.roseDanger,
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        akademik.jadwalError!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                      const SizedBox(height: 14),
+                      FilledButton.icon(
+                        onPressed: () => akademik.fetchJadwalPelajaran(
+                          semuaRuanganId: akademik.selectedSemuaRuanganId,
+                        ),
+                        icon: const Icon(Icons.refresh_rounded, size: 16),
+                        label: const Text('Coba Lagi'),
+                      ),
+                    ],
+                  ),
+                ),
+              )
             else if (hariItem.sesi.isEmpty)
               GlassCard(
                 padding: const EdgeInsets.all(32),

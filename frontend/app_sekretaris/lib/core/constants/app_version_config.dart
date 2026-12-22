@@ -41,8 +41,8 @@ class AppVersionConfig {
   // ---------------------------------------------------------------------------
   static const String appTitle = 'Sekretaris - MDTHS';
   static const String appSubtitle = 'MDT Hidayatus Shibyan';
-  static const String version = '1.0.0';
-  static const String buildNumber = '2026.12.01';
+  static const String version = '1.0.1';
+  static const String buildNumber = '2026.12.02';
   static const String releaseDate = 'Desember 2026';
   static const String statusBadge = 'Versi Stabil';
   static const bool isLatest = true;
@@ -56,9 +56,9 @@ class AppVersionConfig {
   /// Ubah / tambahkan fitur baru di sini:
   static const List<ChangelogEntry> newFeatures = [
     ChangelogEntry(
-      title: 'Aplikasi Sekretaris MDTHS',
+      title: 'Presensi Ustadz',
       description:
-          'Fitur utama aplikasi ini mencakup manajemen data murid, presensi KBM, evaluasi catatan murid, serta pelaporan terpadu untuk mendukung digitalisasi tata kelola madrasah.',
+          'Perbaikan pada Presensi Ustadz dan Jadwal Pelajaran',
     ),
   ];
 

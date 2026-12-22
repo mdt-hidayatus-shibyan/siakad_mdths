@@ -767,7 +767,7 @@ class _PresensiTabState extends State<PresensiTab>
                                 .toList();
 
                             return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Text(
                                   presensi.isEvent
@@ -1589,7 +1589,7 @@ class _PresensiTabState extends State<PresensiTab>
                                 .toList();
 
                             return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Row(
                                   mainAxisAlignment:
@@ -1619,6 +1619,36 @@ class _PresensiTabState extends State<PresensiTab>
                                 const SizedBox(height: 10),
                                 if (presensi.isLoadingUstadz)
                                   const ShimmerLoadingList(count: 2)
+                                else if (presensi.errorMessageUstadz != null &&
+                                    displayedUstadzSesiList.isEmpty)
+                                  GlassCard(
+                                    padding: const EdgeInsets.all(20),
+                                    child: Column(
+                                      children: [
+                                        Icon(
+                                          Icons.error_outline_rounded,
+                                          color: AppColors.roseDanger,
+                                          size: 32,
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          presensi.errorMessageUstadz!,
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(fontSize: 13),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        FilledButton.icon(
+                                          onPressed: () =>
+                                              presensi.fetchSesiUstadz(),
+                                          icon: const Icon(
+                                            Icons.refresh_rounded,
+                                            size: 16,
+                                          ),
+                                          label: const Text('Coba Lagi'),
+                                        ),
+                                      ],
+                                    ),
+                                  )
                                 else if (displayedUstadzSesiList.isEmpty)
                                   GlassCard(
                                     padding: const EdgeInsets.all(20),
@@ -1626,7 +1656,8 @@ class _PresensiTabState extends State<PresensiTab>
                                       child: Text(
                                         presensi.isEventUstadz
                                             ? 'Tidak ada agenda sesi pada filter ini.'
-                                            : 'Anda tidak memiliki jadwal mengajar pada tanggal ini.',
+                                            : 'Tidak ada jadwal KBM di ruangan ini pada tanggal ini.',
+                                        textAlign: TextAlign.center,
                                         style: const TextStyle(fontSize: 13),
                                       ),
                                     ),
