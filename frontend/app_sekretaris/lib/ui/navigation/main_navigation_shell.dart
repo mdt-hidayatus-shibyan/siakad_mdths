@@ -261,7 +261,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       child: M3ScaleOnPress(
         onTap: () => _onTabSelected(index),
         pressedScale: 0.94,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(21),
         enableFeedback: false,
         child: AnimatedContainer(
           duration: AppMotion.durationShort2,
@@ -270,7 +270,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
           padding: const EdgeInsets.symmetric(vertical: 4),
           decoration: BoxDecoration(
             color: isSelected ? activeBgColor : Colors.transparent,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(21),
             border: Border.all(
               color: isSelected ? activeBorderColor : Colors.transparent,
               width: 1.0,

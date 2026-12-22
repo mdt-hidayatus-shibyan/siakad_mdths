@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Ujian;
 
 use App\Http\Controllers\Controller;
 use App\Models\Murid;
-use App\Models\PelanggaranMurid;
 use App\Models\PresensiKegiatanMurid;
 use App\Models\PresensiMurid;
+use App\Models\Semester;
 use App\Models\TahunPelajaran;
 use App\Models\Ujian\NilaiUjian;
 use App\Models\Ujian\PengecualianUjian;
@@ -26,20 +26,24 @@ class BintangMadrasahController extends Controller
             ?? TahunPelajaran::where('is_active', true)->value('id')
             ?? $daftarTahun->first()?->id;
 
-        // Ambil data ujian IMDA 1, IMDA 2, dan IMNI pada tahun terpilih
-        $ujianImda1 = Ujian::where('tahun_pelajaran_id', $tahunPelajaranId)->where('tipe_ujian', 'IMDA 1')->first();
-        $ujianImda2 = Ujian::where('tahun_pelajaran_id', $tahunPelajaranId)->where('tipe_ujian', 'IMDA 2')->first();
-        $ujianImni  = Ujian::where('tahun_pelajaran_id', $tahunPelajaranId)->where('tipe_ujian', 'IMNI')->first();
+        // Ambil seluruh ujian IMDA 1, IMDA 2, dan IMNI (IMNI-TPQ/IBT/TSA) pada tahun terpilih
+        $ujiansImda1 = Ujian::where('tahun_pelajaran_id', $tahunPelajaranId)
+            ->where('tipe_ujian', 'IMDA 1')
+            ->get();
+        $ujiansImda2 = Ujian::where('tahun_pelajaran_id', $tahunPelajaranId)
+            ->where('tipe_ujian', 'IMDA 2')
+            ->get();
+        $ujiansImni = Ujian::where('tahun_pelajaran_id', $tahunPelajaranId)
+            ->where('tipe_ujian', 'IMNI')
+            ->get();
 
         $bintangMadrasah = collect();
 
-        // Syarat Pertama: IMDA 1 dan salah satu ujian semester akhir (IMDA 2 atau IMNI) harus sudah ada
-        if ($ujianImda1 && ($ujianImda2 || $ujianImni)) {
+        // Syarat Pertama: IMDA 1 dan minimal satu ujian akhir (IMDA 2 atau IMNI) harus ada
+        if ($ujiansImda1->isNotEmpty() && ($ujiansImda2->isNotEmpty() || $ujiansImni->isNotEmpty())) {
 
-            // FUNGSI HELPER: Mencari ID Murid yang Juara 1 di tiap ruangan pada suatu Ujian (hanya murid aktif dan tidak dikecualikan)
-            $getJuara1PerRuangan = function ($ujianId) {
-                if (!$ujianId) return collect();
-
+            // HELPER: Mencari ID Murid Juara 1 di tiap ruangan pada suatu Ujian (hanya murid aktif & tidak dikecualikan)
+            $getJuara1PerRuangan = function (int $ujianId) {
                 $pengecualianMuridIds = PengecualianUjian::where('ujian_id', $ujianId)->pluck('murid_id');
 
                 $semuaNilai = NilaiUjian::where('ujian_id', $ujianId)
@@ -48,43 +52,54 @@ class BintangMadrasahController extends Controller
                         $query->where('status', 'Aktif');
                     })
                     ->get();
+
                 $juara1Ids = collect();
 
-                // Kelompokkan per ruangan
-                foreach ($semuaNilai->groupBy('ruangan_id') as $ruanganId => $nilaiPerRuang) {
+                foreach ($semuaNilai->groupBy('ruangan_id') as $nilaiPerRuang) {
                     $rekapMurid = collect();
-                    // Hitung total nilai per murid di ruangan tersebut
                     foreach ($nilaiPerRuang->groupBy('murid_id') as $muridId => $nilais) {
-                        $rekapMurid->push((object)[
+                        $rekapMurid->push((object) [
                             'murid_id' => $muridId,
                             'total_nilai' => $nilais->sum('nilai'),
                         ]);
                     }
-                    // Ambil 1 orang dengan total nilai tertinggi (Juara 1)
-                    $juara1 = $rekapMurid->sortByDesc('total_nilai')->first();
-                    if ($juara1) {
-                        $juara1Ids->push($juara1->murid_id);
+
+                    $topTotal = $rekapMurid->max('total_nilai');
+                    if ($topTotal !== null) {
+                        foreach ($rekapMurid->where('total_nilai', $topTotal) as $juara1) {
+                            $juara1Ids->push($juara1->murid_id);
+                        }
                     }
                 }
-                return $juara1Ids;
+
+                return $juara1Ids->unique();
             };
 
-            // Dapatkan daftar ID murid Juara 1 di IMDA 1, IMDA 2, dan IMNI
-            $juara1Imda1 = $getJuara1PerRuangan($ujianImda1->id);
-            $juara1Imda2 = $ujianImda2 ? $getJuara1PerRuangan($ujianImda2->id) : collect();
-            $juara1Imni  = $ujianImni  ? $getJuara1PerRuangan($ujianImni->id)  : collect();
+            $juara1Imda1 = collect();
+            foreach ($ujiansImda1 as $u) {
+                $juara1Imda1 = $juara1Imda1->merge($getJuara1PerRuangan($u->id));
+            }
+            $juara1Imda1 = $juara1Imda1->unique();
+
+            $juara1Imda2 = collect();
+            foreach ($ujiansImda2 as $u) {
+                $juara1Imda2 = $juara1Imda2->merge($getJuara1PerRuangan($u->id));
+            }
+
+            $juara1Imni = collect();
+            foreach ($ujiansImni as $u) {
+                $juara1Imni = $juara1Imni->merge($getJuara1PerRuangan($u->id));
+            }
 
             // Gabungkan juara semester akhir: IMDA 2 (ruangan reguler) + IMNI (ruangan kelas akhir)
             $juara1SemesterAkhir = $juara1Imda2->merge($juara1Imni)->unique();
 
-            // SYARAT 1: Irisan (Intersect) -> Murid yang Juara 1 di IMDA 1 DAN Juara 1 di Ujian Semester Akhir (IMDA 2 / IMNI)
-            $kandidatMuridIds = $juara1Imda1->intersect($juara1SemesterAkhir);
-
-            // Process Pengumpulan Syarat 2, 3, dan 4 untuk para Kandidat
+            // SYARAT 1: Murid yang Juara 1 di IMDA 1 DAN Juara 1 di Ujian Semester Akhir (IMDA 2 / IMNI)
+            $kandidatMuridIds = $juara1Imda1->intersect($juara1SemesterAkhir)->values();
             $kandidatArrayIds = $kandidatMuridIds->toArray();
 
             if (!empty($kandidatArrayIds)) {
-                // 1. Pre-fetch Data Murid (hanya yang aktif)
+                // 1. Pre-fetch Data Murid Aktif
                 $muridsMap = Murid::whereIn('id', $kandidatArrayIds)
                     ->where('status', 'Aktif')
                     ->get()
@@ -101,42 +116,54 @@ class BintangMadrasahController extends Controller
                     ->keyBy('murid_id');
 
                 // 3. Pre-fetch Nilai Rata-rata Gabungan (IMDA 1 + IMDA 2 / IMNI)
-                $ujianIds = array_filter([$ujianImda1->id, $ujianImda2?->id, $ujianImni?->id]);
+                $ujianIds = $ujiansImda1->pluck('id')
+                    ->merge($ujiansImda2->pluck('id'))
+                    ->merge($ujiansImni->pluck('id'))
+                    ->unique()
+                    ->values()
+                    ->toArray();
+
                 $nilaiKandidatMap = NilaiUjian::whereIn('ujian_id', $ujianIds)
                     ->whereIn('murid_id', $kandidatArrayIds)
                     ->get()
                     ->groupBy('murid_id');
 
-                // 4. Pre-fetch Jumlah Kealpaan (KBM + Event)
+                // 4. Pre-fetch Jumlah Kealpaan (Presensi KBM + Kegiatan)
+                $semesterIds = Semester::where('tahun_pelajaran_id', $tahunPelajaranId)->pluck('id');
+
                 $alpaKbmMap = PresensiMurid::whereIn('murid_id', $kandidatArrayIds)
-                    ->where(function ($q) use ($tahunPelajaranId) {
-                        $q->where('tahun_pelajaran_id', $tahunPelajaranId)
-                            ->orWhereHas('jadwalPelajaran.ruangan', fn($r) => $r->where('tahun_pelajaran_id', $tahunPelajaranId));
+                    ->where(function ($q) use ($semesterIds, $tahunPelajaranId) {
+                        $q->whereHas('jadwalPelajaran.ruangan', fn($r) => $r->where('tahun_pelajaran_id', $tahunPelajaranId));
+                        if ($semesterIds->isNotEmpty()) {
+                            $q->orWhereIn('semester_id', $semesterIds);
+                        }
                     })
-                    ->where(function ($q) {
-                        $q->where('status', 'Alpha')->orWhere('status_kehadiran', 'Alpa');
-                    })
+                    ->whereIn('status', ['Alpha', 'Alpa'])
                     ->selectRaw('murid_id, count(*) as total')
                     ->groupBy('murid_id')
                     ->pluck('total', 'murid_id');
 
                 $alpaKegiatanMap = PresensiKegiatanMurid::whereIn('murid_id', $kandidatArrayIds)
-                    ->where('status', 'Alpha')
+                    ->whereIn('status', ['Alpha', 'Alpa'])
                     ->whereHas('ruangan', fn($r) => $r->where('tahun_pelajaran_id', $tahunPelajaranId))
                     ->selectRaw('murid_id, count(*) as total')
                     ->groupBy('murid_id')
                     ->pluck('total', 'murid_id');
 
-                // 5. Pre-fetch Poin Pelanggaran
-                $poinPelanggaranMap = PelanggaranMurid::whereIn('murid_id', $kandidatArrayIds)
-                    ->where('tahun_pelajaran_id', $tahunPelajaranId)
-                    ->selectRaw('murid_id, sum(poin) as total_poin')
-                    ->groupBy('murid_id')
+                // 5. Pre-fetch Poin Pelanggaran (kolom poin berada di referensi_pelanggarans)
+                $poinPelanggaranMap = DB::table('pelanggaran_murids')
+                    ->leftJoin('referensi_pelanggarans', 'pelanggaran_murids.referensi_pelanggaran_id', '=', 'referensi_pelanggarans.id')
+                    ->whereIn('pelanggaran_murids.murid_id', $kandidatArrayIds)
+                    ->where('pelanggaran_murids.tahun_pelajaran_id', $tahunPelajaranId)
+                    ->selectRaw('pelanggaran_murids.murid_id, COALESCE(SUM(referensi_pelanggarans.poin), 0) as total_poin')
+                    ->groupBy('pelanggaran_murids.murid_id')
                     ->pluck('total_poin', 'murid_id');
 
                 foreach ($kandidatMuridIds as $muridId) {
                     $murid = $muridsMap->get($muridId);
-                    if (!$murid) continue;
+                    if (!$murid) {
+                        continue;
+                    }
 
                     $penempatan = $penempatansMap->get($muridId);
                     $ruanganNama = $penempatan ? $penempatan->nama_ruangan : '-';
@@ -145,16 +172,16 @@ class BintangMadrasahController extends Controller
                     $nilaiKandidat = $nilaiKandidatMap->get($muridId, collect());
                     $rataRata = $nilaiKandidat->count() > 0 ? round($nilaiKandidat->sum('nilai') / $nilaiKandidat->count(), 2) : 0;
 
-                    $jumlahAlpa = ($alpaKbmMap->get($muridId, 0)) + ($alpaKegiatanMap->get($muridId, 0));
-                    $poinPelanggaran = $poinPelanggaranMap->get($muridId, 0);
+                    $jumlahAlpa = (int) $alpaKbmMap->get($muridId, 0) + (int) $alpaKegiatanMap->get($muridId, 0);
+                    $poinPelanggaran = (int) $poinPelanggaranMap->get($muridId, 0);
 
-                    $bintangMadrasah->push((object)[
+                    $bintangMadrasah->push((object) [
                         'murid' => $murid,
                         'ruangan_nama' => $ruanganNama,
                         'level_nama' => $levelNama,
                         'rata_rata' => $rataRata,
                         'jumlah_alpa' => $jumlahAlpa,
-                        'poin_pelanggaran' => $poinPelanggaran
+                        'poin_pelanggaran' => $poinPelanggaran,
                     ]);
                 }
             }

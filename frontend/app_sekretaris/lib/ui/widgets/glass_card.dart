@@ -46,47 +46,39 @@ class GlassCard extends StatelessWidget {
             : Colors.transparent);
 
     final cardRadius = BorderRadius.circular(borderRadius);
+    final hasTap = onTap != null || onLongPress != null;
 
-    Widget cardWidget = Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: effectiveBg,
+    final Widget paddedChild = Padding(padding: padding, child: child);
+
+    Widget cardWidget = Material(
+      color: effectiveBg,
+      shape: RoundedRectangleBorder(
         borderRadius: cardRadius,
-        border: effectiveBorder == Colors.transparent
-            ? null
-            : Border.all(color: effectiveBorder, width: 0.8),
+        side: effectiveBorder == Colors.transparent
+            ? BorderSide.none
+            : BorderSide(color: effectiveBorder, width: 0.8),
       ),
-      child: Material(
-        type: MaterialType.transparency,
-        borderRadius: cardRadius,
-        clipBehavior: Clip.antiAlias,
-        child: child,
-      ),
+      clipBehavior: Clip.antiAlias,
+      child: hasTap
+          ? InkWell(
+              onTap: onTap,
+              onLongPress: onLongPress,
+              borderRadius: cardRadius,
+              splashColor: colorScheme.primary.withValues(alpha: 0.10),
+              highlightColor: colorScheme.primary.withValues(alpha: 0.05),
+              child: paddedChild,
+            )
+          : paddedChild,
     );
 
-    if (onTap != null || onLongPress != null) {
-      cardWidget = Material(
-        color: Colors.transparent,
+    if (hasTap && enablePressAnimation) {
+      cardWidget = M3ScaleOnPress(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        pressedScale: 0.97,
         borderRadius: cardRadius,
-        child: InkWell(
-          onTap: onTap,
-          onLongPress: onLongPress,
-          borderRadius: cardRadius,
-          splashColor: colorScheme.primary.withValues(alpha: 0.10),
-          highlightColor: colorScheme.primary.withValues(alpha: 0.05),
-          child: cardWidget,
-        ),
+        child: cardWidget,
       );
-
-      if (enablePressAnimation) {
-        cardWidget = M3ScaleOnPress(
-          onTap: onTap,
-          onLongPress: onLongPress,
-          pressedScale: 0.97,
-          borderRadius: cardRadius,
-          child: cardWidget,
-        );
-      }
     }
 
     if (margin != EdgeInsets.zero) {

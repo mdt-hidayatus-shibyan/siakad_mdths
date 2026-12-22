@@ -223,15 +223,15 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         Center(
                           child: Container(
-                            width: 110,
-                            height: 110,
+                            width: 100,
+                            height: 100,
                             decoration: BoxDecoration(
                               color: isDark
                                   ? colorScheme.surfaceContainerHigh
                                   : colorScheme.primaryContainer.withValues(
                                       alpha: 0.5,
                                     ),
-                              borderRadius: BorderRadius.circular(28),
+                              borderRadius: BorderRadius.circular(24),
                               border: Border.all(
                                 color: colorScheme.primary.withValues(
                                   alpha: 0.2,
@@ -239,8 +239,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                 width: 1.5,
                               ),
                             ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
+                            padding: const EdgeInsets.all(14),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
                               child: Image.asset(
                                 'assets/logo_mdt.png',
                                 fit: BoxFit.contain,
@@ -338,8 +339,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   M3StaggeredFadeSlide(
                     index: 1,
                     child: GlassCard(
-                      padding: const EdgeInsets.all(22),
-                      borderRadius: 24,
+                      padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+                      borderRadius: 28,
                       enablePressAnimation: false,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -437,14 +438,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ? null
                                   : _handleLogin,
                               pressedScale: 0.96,
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(12),
                               child: FilledButton(
                                 onPressed: authProvider.isLoading
                                     ? null
                                     : _handleLogin,
                                 style: FilledButton.styleFrom(
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
                                 ),
                                 child: authProvider.isLoading

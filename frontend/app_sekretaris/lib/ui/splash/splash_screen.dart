@@ -96,7 +96,7 @@ class _SplashScreenState extends State<SplashScreen>
                     color: isDark
                         ? const Color(0xFF0F2313)
                         : AppColors.primaryContainerLight,
-                    borderRadius: BorderRadius.circular(26),
+                    borderRadius: BorderRadius.circular(24),
                     boxShadow: [
                       BoxShadow(
                         color:
@@ -109,8 +109,9 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                     ],
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(14),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
                     child: Image.asset(
                       'assets/logo_mdt.png',
                       fit: BoxFit.contain,
