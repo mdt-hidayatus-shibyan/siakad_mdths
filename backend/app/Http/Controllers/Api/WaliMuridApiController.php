@@ -25,21 +25,31 @@ use Illuminate\Support\Facades\Validator;
 class WaliMuridApiController extends Controller
 {
     /**
-     * Dapatkan data Wali Murid berdasarkan user session atau parameter (untuk Admin)
+     * Dapatkan data Wali Murid berdasarkan relasi user_id resmi (atau fallback kompatibilitas / Admin)
      */
     private function resolveWali(Request $request): ?WaliMurid
     {
         $user = $request->user();
+        if (!$user) {
+            return null;
+        }
 
-        // 1. Akun Wali Murid yang sedang login via token
+        // 1. Utama: relasi resmi wali_murids.user_id
+        if ($user->waliMurid) {
+            return $user->waliMurid;
+        }
+
+        // 2. Fallback transisi akun lama berpola 'wali_<no_registrasi>'
         if (str_starts_with($user->username ?? '', 'wali_')) {
             $noReg = substr($user->username, 5);
             $wali = WaliMurid::where('no_registrasi', $noReg)->first();
-            if ($wali) return $wali;
+            if ($wali) {
+                return $wali;
+            }
         }
 
-        // 2. Jika user adalah administrator / staff
-        if ($user && $user->hasAnyRole(['administrator', 'staff'])) {
+        // 3. Jika user adalah administrator / staff (untuk preview/debug)
+        if ($user->hasAnyRole(['administrator', 'staff'])) {
             if ($request->filled('wali_id')) {
                 return WaliMurid::find($request->wali_id);
             }

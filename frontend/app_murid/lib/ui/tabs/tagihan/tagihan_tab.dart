@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/currency_formatter.dart';
+import '../../../core/utils/currency_helper.dart';
 import '../../../core/utils/haptic_helper.dart';
 import '../../../providers/dashboard_provider.dart';
 import '../../../providers/keuangan_provider.dart';
@@ -9,7 +9,6 @@ import '../../widgets/child_switcher_bar.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/glass_card.dart';
-import '../../widgets/modern_header.dart';
 import '../../widgets/segmented_tab_bar.dart';
 
 class TagihanTab extends StatefulWidget {
@@ -77,64 +76,53 @@ class _TagihanTabState extends State<TagihanTab>
                 subtitleText: 'Monitoring SPP & Biaya Pendidikan',
               )
             : null,
-        body: const EmptyStateWidget(
+        body: const EmptyStateView(
           icon: Icons.family_restroom_rounded,
           title: 'Pilih Murid Terlebih Dahulu',
-          subtitle: 'Silakan pilih profil anak pada menu Beranda.',
+          description: 'Silakan pilih profil anak pada menu Beranda.',
         ),
       );
     }
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+      appBar: const CustomAppBar(
+        titleText: 'Tagihan & Pembayaran',
+        subtitleText: 'Monitoring SPP, Tagihan Murid & Tagihan Wali',
+      ),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-              child: Row(
-                children: [
-                  if (widget.isFullScreen || Navigator.canPop(context)) ...[
-                    CircularIconButton(
-                      icon: Icons.chevron_left_rounded,
-                      iconSize: 26,
-                      onPressed: () => Navigator.of(context).pop(),
-                      tooltip: 'Kembali',
-                    ),
-                    const SizedBox(width: 12),
-                  ],
-                  const Expanded(
-                    child: ModernHeader(
-                      title: 'Tagihan & Pembayaran',
-                      subtitle:
-                          'Monitoring SPP, Tagihan Murid & Tagihan Wali Murid',
-                      icon: Icons.receipt_long_rounded,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
             // Multi-Child Switcher Bar
             const ChildSwitcherBar(),
 
             // 3 Segmented Tabs (SPP, Tagihan Murid, Tagihan Wali Murid)
-            SegmentedTabBar(
-              controller: _tabController,
-              tabs: const [
-                SegmentedTabBarItem(
-                  label: 'SPP Syahriyah',
-                  icon: Icons.credit_card_rounded,
-                ),
-                SegmentedTabBarItem(
-                  label: 'Tagihan Murid',
-                  icon: Icons.receipt_long_rounded,
-                ),
-                SegmentedTabBarItem(
-                  label: 'Tagihan Wali',
-                  icon: Icons.family_restroom_rounded,
-                ),
-              ],
+            AnimatedBuilder(
+              animation: _tabController,
+              builder: (context, _) {
+                return SegmentedTabBar(
+                  selectedIndex: _tabController.index,
+                  onTabChanged: (index) => _tabController.animateTo(index),
+                  items: const [
+                    SegmentedTabItem(
+                      label: 'SPP',
+                      activeIcon: Icons.credit_card_rounded,
+                      inactiveIcon: Icons.credit_card_outlined,
+                    ),
+                    SegmentedTabItem(
+                      label: 'Non-SPP',
+                      activeIcon: Icons.receipt_long_rounded,
+                      inactiveIcon: Icons.receipt_long_outlined,
+                    ),
+                    SegmentedTabItem(
+                      label: 'Tagihan Wali',
+                      activeIcon: Icons.family_restroom_rounded,
+                      inactiveIcon: Icons.family_restroom_outlined,
+                    ),
+                  ],
+                );
+              },
             ),
 
             Expanded(
@@ -177,10 +165,10 @@ class _TagihanTabState extends State<TagihanTab>
     final rekap = keuangan.rekapTagihan;
 
     if (sppList.isEmpty) {
-      return const EmptyStateWidget(
+      return const EmptyStateView(
         icon: Icons.credit_card_off_rounded,
         title: 'Belum Ada Tagihan SPP',
-        subtitle: 'Data tagihan SPP bulanan murid belum diatur oleh admin.',
+        description: 'Data tagihan SPP bulanan murid belum diatur oleh admin.',
       );
     }
 
@@ -199,7 +187,7 @@ class _TagihanTabState extends State<TagihanTab>
               children: [
                 _buildSummaryColumn(
                   'Total Target SPP',
-                  CurrencyFormatter.format(rekap.totalSpp),
+                  CurrencyHelper.format(rekap.totalSpp),
                   isDark ? Colors.white70 : Colors.black87,
                   isDark,
                 ),
@@ -210,7 +198,7 @@ class _TagihanTabState extends State<TagihanTab>
                 ),
                 _buildSummaryColumn(
                   'Total Terbayar',
-                  CurrencyFormatter.format(rekap.totalSppLunas),
+                  CurrencyHelper.format(rekap.totalSppLunas),
                   const Color(0xFF10B981),
                   isDark,
                 ),
@@ -221,7 +209,7 @@ class _TagihanTabState extends State<TagihanTab>
                 ),
                 _buildSummaryColumn(
                   'Tunggakan',
-                  CurrencyFormatter.format(rekap.totalSppTunggakan),
+                  CurrencyHelper.format(rekap.totalSppTunggakan),
                   rekap.totalSppTunggakan > 0
                       ? AppColors.roseDanger
                       : const Color(0xFF10B981),
@@ -305,7 +293,7 @@ class _TagihanTabState extends State<TagihanTab>
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          CurrencyFormatter.format(spp.nominal),
+                          CurrencyHelper.format(spp.nominal),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
@@ -371,10 +359,10 @@ class _TagihanTabState extends State<TagihanTab>
     final rekap = keuangan.rekapTagihan;
 
     if (nonSppList.isEmpty) {
-      return const EmptyStateWidget(
+      return const EmptyStateView(
         icon: Icons.receipt_long_rounded,
         title: 'Tidak Ada Tagihan Non-SPP',
-        subtitle: 'Tidak ada tagihan berkala atau insidental untuk murid ini.',
+        description: 'Tidak ada tagihan berkala atau insidental untuk murid ini.',
       );
     }
 
@@ -393,7 +381,7 @@ class _TagihanTabState extends State<TagihanTab>
               children: [
                 _buildSummaryColumn(
                   'Total Target Non-SPP',
-                  CurrencyFormatter.format(rekap.totalNonSpp),
+                  CurrencyHelper.format(rekap.totalNonSpp),
                   isDark ? Colors.white70 : Colors.black87,
                   isDark,
                 ),
@@ -404,7 +392,7 @@ class _TagihanTabState extends State<TagihanTab>
                 ),
                 _buildSummaryColumn(
                   'Total Terbayar',
-                  CurrencyFormatter.format(rekap.totalNonSppLunas),
+                  CurrencyHelper.format(rekap.totalNonSppLunas),
                   const Color(0xFF10B981),
                   isDark,
                 ),
@@ -415,7 +403,7 @@ class _TagihanTabState extends State<TagihanTab>
                 ),
                 _buildSummaryColumn(
                   'Tunggakan',
-                  CurrencyFormatter.format(rekap.totalNonSppTunggakan),
+                  CurrencyHelper.format(rekap.totalNonSppTunggakan),
                   rekap.totalNonSppTunggakan > 0
                       ? AppColors.roseDanger
                       : const Color(0xFF10B981),
@@ -484,7 +472,7 @@ class _TagihanTabState extends State<TagihanTab>
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          CurrencyFormatter.format(tagihan.nominal),
+                          CurrencyHelper.format(tagihan.nominal),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
@@ -559,10 +547,10 @@ class _TagihanTabState extends State<TagihanTab>
     final wali = dashboard.dashboardData?.wali;
 
     if (waliList.isEmpty) {
-      return const EmptyStateWidget(
+      return const EmptyStateView(
         icon: Icons.family_restroom_rounded,
         title: 'Belum Ada Tagihan Wali Murid',
-        subtitle:
+        description:
             'Tidak ada tagihan keluarga (seperti infaq gedung, haflah, dll.) yang dibebankan kepada wali murid saat ini.',
       );
     }
@@ -582,7 +570,7 @@ class _TagihanTabState extends State<TagihanTab>
               children: [
                 _buildSummaryColumn(
                   'Total Tagihan Wali Murid',
-                  CurrencyFormatter.format(rekap.totalTagihan),
+                  CurrencyHelper.format(rekap.totalTagihan),
                   isDark ? Colors.white70 : Colors.black87,
                   isDark,
                 ),
@@ -593,7 +581,7 @@ class _TagihanTabState extends State<TagihanTab>
                 ),
                 _buildSummaryColumn(
                   'Total Terbayar',
-                  CurrencyFormatter.format(rekap.totalLunas),
+                  CurrencyHelper.format(rekap.totalLunas),
                   const Color(0xFF10B981),
                   isDark,
                 ),
@@ -604,7 +592,7 @@ class _TagihanTabState extends State<TagihanTab>
                 ),
                 _buildSummaryColumn(
                   'Tunggakan',
-                  CurrencyFormatter.format(rekap.totalTunggakan),
+                  CurrencyHelper.format(rekap.totalTunggakan),
                   rekap.totalTunggakan > 0
                       ? AppColors.roseDanger
                       : const Color(0xFF10B981),
@@ -743,7 +731,7 @@ class _TagihanTabState extends State<TagihanTab>
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              CurrencyFormatter.format(tagihan.nominal),
+                              CurrencyHelper.format(tagihan.nominal),
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,

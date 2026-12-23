@@ -75,6 +75,28 @@
                         <i class="bi bi-geo-alt text-zinc-400 text-[10px]"></i> {{ $wali->kampung->nama_kampung }}
                     </span>
 
+                    <!-- Status Akun Aplikasi Wali -->
+                    @if ($wali->user)
+                        @if ($wali->user->is_active)
+                            <span
+                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/20 text-[10px] font-black text-cyan-700 dark:text-cyan-300 tracking-wider shadow-2xs font-mono"
+                                title="Email: {{ $wali->user->email }}">
+                                <i class="bi bi-person-check-fill text-[10px]"></i> &#64;{{ $wali->user->username }}
+                            </span>
+                        @else
+                            <span
+                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/10 border border-rose-500/20 text-[10px] font-black text-rose-600 dark:text-rose-400 tracking-wider shadow-2xs font-mono"
+                                title="Akun Login Nonaktif">
+                                <i class="bi bi-person-slash text-[10px]"></i> &#64;{{ $wali->user->username }} (Nonaktif)
+                            </span>
+                        @endif
+                    @else
+                        <span
+                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 text-[10px] font-bold text-amber-700 dark:text-amber-400 tracking-wider shadow-2xs">
+                            <i class="bi bi-person-exclamation text-[10px]"></i> Belum Punya Akun
+                        </span>
+                    @endif
+
                 </div>
             </div>
         </div>
@@ -97,6 +119,13 @@
 
             <div class="flex items-center gap-1.5">
                 @can('update wali-murid')
+                    <a href="{{ route('wali-murid.akun.modal', $wali->id) }}"
+                        class="h-9 px-3 rounded-xl {{ $wali->user ? 'bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border-cyan-500/20' : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/20' }} border flex items-center justify-center gap-1.5 text-xs font-black transition-all hover:scale-105 active:scale-95 shadow-2xs outline-none action-modal"
+                        title="{{ $wali->user ? 'Kelola Akun & Reset Kata Sandi' : 'Buat Akun Aplikasi Wali' }}">
+                        <i class="bi {{ $wali->user ? 'bi-key-fill' : 'bi-person-plus-fill' }} text-xs"></i>
+                        <span class="hidden md:inline">{{ $wali->user ? 'Akun' : 'Buat Akun' }}</span>
+                    </a>
+
                     <a href="{{ route('wali-murid.edit', $wali->id) }}"
                         class="w-9 h-9 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 flex items-center justify-center transition-all hover:scale-105 active:scale-90 shadow-2xs outline-none"
                         title="Edit Data Keluarga">

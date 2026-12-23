@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/currency_formatter.dart';
+import '../../../core/utils/currency_helper.dart';
 import '../../../core/utils/haptic_helper.dart';
 import '../../../data/models/tabungan_model.dart';
 import '../../../providers/keuangan_provider.dart';
@@ -59,7 +59,7 @@ class _FormKomplainSetoranSheetState extends State<FormKomplainSetoranSheet> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) {
-      HapticHelper.error();
+      HapticHelper.warning();
       return;
     }
 
@@ -70,7 +70,7 @@ class _FormKomplainSetoranSheetState extends State<FormKomplainSetoranSheet> {
           backgroundColor: AppColors.roseDanger,
         ),
       );
-      HapticHelper.error();
+      HapticHelper.warning();
       return;
     }
 
@@ -78,12 +78,12 @@ class _FormKomplainSetoranSheetState extends State<FormKomplainSetoranSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Nominal klaim sama dengan nominal yang sudah tercatat (${CurrencyFormatter.format(widget.transaksi.nominal)}).',
+            'Nominal klaim sama dengan nominal yang sudah tercatat (${CurrencyHelper.format(widget.transaksi.nominal)}).',
           ),
           backgroundColor: AppColors.roseDanger,
         ),
       );
-      HapticHelper.error();
+      HapticHelper.warning();
       return;
     }
 
@@ -109,7 +109,7 @@ class _FormKomplainSetoranSheetState extends State<FormKomplainSetoranSheet> {
         ),
       );
     } else {
-      HapticHelper.error();
+      HapticHelper.warning();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(res['message'] ?? 'Gagal mengajukan komplain.'),
@@ -262,7 +262,7 @@ class _FormKomplainSetoranSheetState extends State<FormKomplainSetoranSheet> {
                           ),
                         ),
                         Text(
-                          CurrencyFormatter.format(widget.transaksi.nominal),
+                          CurrencyHelper.format(widget.transaksi.nominal),
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w900,
@@ -388,7 +388,7 @@ class _FormKomplainSetoranSheetState extends State<FormKomplainSetoranSheet> {
                         ],
                       ),
                       Text(
-                        '${_selisih >= 0 ? "+" : ""}${CurrencyFormatter.format(_selisih)}',
+                        '${_selisih >= 0 ? "+" : ""}${CurrencyHelper.format(_selisih)}',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w900,
@@ -534,7 +534,7 @@ class _FormKomplainSetoranSheetState extends State<FormKomplainSetoranSheet> {
             borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
-            CurrencyFormatter.format(amount),
+            CurrencyHelper.format(amount),
             style: TextStyle(
               fontSize: 11,
               fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,

@@ -4,15 +4,18 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Mail\SendOtpResetPasswordMail;
+use App\Models\Murid;
 use App\Models\Ruangan;
 use App\Models\TahunPelajaran;
 use App\Models\Ujian\PanitiaImni;
 use App\Models\Ikhtibar\PanitiaIkhtibar;
 use App\Models\User;
+use App\Models\WaliMurid;
 use App\Services\ActivityLogService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -20,6 +23,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 
 class AuthController extends Controller
 {
@@ -41,6 +45,10 @@ class AuthController extends Controller
 
         // 2. Deteksi Cerdas: Apakah ini Email atau Username?
         $login_type = filter_var($request->login_id, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
+        $appSource = $request->input('app_source') ?? $request->header('X-App-Source', 'app_ustadz');
+        $logPlatform = in_array($appSource, ['app_ustadz', 'app_sekretaris', 'app_murid'], true)
+            ? $appSource
+            : 'app_ustadz';
 
         $credentials = [
             $login_type => $request->login_id,
@@ -50,8 +58,29 @@ class AuthController extends Controller
         // 3. Coba Autentikasi
         if (Auth::attempt($credentials)) {
             $user = Auth::user();
-            $user->load('ustadz');
-            $appSource = $request->input('app_source') ?? $request->header('X-App-Source', 'app_ustadz');
+            $user->load(['ustadz', 'waliMurid.kampung', 'waliMurid.murids']);
+
+            // ====================================================
+            // GERBANG SERVER: Cek Status Aktif Akun
+            // ====================================================
+            if (!$user->is_active) {
+                if ($user->currentAccessToken()) {
+                    $user->currentAccessToken()->delete();
+                }
+
+                ActivityLogService::recordFailedLogin(
+                    $request,
+                    $logPlatform,
+                    $request->login_id,
+                    'Akun dinonaktifkan oleh administrator.',
+                    $user->id
+                );
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Akun Anda sedang dinonaktifkan. Silakan hubungi Admin Madrasah.'
+                ], 403);
+            }
 
             // ====================================================
             // GERBANG SERVER: Tolak Administrator dan Staff
@@ -63,7 +92,7 @@ class AuthController extends Controller
 
                 ActivityLogService::recordFailedLogin(
                     $request,
-                    $appSource === 'app_sekretaris' ? 'app_sekretaris' : 'app_ustadz',
+                    $logPlatform,
                     $request->login_id,
                     'Akses Ditolak! Role Administrator/Staff dilarang login di aplikasi mobile.',
                     $user->id
@@ -77,8 +106,50 @@ class AuthController extends Controller
 
             $tahunAktif = TahunPelajaran::where('is_active', true)->first();
 
+            // Gerbang Khusus Aplikasi Wali Murid (app_murid)
+            if ($appSource === 'app_murid') {
+                if (!$user->hasRole('wali-murid')) {
+                    ActivityLogService::recordFailedLogin(
+                        $request,
+                        'app_murid',
+                        $request->login_id,
+                        'Akun tidak memiliki role wali-murid.',
+                        $user->id
+                    );
+
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Akses Ditolak! Akun ini tidak terdaftar sebagai akun Wali Murid.',
+                    ], 403);
+                }
+
+                $wali = $user->waliMurid;
+                if (!$wali && str_starts_with((string) $user->username, 'wali_')) {
+                    $noReg = substr((string) $user->username, 5);
+                    $wali = WaliMurid::with(['kampung', 'murids'])->where('no_registrasi', $noReg)->first();
+                    if ($wali && $wali->user_id === null) {
+                        $wali->update(['user_id' => $user->id]);
+                        $user->setRelation('waliMurid', $wali);
+                    }
+                }
+
+                if (!$wali || !$wali->is_active) {
+                    ActivityLogService::recordFailedLogin(
+                        $request,
+                        'app_murid',
+                        $request->login_id,
+                        'Data keluarga Wali Murid tidak ditemukan atau berstatus nonaktif.',
+                        $user->id
+                    );
+
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Data keluarga Wali Murid tidak ditemukan atau berstatus nonaktif. Silakan hubungi Admin Madrasah.',
+                    ], 403);
+                }
+            }
             // Gerbang Khusus Aplikasi Sekretaris Ruangan
-            if ($appSource === 'app_sekretaris') {
+            elseif ($appSource === 'app_sekretaris') {
                 if (!$user->hasRole('sekretaris')) {
                     return response()->json([
                         'success' => false,
@@ -93,15 +164,26 @@ class AuthController extends Controller
                         'message' => 'Penugasan Sekretaris Ruangan Anda belum aktif pada Tahun Pelajaran ini.',
                     ], 403);
                 }
-            } elseif ($user->hasRole('sekretaris') && !$user->ustadz) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Akun Sekretaris Ruangan silakan login melalui aplikasi Sekretaris MDTHS.',
-                ], 403);
+            } else {
+                // Gerbang Aplikasi Ustadz: tolak akun yang hanya sekretaris atau hanya wali-murid
+                if ($user->hasRole('sekretaris') && !$user->ustadz) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Akun Sekretaris Ruangan silakan login melalui aplikasi Sekretaris MDTHS.',
+                    ], 403);
+                }
+
+                if ($user->hasRole('wali-murid') && !$user->ustadz) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Akun Wali Murid silakan login melalui aplikasi Wali MDTHS.',
+                    ], 403);
+                }
             }
 
             $userPayload = $this->buildMobileUserPayload($user, $tahunAktif);
-            $token = $user->createToken('MobileAppToken')->plainTextToken;
+            $tokenName = $appSource === 'app_murid' ? 'WaliAppToken' : 'MobileAppToken';
+            $token = $user->createToken($tokenName)->plainTextToken;
 
             // Update status online & last_seen_at
             $user->update([
@@ -110,7 +192,13 @@ class AuthController extends Controller
                 'is_logout'    => false,
             ]);
 
-            if ($appSource === 'app_sekretaris') {
+            if ($appSource === 'app_murid') {
+                ActivityLogService::recordLogin($request, $user, 'app_murid', "Login berhasil ke Aplikasi Wali Murid ({$userPayload['name']})", [
+                    'wali_id'       => $userPayload['wali_murid_id'],
+                    'no_registrasi' => $userPayload['no_registrasi'],
+                    'total_anak'    => $userPayload['total_anak'],
+                ]);
+            } elseif ($appSource === 'app_sekretaris') {
                 ActivityLogService::recordLogin($request, $user, 'app_sekretaris', "Login berhasil ke Aplikasi Sekretaris ({$userPayload['name']})", [
                     'ruangan_sekretaris'    => $userPayload['ruangan_sekretaris'],
                     'ruangan_sekretaris_id' => $userPayload['ruangan_sekretaris_id'],
@@ -130,13 +218,14 @@ class AuthController extends Controller
                 'message' => 'Login Berhasil',
                 'token' => $token,
                 'user' => $userPayload,
+                'maintenance' => getMobileMaintenanceStatus(),
             ], 200);
         }
 
         // Catat percobaan login gagal
         ActivityLogService::recordFailedLogin(
             $request,
-            'app_ustadz',
+            $logPlatform,
             $request->login_id,
             'Username/Email atau Kata Sandi salah.'
         );
@@ -148,44 +237,48 @@ class AuthController extends Controller
     }
 
     /**
-     * Login Khusus Aplikasi Murid / Wali Murid (app_murid)
-     * Autentikasi via No. Registrasi / No. KK / NISM Murid
+     * Aktivasi / Daftar Mandiri Akun Wali Murid — Langkah 1: Verifikasi Identitas Keluarga
      */
-    public function loginWali(Request $request)
+    public function registerWaliVerify(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'identifier' => 'required|string',
+            'identifier'         => 'required|string|max:100',
+            'verification_value' => 'required|string|max:50',
+            'verification_type'  => 'nullable|in:tanggal_lahir,no_hp_4',
+        ], [
+            'identifier.required'         => 'Masukkan No. Registrasi Wali, No. KK, atau NISM salah satu anak.',
+            'verification_value.required' => 'Masukkan Tanggal Lahir anak atau 4 digit terakhir No. HP terdaftar.',
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Input No. Registrasi atau NISM salah satu anak wajib diisi.',
-                'errors'  => $validator->errors()
+                'message' => $validator->errors()->first(),
+                'errors'  => $validator->errors(),
             ], 422);
         }
 
-        $idInput = trim($request->identifier);
+        $idInput = trim((string) $request->input('identifier'));
         $idHash = hash_sensitive($idInput);
 
-        // 1. Cari berdasarkan No. Registrasi Wali Murid
-        $wali = \App\Models\WaliMurid::with(['kampung', 'murids.ruangans'])
+        // 1. Cari Wali Murid aktif berdasarkan No. Registrasi atau No. KK
+        $wali = WaliMurid::with(['kampung', 'murids', 'user'])
+            ->where('is_active', true)
             ->where(function ($q) use ($idInput, $idHash) {
                 $q->where('no_registrasi', $idInput)
                     ->orWhere('no_kk_hash', $idHash);
             })
-            ->where('is_active', true)
             ->first();
 
-        // 2. Jika tidak ketemu, cari berdasarkan NISM / NISN Murid (salah satu anak)
+        // 2. Jika belum ditemukan, cari lewat NISM / NISN / NIK salah satu anak
         if (!$wali) {
-            $murid = \App\Models\Murid::where('nism', $idInput)
+            $murid = Murid::where('nism', $idInput)
                 ->orWhere('nisn', $idInput)
                 ->orWhere('nik_hash', $idHash)
                 ->first();
 
             if ($murid && $murid->wali_murid_id) {
-                $wali = \App\Models\WaliMurid::with(['kampung', 'murids.ruangans'])
+                $wali = WaliMurid::with(['kampung', 'murids', 'user'])
                     ->where('id', $murid->wali_murid_id)
                     ->where('is_active', true)
                     ->first();
@@ -197,392 +290,222 @@ class AuthController extends Controller
                 $request,
                 'app_murid',
                 $idInput,
-                'Data Wali/Murid tidak ditemukan atau status sedang nonaktif.'
+                'Verifikasi aktivasi mandiri gagal: data Wali Murid tidak ditemukan atau nonaktif.'
             );
 
             return response()->json([
                 'success' => false,
-                'message' => 'Data Wali/Murid tidak ditemukan atau status sedang nonaktif. Pastikan No. Registrasi atau NISM anak sudah benar.'
+                'message' => 'Data keluarga Wali Murid tidak ditemukan atau sedang nonaktif. Pastikan No. Registrasi, No. KK, atau NISM anak sudah benar.',
             ], 404);
         }
 
-        // Cek jika request hanya untuk validasi identitas (Step 1)
-        if ($request->boolean('check_only')) {
-            return response()->json([
-                'success'    => true,
-                'step'       => 'pin_required',
-                'wali_name'  => $wali->nama_kepala_keluarga,
-                'no_reg'     => $wali->no_registrasi,
-                'total_anak' => $wali->murids->where('status', 'Aktif')->count(),
-                'kampung'    => $wali->kampung->nama_kampung ?? '-',
-            ], 200);
-        }
-
-        // Verifikasi PIN Keamanan Ter-Hash (PIN default: 112233)
-        $inputPin = trim($request->input('pin', ''));
-
-        if (empty($inputPin)) {
+        // 3. Cek apakah sudah memiliki akun login
+        if ($wali->user_id !== null && $wali->user) {
             return response()->json([
                 'success' => false,
-                'message' => 'PIN keamanan wajib diisi.',
-                'step'    => 'pin_required'
-            ], 422);
+                'message' => 'Akun untuk keluarga ini sudah terdaftar. Silakan masuk menggunakan Username/Email Anda atau gunakan menu Lupa Kata Sandi.',
+            ], 409);
         }
 
-        $isPinValid = false;
-        $isPinChanged = (bool) $wali->is_pin_changed;
+        // 4. Verifikasi Faktor Kedua (Tanggal Lahir salah satu anak ATAU 4 digit terakhir No. HP Wali)
+        $verifRaw = trim((string) $request->input('verification_value'));
+        $verifType = $request->input('verification_type');
+        $isVerified = false;
 
-        if (!$isPinChanged) {
-            // Pengguna belum pernah mengubah PIN -> izinkan PIN default 112233
-            if ($inputPin === '112233') {
-                $isPinValid = true;
-                if (empty($wali->pin) || (!str_starts_with($wali->pin, '$2y$') && !str_starts_with($wali->pin, '$2a$') && !str_starts_with($wali->pin, '$2b$'))) {
-                    $wali->pin = Hash::make('112233');
-                    $wali->save();
-                }
-            } elseif (!empty($wali->pin)) {
-                // Atau cek jika pin sudah terisi hash lain
-                if (str_starts_with($wali->pin, '$2y$') || str_starts_with($wali->pin, '$2a$') || str_starts_with($wali->pin, '$2b$')) {
-                    $isPinValid = Hash::check($inputPin, $wali->pin);
-                } else {
-                    $isPinValid = ($wali->pin === $inputPin);
-                }
-            }
-        } else {
-            // Pengguna SUDAH mengubah PIN -> WAJIB cocok dengan PIN kustom yang tersimpan
-            if (!empty($wali->pin)) {
-                if (str_starts_with($wali->pin, '$2y$') || str_starts_with($wali->pin, '$2a$') || str_starts_with($wali->pin, '$2b$')) {
-                    try {
-                        $isPinValid = Hash::check($inputPin, $wali->pin);
-                    } catch (\Throwable $e) {
-                        $isPinValid = false;
-                    }
-                } else {
-                    if ($wali->pin === $inputPin) {
-                        $wali->pin = Hash::make($inputPin);
-                        $wali->save();
-                        $isPinValid = true;
-                    }
+        // Cek 4 digit terakhir No. HP Wali
+        if ($verifType === null || $verifType === 'no_hp_4') {
+            $waliHpDigits = preg_replace('/[^0-9]/', '', (string) ($wali->no_hp ?? ''));
+            $inputDigits = preg_replace('/[^0-9]/', '', $verifRaw);
+            if (strlen($waliHpDigits) >= 4 && strlen($inputDigits) === 4) {
+                if (substr($waliHpDigits, -4) === $inputDigits) {
+                    $isVerified = true;
                 }
             }
         }
 
-        if (!$isPinValid) {
-            $errorMessage = $isPinChanged
-                ? 'PIN keamanan yang Anda masukkan salah.'
-                : 'PIN keamanan yang Anda masukkan salah. (PIN default: 112233)';
+        // Cek Tanggal Lahir salah satu anak (YYYY-MM-DD / DD-MM-YYYY / DD/MM/YYYY)
+        if (!$isVerified && ($verifType === null || $verifType === 'tanggal_lahir')) {
+            $parsedDate = null;
+            foreach (['Y-m-d', 'd-m-Y', 'd/m/Y', 'Y/m/d'] as $fmt) {
+                try {
+                    $dt = Carbon::createFromFormat($fmt, $verifRaw);
+                    if ($dt && $dt->format($fmt) === $verifRaw) {
+                        $parsedDate = $dt->format('Y-m-d');
+                        break;
+                    }
+                } catch (\Throwable $e) {
+                    // lanjut format berikutnya
+                }
+            }
 
+            if ($parsedDate) {
+                foreach ($wali->murids as $anak) {
+                    if (!empty($anak->tanggal_lahir)) {
+                        try {
+                            if (Carbon::parse($anak->tanggal_lahir)->format('Y-m-d') === $parsedDate) {
+                                $isVerified = true;
+                                break;
+                            }
+                        } catch (\Throwable $e) {
+                            // abaikan format tanggal tidak valid
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!$isVerified) {
             ActivityLogService::recordFailedLogin(
                 $request,
                 'app_murid',
                 $idInput,
-                $errorMessage
+                'Verifikasi faktor kedua aktivasi akun Wali Murid tidak cocok.'
             );
 
             return response()->json([
                 'success' => false,
-                'message' => $errorMessage,
-                'step'    => 'pin_required'
-            ], 401);
-        }
-
-        // Akun virtual untuk session token wali murid
-        $user = \App\Models\User::firstOrCreate(
-            ['username' => 'wali_' . $wali->no_registrasi],
-            [
-                'name'      => $wali->nama_kepala_keluarga,
-                'email'     => 'wali_' . $wali->no_registrasi . '@mdthidayatusshibyan.sch.id',
-                'password'  => Hash::make('wali_' . $wali->no_registrasi),
-                'is_active' => true,
-            ]
-        );
-
-        // Pastikan role 'wali-murid' telah ditetapkan ke akun user
-        if (!$user->hasRole('wali-murid')) {
-            $role = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'wali-murid', 'guard_name' => 'web']);
-            $user->assignRole($role);
-        }
-
-        // Sinkronisasi nama jika kepala keluarga telah diubah di master data
-        if ($user->name !== $wali->nama_kepala_keluarga) {
-            $user->update(['name' => $wali->nama_kepala_keluarga]);
-        }
-
-        $token = $user->createToken('WaliAppToken')->plainTextToken;
-
-        // Update status online & last_seen_at
-        $user->update([
-            'last_seen_at' => Carbon::now(),
-            'is_login'     => true,
-            'is_logout'    => false,
-        ]);
-
-        // Catat riwayat login Wali Murid ke ActivityLog
-        ActivityLogService::recordLogin($request, $user, 'app_murid', "Login berhasil ke Aplikasi Wali Murid ({$wali->nama_kepala_keluarga})", [
-            'wali_id'       => $wali->id,
-            'no_registrasi' => $wali->no_registrasi,
-            'no_kk'         => $wali->no_kk,
-            'total_anak'    => $wali->murids->where('status', 'Aktif')->count(),
-        ]);
-
-        return response()->json([
-            'success'        => true,
-            'message'        => 'Login Berhasil',
-            'token'          => $token,
-            'role'           => $user->roles->first()->name ?? 'wali-murid',
-            'is_first_login' => !(bool) $wali->is_pin_changed,
-            'wali'           => [
-                'id'                   => $wali->id,
-                'no_registrasi'        => $wali->no_registrasi,
-                'no_kk'                => $wali->no_kk,
-                'nama_kepala_keluarga' => $wali->nama_kepala_keluarga,
-                'kepala_keluarga'      => $wali->kepala_keluarga,
-                'no_hp'                => $wali->no_hp,
-                'alamat'               => $wali->alamat_detail,
-                'kampung'              => $wali->kampung->nama_kampung ?? '-',
-                'total_anak'           => $wali->murids->where('status', 'Aktif')->count(),
-                'is_first_login'       => !(bool) $wali->is_pin_changed,
-                'is_pin_changed'       => (bool) $wali->is_pin_changed,
-            ]
-        ], 200);
-    }
-
-    /**
-     * Login Cepat Wali Murid via Pemindaian QR Code (Kartu Pelajar / Kartu Santri)
-     */
-    public function loginQr(Request $request)
-    {
-        $validator = Validator::make($request->all(), [
-            'qr_data' => 'required|string',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Data QR Code tidak valid atau kosong.',
-                'errors'  => $validator->errors()
+                'message' => 'Data verifikasi keamanan tidak cocok. Pastikan Tanggal Lahir salah satu anak (YYYY-MM-DD) atau 4 digit terakhir No. HP terdaftar sudah benar.',
             ], 422);
         }
 
-        $rawInput = trim($request->input('qr_data'));
-        $wali = null;
-        $murid = null;
+        // 5. Terbitkan registration_token sementara (berlaku 15 menit)
+        $registrationToken = Str::random(64);
+        Cache::put("wali_register:{$registrationToken}", [
+            'wali_murid_id' => $wali->id,
+        ], now()->addMinutes(15));
 
-        // 1. Coba decode jika QR berupa JSON payload
-        $jsonData = json_decode($rawInput, true);
-        if (is_array($jsonData)) {
-            // Cek identifier dari JSON
-            $noReg = $jsonData['no_registrasi'] ?? $jsonData['no_reg'] ?? null;
-            $waliId = $jsonData['wali_id'] ?? null;
-            $nism = $jsonData['nism'] ?? null;
-
-            if ($noReg || $waliId) {
-                $wali = \App\Models\WaliMurid::with(['kampung', 'murids.ruangans'])
-                    ->where('is_active', true)
-                    ->where(function ($q) use ($noReg, $waliId) {
-                        if ($noReg) $q->where('no_registrasi', $noReg);
-                        if ($waliId) $q->orWhere('id', $waliId);
-                    })
-                    ->first();
-            }
-
-            if (!$wali && $nism) {
-                $murid = \App\Models\Murid::where('nism', $nism)->first();
-                if ($murid && $murid->wali_murid_id) {
-                    $wali = \App\Models\WaliMurid::with(['kampung', 'murids.ruangans'])
-                        ->where('id', $murid->wali_murid_id)
-                        ->where('is_active', true)
-                        ->first();
-                }
-            }
-        }
-
-        // 2. Jika bukan JSON atau tidak ketemu via JSON, coba cari sebagai raw identifier (NISM, No Reg, No KK)
-        if (!$wali) {
-            $idHash = hash_sensitive($rawInput);
-
-            // Cari via no_registrasi atau no_kk_hash
-            $wali = \App\Models\WaliMurid::with(['kampung', 'murids.ruangans'])
-                ->where('is_active', true)
-                ->where(function ($q) use ($rawInput, $idHash) {
-                    $q->where('no_registrasi', $rawInput)
-                        ->orWhere('no_kk_hash', $idHash);
-                })
-                ->first();
-
-            // Cari via NISM / NISN / NIK Murid
-            if (!$wali) {
-                $murid = \App\Models\Murid::where('nism', $rawInput)
-                    ->orWhere('nisn', $rawInput)
-                    ->orWhere('nik_hash', $idHash)
-                    ->first();
-
-                if ($murid && $murid->wali_murid_id) {
-                    $wali = \App\Models\WaliMurid::with(['kampung', 'murids.ruangans'])
-                        ->where('id', $murid->wali_murid_id)
-                        ->where('is_active', true)
-                        ->first();
-                }
-            }
-        }
-
-        if (!$wali) {
-            ActivityLogService::recordFailedLogin(
-                $request,
-                'app_murid',
-                substr($rawInput, 0, 50),
-                'QR Code tidak dikenali atau akun Wali Murid sedang nonaktif.'
-            );
-
-            return response()->json([
-                'success' => false,
-                'message' => 'QR Code tidak valid atau data Wali Murid tidak ditemukan. Pastikan Anda memindai Kartu Santri / Akses Resmi MDT Hidayatus Shibyan.'
-            ], 404);
-        }
-
-        // Akun virtual untuk session token wali murid
-        $user = \App\Models\User::firstOrCreate(
-            ['username' => 'wali_' . $wali->no_registrasi],
-            [
-                'name'      => $wali->nama_kepala_keluarga,
-                'email'     => 'wali_' . $wali->no_registrasi . '@mdthidayatusshibyan.sch.id',
-                'password'  => Hash::make('wali_' . $wali->no_registrasi),
-                'is_active' => true,
-            ]
-        );
-
-        // Pastikan role 'wali-murid' telah ditetapkan ke akun user
-        if (!$user->hasRole('wali-murid')) {
-            $role = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'wali-murid', 'guard_name' => 'web']);
-            $user->assignRole($role);
-        }
-
-        // Sinkronisasi nama jika kepala keluarga telah diubah di master data
-        if ($user->name !== $wali->nama_kepala_keluarga) {
-            $user->update(['name' => $wali->nama_kepala_keluarga]);
-        }
-
-        $token = $user->createToken('WaliAppToken')->plainTextToken;
-
-        // Update status online & last_seen_at
-        $user->update([
-            'last_seen_at' => Carbon::now(),
-            'is_login'     => true,
-            'is_logout'    => false,
-        ]);
-
-        // Catat riwayat login Wali Murid ke ActivityLog
-        ActivityLogService::recordLogin($request, $user, 'app_murid', "Login berhasil via QR Code Kartu Santri ke Aplikasi Wali Murid ({$wali->nama_kepala_keluarga})", [
-            'wali_id'       => $wali->id,
-            'no_registrasi' => $wali->no_registrasi,
-            'no_kk'         => $wali->no_kk,
-            'login_via'     => 'QR_CODE_SCAN',
-            'total_anak'    => $wali->murids->where('status', 'Aktif')->count(),
-        ]);
-
-        return response()->json([
-            'success'        => true,
-            'message'        => 'Login via QR Code Berhasil',
-            'token'          => $token,
-            'role'           => $user->roles->first()->name ?? 'wali-murid',
-            'is_first_login' => !(bool) $wali->is_pin_changed,
-            'wali'           => [
-                'id'                   => $wali->id,
-                'no_registrasi'        => $wali->no_registrasi,
-                'no_kk'                => $wali->no_kk,
-                'nama_kepala_keluarga' => $wali->nama_kepala_keluarga,
-                'kepala_keluarga'      => $wali->kepala_keluarga,
-                'no_hp'                => $wali->no_hp,
-                'alamat'               => $wali->alamat_detail,
-                'kampung'              => $wali->kampung->nama_kampung ?? '-',
-                'total_anak'           => $wali->murids->where('status', 'Aktif')->count(),
-                'is_first_login'       => !(bool) $wali->is_pin_changed,
-                'is_pin_changed'       => (bool) $wali->is_pin_changed,
-            ]
-        ], 200);
-    }
-
-    /**
-     * Update PIN Keamanan Wali Murid
-     */
-    public function updatePinWali(Request $request)
-    {
-        $validator = Validator::make($request->all(), [
-            'pin_lama' => 'required|string',
-            'pin_baru' => 'required|string|min:6|max:6|regex:/^[0-9]+$/',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'PIN baru harus terdiri dari 6 digit angka.',
-                'errors'  => $validator->errors()
-            ], 422);
-        }
-
-        $user = $request->user();
-        if (!str_starts_with($user->username ?? '', 'wali_')) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Akses hanya untuk akun Wali Murid.'
-            ], 403);
-        }
-
-        $noReg = substr($user->username, 5);
-        $wali = \App\Models\WaliMurid::where('no_registrasi', $noReg)->first();
-
-        if (!$wali) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Data Wali Murid tidak ditemukan.'
-            ], 404);
-        }
-
-        $currentPin = $wali->pin;
-        $isOldPinValid = false;
-
-        if (!empty($currentPin)) {
-            if (str_starts_with($currentPin, '$2y$') || str_starts_with($currentPin, '$2a$') || str_starts_with($currentPin, '$2b$')) {
-                try {
-                    if (Hash::check($request->pin_lama, $currentPin)) {
-                        $isOldPinValid = true;
-                    }
-                } catch (\Throwable $e) {
-                    $isOldPinValid = false;
-                }
-            } else {
-                if ($currentPin === $request->pin_lama) {
-                    $isOldPinValid = true;
-                }
-            }
-        } else {
-            if ($request->pin_lama === '112233') {
-                $isOldPinValid = true;
-            }
-        }
-
-        if (!$isOldPinValid) {
-            return response()->json([
-                'success' => false,
-                'message' => 'PIN lama yang Anda masukkan tidak sesuai.'
-            ], 400);
-        }
-
-        // Simpan PIN baru dalam bentuk Bcrypt Hash dan tandai is_pin_changed = true
-        $wali->update([
-            'pin'            => Hash::make($request->pin_baru),
-            'is_pin_changed' => true,
-        ]);
-
-        // Keamanan: Revoke token sesi di perangkat lain agar wajib login ulang dengan PIN baru
-        if ($user && $user->currentAccessToken()) {
-            $user->tokens()->where('id', '!=', $user->currentAccessToken()->id)->delete();
-        }
+        $activeChildren = $wali->murids->where('status', 'Aktif');
+        $cleanReg = preg_replace('/[^a-zA-Z0-9._-]/', '', (string) ($wali->no_registrasi ?: $wali->id));
 
         return response()->json([
             'success' => true,
-            'message' => 'PIN keamanan berhasil diperbarui.'
+            'message' => 'Identitas keluarga terverifikasi! Silakan buat Username, Email, dan Kata Sandi akun Anda.',
+            'data'    => [
+                'registration_token' => $registrationToken,
+                'expired_in_minutes' => 15,
+                'suggested_username' => 'wali_' . strtolower($cleanReg),
+                'wali'               => [
+                    'no_registrasi'        => $wali->no_registrasi,
+                    'nama_kepala_keluarga' => $wali->nama_kepala_keluarga,
+                    'kampung'              => $wali->kampung->nama_kampung ?? '-',
+                    'no_hp'                => $wali->no_hp,
+                    'total_anak'           => $activeChildren->count(),
+                    'anak_names'           => $activeChildren->pluck('nama_lengkap')->values()->toArray(),
+                ],
+            ],
         ], 200);
+    }
+
+    /**
+     * Aktivasi / Daftar Mandiri Akun Wali Murid — Langkah 2: Simpan Kredensial & Auto-Login
+     */
+    public function registerWaliComplete(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'registration_token' => 'required|string',
+            'username'           => 'required|string|min:4|max:50|alpha_dash|unique:users,username',
+            'email'              => 'required|email|max:150|unique:users,email',
+            'no_hp'              => 'nullable|string|max:20',
+            'password'           => 'required|string|min:6|confirmed',
+        ], [
+            'registration_token.required' => 'Token verifikasi tidak ditemukan. Silakan ulangi proses verifikasi.',
+            'username.required'           => 'Username wajib diisi.',
+            'username.min'                => 'Username minimal 4 karakter.',
+            'username.alpha_dash'         => 'Username hanya boleh berisi huruf, angka, tanda strip (-), atau garis bawah (_).',
+            'username.unique'             => 'Username ini sudah digunakan oleh akun lain.',
+            'email.required'              => 'Alamat email wajib diisi (digunakan untuk Lupa Kata Sandi).',
+            'email.email'                 => 'Format alamat email tidak valid.',
+            'email.unique'                => 'Alamat email ini sudah digunakan oleh akun lain.',
+            'password.required'           => 'Kata sandi wajib diisi.',
+            'password.min'                => 'Kata sandi minimal 6 karakter.',
+            'password.confirmed'          => 'Konfirmasi kata sandi tidak cocok.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first(),
+                'errors'  => $validator->errors(),
+            ], 422);
+        }
+
+        $cacheKey = 'wali_register:' . trim((string) $request->input('registration_token'));
+        $cached = Cache::get($cacheKey);
+
+        if (!$cached || empty($cached['wali_murid_id'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Sesi verifikasi aktivasi akun telah kadaluarsa. Silakan ulangi langkah verifikasi identitas.',
+            ], 400);
+        }
+
+        $waliId = (int) $cached['wali_murid_id'];
+
+        try {
+            $user = DB::transaction(function () use ($request, $waliId) {
+                $wali = WaliMurid::where('id', $waliId)->lockForUpdate()->first();
+
+                if (!$wali || !$wali->is_active) {
+                    abort(response()->json([
+                        'success' => false,
+                        'message' => 'Data keluarga Wali Murid tidak ditemukan atau sedang nonaktif.',
+                    ], 404));
+                }
+
+                if ($wali->user_id !== null) {
+                    abort(response()->json([
+                        'success' => false,
+                        'message' => 'Akun untuk keluarga ini sudah terdaftar. Silakan langsung masuk.',
+                    ], 409));
+                }
+
+                $newUser = User::create([
+                    'name'         => $wali->nama_kepala_keluarga,
+                    'username'     => trim((string) $request->username),
+                    'email'        => trim((string) $request->email),
+                    'password'     => Hash::make($request->password),
+                    'is_active'    => true,
+                    'last_seen_at' => Carbon::now(),
+                    'is_login'     => true,
+                    'is_logout'    => false,
+                ]);
+
+                $role = Role::firstOrCreate(['name' => 'wali-murid', 'guard_name' => 'web']);
+                $newUser->assignRole($role);
+
+                $waliUpdates = ['user_id' => $newUser->id];
+                if ($request->filled('no_hp')) {
+                    $waliUpdates['no_hp'] = trim((string) $request->no_hp);
+                }
+                $wali->update($waliUpdates);
+
+                return $newUser;
+            });
+        } catch (\Illuminate\Http\Exceptions\HttpResponseException $e) {
+            return $e->getResponse();
+        }
+
+        Cache::forget($cacheKey);
+
+        $user->load(['ustadz', 'waliMurid.kampung', 'waliMurid.murids']);
+        $tahunAktif = TahunPelajaran::where('is_active', true)->first();
+        $userPayload = $this->buildMobileUserPayload($user, $tahunAktif);
+        $token = $user->createToken('WaliAppToken')->plainTextToken;
+
+        ActivityLogService::recordLogin($request, $user, 'app_murid', "Aktivasi akun mandiri & login berhasil ({$userPayload['name']})", [
+            'wali_id'       => $userPayload['wali_murid_id'],
+            'no_registrasi' => $userPayload['no_registrasi'],
+            'total_anak'    => $userPayload['total_anak'],
+            'via'           => 'SELF_REGISTER',
+        ]);
+
+        return response()->json([
+            'success'     => true,
+            'message'     => 'Akun Wali Murid berhasil diaktifkan! Selamat datang di Wali - MDTHS.',
+            'token'       => $token,
+            'user'        => $userPayload,
+            'maintenance' => getMobileMaintenanceStatus(),
+        ], 201);
     }
 
     /**
@@ -603,7 +526,7 @@ class AuthController extends Controller
         }
 
         $loginId = $request->login_id;
-        $user = User::with('ustadz')
+        $user = User::with(['ustadz', 'waliMurid'])
             ->where('email', $loginId)
             ->orWhere('username', $loginId)
             ->first();
@@ -627,11 +550,13 @@ class AuthController extends Controller
             ]
         );
 
-        $namaUstadz = $user->ustadz->nama_lengkap ?? $user->name;
+        $namaPenerima = $user->ustadz->nama_lengkap
+            ?? $user->waliMurid->nama_kepala_keluarga
+            ?? $user->name;
 
         // Kirim Email OTP via SMTP
         try {
-            Mail::to($user->email)->send(new SendOtpResetPasswordMail($namaUstadz, $otp, 15));
+            Mail::to($user->email)->send(new SendOtpResetPasswordMail($namaPenerima, $otp, 15));
         } catch (\Throwable $e) {
             Log::error('Gagal mengirim email OTP reset password ke ' . $user->email . ': ' . $e->getMessage());
             return response()->json([
@@ -814,17 +739,18 @@ class AuthController extends Controller
 
     public function profile(Request $request)
     {
-        $user = $request->user()->load('ustadz');
+        $user = $request->user()->load(['ustadz', 'waliMurid.kampung', 'waliMurid.murids']);
         $tahunAktif = TahunPelajaran::where('is_active', true)->first();
 
         return response()->json([
             'success' => true,
             'user' => $this->buildMobileUserPayload($user, $tahunAktif),
+            'maintenance' => getMobileMaintenanceStatus(),
         ], 200);
     }
 
     /**
-     * Payload user terpadu untuk aplikasi mobile (Ustadz & Sekretaris Ruangan).
+     * Payload user terpadu untuk aplikasi mobile (Ustadz, Sekretaris Ruangan, & Wali Murid).
      */
     private function buildMobileUserPayload(User $user, ?TahunPelajaran $tahunAktif): array
     {
@@ -862,6 +788,12 @@ class AuthController extends Controller
         $ruanganSekretaris = $sekretarisAssignment?->ruangan;
         $muridSekretaris = $sekretarisAssignment?->murid;
 
+        $isWaliMurid = $user->hasRole('wali-murid');
+        $waliMurid = $isWaliMurid ? $user->waliMurid : null;
+        if ($waliMurid && !$waliMurid->relationLoaded('kampung')) {
+            $waliMurid->load(['kampung', 'murids']);
+        }
+
         $photoUrl = null;
         if ($user->ustadz && $user->ustadz->foto) {
             $photoUrl = asset('storage/' . $user->ustadz->foto);
@@ -871,10 +803,12 @@ class AuthController extends Controller
 
         $displayName = $user->ustadz->nama_lengkap
             ?? $muridSekretaris?->nama_lengkap
+            ?? $waliMurid?->nama_kepala_keluarga
             ?? $user->name;
 
         $rolesList = $user->getRoleNames()->values()->toArray();
-        $primaryRole = $user->roles->first()->name ?? ($isSekretaris ? 'sekretaris' : 'ustadz');
+        $primaryRole = $user->roles->first()->name
+            ?? ($isWaliMurid ? 'wali-murid' : ($isSekretaris ? 'sekretaris' : 'ustadz'));
 
         return [
             'id' => $user->id,
@@ -892,8 +826,8 @@ class AuthController extends Controller
             'jenis_kelamin' => $user->ustadz->jenis_kelamin ?? $muridSekretaris?->jenis_kelamin ?? 'L',
             'tempat_lahir' => $user->ustadz->tempat_lahir ?? $muridSekretaris?->tempat_lahir ?? null,
             'tanggal_lahir' => $user->ustadz && $user->ustadz->tanggal_lahir ? Carbon::parse($user->ustadz->tanggal_lahir)->format('Y-m-d') : null,
-            'alamat' => $user->ustadz->alamat ?? $muridSekretaris?->alamat ?? null,
-            'no_hp' => $user->ustadz->no_hp ?? $sekretarisAssignment?->no_hp ?? null,
+            'alamat' => $user->ustadz->alamat ?? $muridSekretaris?->alamat ?? $waliMurid?->alamat_detail ?? null,
+            'no_hp' => $user->ustadz->no_hp ?? $sekretarisAssignment?->no_hp ?? $waliMurid?->no_hp ?? null,
             'no_hp_sekretaris' => $sekretarisAssignment?->no_hp,
             'tahun_mulai_mengajar' => $user->ustadz->tahun_mulai_mengajar ?? null,
             'tanda_tangan' => $user->ustadz && $user->ustadz->tanda_tangan ? asset('storage/' . $user->ustadz->tanda_tangan) : null,
@@ -904,6 +838,16 @@ class AuthController extends Controller
             'is_wali_ruangan' => $isWaliRuangan,
             'ruangan_wali' => $namaRuangan,
             'ruangan_wali_id' => $ruanganId,
+
+            // --- DATA WALI MURID / KELUARGA (APP MURID) ---
+            'is_wali_murid' => ($isWaliMurid && $waliMurid !== null),
+            'wali_murid_id' => $waliMurid?->id,
+            'no_registrasi' => $waliMurid?->no_registrasi,
+            'no_kk' => $waliMurid?->no_kk,
+            'nama_kepala_keluarga' => $waliMurid?->nama_kepala_keluarga,
+            'kepala_keluarga' => $waliMurid?->kepala_keluarga,
+            'kampung' => $waliMurid?->kampung?->nama_kampung,
+            'total_anak' => $waliMurid ? $waliMurid->murids->where('status', 'Aktif')->count() : 0,
 
             // --- DATA SEKRETARIS RUANGAN (BASIS MURID) ---
             'is_sekretaris' => ($isSekretaris && $sekretarisAssignment !== null),
@@ -1055,6 +999,14 @@ class AuthController extends Controller
                 ]);
             }
             $noHpValue = $sekAssignment?->no_hp;
+        } elseif ($user->hasRole('wali-murid') && $user->waliMurid) {
+            if ($request->has('no_hp')) {
+                $noHpTrimmed = trim((string) $request->input('no_hp', ''));
+                $user->waliMurid->update([
+                    'no_hp' => $noHpTrimmed !== '' ? $noHpTrimmed : null,
+                ]);
+            }
+            $noHpValue = $user->waliMurid->no_hp;
         }
 
         return response()->json([
@@ -1166,7 +1118,17 @@ class AuthController extends Controller
     {
         $user = $request->user();
         if ($user) {
-            $platform = $user->hasRole('wali-murid') ? 'app_murid' : 'app_ustadz';
+            $appSource = $request->header('X-App-Source');
+            if (in_array($appSource, ['app_murid', 'app_sekretaris', 'app_ustadz'], true)) {
+                $platform = $appSource;
+            } elseif ($user->hasRole('wali-murid') && !$user->ustadz) {
+                $platform = 'app_murid';
+            } elseif ($user->hasRole('sekretaris') && !$user->ustadz) {
+                $platform = 'app_sekretaris';
+            } else {
+                $platform = 'app_ustadz';
+            }
+
             ActivityLogService::recordLogout($request, $user, $platform);
 
             if ($user->currentAccessToken()) {

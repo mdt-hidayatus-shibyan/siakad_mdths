@@ -47,6 +47,19 @@ class User extends Authenticatable
         return $this->hasOne(Ustadz::class);
     }
 
+    public function waliMurid()
+    {
+        return $this->hasOne(WaliMurid::class, 'user_id');
+    }
+
+    public function waliMuridAktif(): ?WaliMurid
+    {
+        return $this->waliMurid()
+            ->with(['kampung', 'murids'])
+            ->where('is_active', true)
+            ->first();
+    }
+
     public function sekretarisRuangans()
     {
         return $this->hasMany(SekretarisRuangan::class, 'user_id');

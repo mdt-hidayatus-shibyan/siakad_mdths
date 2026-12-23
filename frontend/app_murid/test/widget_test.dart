@@ -11,9 +11,9 @@ void main() {
     await StorageService.init();
   });
 
-  testWidgets('WaliApp smoke test', (WidgetTester tester) async {
-    await tester.pumpWidget(const WaliApp());
-    expect(find.byType(WaliApp), findsOneWidget);
+  testWidgets('WaliMDTHSApp smoke test', (WidgetTester tester) async {
+    await tester.pumpWidget(const WaliMDTHSApp());
+    expect(find.byType(WaliMDTHSApp), findsOneWidget);
     await tester.pumpAndSettle(const Duration(seconds: 2));
   });
 }

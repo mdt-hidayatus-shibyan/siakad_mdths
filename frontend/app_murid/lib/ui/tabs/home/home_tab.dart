@@ -8,13 +8,16 @@ import '../../../providers/akademik_provider.dart';
 import '../../../providers/dashboard_provider.dart';
 import '../../../providers/keuangan_provider.dart';
 import '../../../providers/presensi_provider.dart';
+import '../../widgets/app_avatar.dart';
 import '../../widgets/child_switcher_bar.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/glass_card.dart';
+import '../../widgets/signal_indicator_widget.dart';
 import '../akun/biodata_anak_screen.dart';
 import '../akun/buku_kasus_screen.dart';
 import '../keuangan/kas_ruangan_screen.dart';
 import '../koperasi/koperasi_screen.dart';
+import '../../spmb/spmb_portal_screen.dart';
 import '../tabungan/tabungan_screen.dart';
 import 'semua_jadwal_screen.dart';
 
@@ -131,15 +134,12 @@ class _HomeTabState extends State<HomeTab> {
 
     if (data == null) {
       return Scaffold(
-        body: EmptyStateWidget(
+        body: EmptyStateView(
           icon: Icons.error_outline_rounded,
           title: 'Data Belum Tersedia',
-          subtitle: dashboard.errorMessage ?? 'Gagal memuat data dashboard.',
-          action: ElevatedButton.icon(
-            onPressed: () => dashboard.fetchDashboard(),
-            icon: const Icon(Icons.refresh_rounded),
-            label: const Text('Muat Ulang'),
-          ),
+          description: dashboard.errorMessage ?? 'Gagal memuat data dashboard.',
+          actionLabel: 'Muat Ulang',
+          onActionTap: () => dashboard.fetchDashboard(),
         ),
       );
     }
@@ -158,11 +158,18 @@ class _HomeTabState extends State<HomeTab> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Top Greeting & Header
+                // Top Greeting & Header (Seragam dengan app_ustadz & app_sekretaris)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                   child: Row(
                     children: [
+                      AppAvatar(
+                        imageUrl: data.wali.photo,
+                        name: data.wali.namaKepalaKeluarga,
+                        radius: 23,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -170,7 +177,7 @@ class _HomeTabState extends State<HomeTab> {
                             Text(
                               "Assalamu'alaikum,",
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
                                 color: isDark ? Colors.white60 : Colors.black54,
                               ),
@@ -178,7 +185,7 @@ class _HomeTabState extends State<HomeTab> {
                             Text(
                               data.wali.namaKepalaKeluarga,
                               style: TextStyle(
-                                fontSize: 18,
+                                fontSize: 16.5,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: -0.3,
                                 color: isDark ? Colors.white : Colors.black87,
@@ -186,11 +193,27 @@ class _HomeTabState extends State<HomeTab> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'No. Reg #${data.wali.noRegistrasi} • ${data.tahunHijriyah}',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: isDark
+                                    ? AppColors.primaryDark
+                                    : AppColors.primaryLight,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
+                      const SignalIndicatorWidget(),
+                      const SizedBox(width: 4),
                       IconButton(
+                        visualDensity: VisualDensity.compact,
                         icon: Container(
                           padding: const EdgeInsets.all(7),
                           decoration: BoxDecoration(
@@ -203,8 +226,8 @@ class _HomeTabState extends State<HomeTab> {
                           ),
                           child: _isRefreshing || dashboard.isLoading
                               ? SizedBox(
-                                  width: 18,
-                                  height: 18,
+                                  width: 16,
+                                  height: 16,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
                                     color: isDark
@@ -214,7 +237,7 @@ class _HomeTabState extends State<HomeTab> {
                                 )
                               : Icon(
                                   Icons.refresh_rounded,
-                                  size: 18,
+                                  size: 16,
                                   color: isDark
                                       ? AppColors.primaryDark
                                       : AppColors.primaryLight,
@@ -224,46 +247,6 @@ class _HomeTabState extends State<HomeTab> {
                         onPressed: (_isRefreshing || dashboard.isLoading)
                             ? null
                             : _refreshData,
-                      ),
-                      const SizedBox(width: 4),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? AppColors.primaryDark.withValues(alpha: 0.15)
-                              : AppColors.primaryLight.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: isDark
-                                ? AppColors.primaryDark.withValues(alpha: 0.3)
-                                : AppColors.primaryLight.withValues(alpha: 0.2),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.calendar_month_rounded,
-                              size: 13,
-                              color: isDark
-                                  ? AppColors.primaryDark
-                                  : AppColors.primaryLight,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              data.tahunHijriyah,
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                color: isDark
-                                    ? AppColors.primaryDark
-                                    : AppColors.primaryLight,
-                              ),
-                            ),
-                          ],
-                        ),
                       ),
                     ],
                   ),
@@ -557,6 +540,71 @@ class _HomeTabState extends State<HomeTab> {
                                     },
                                   );
                                 },
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        GlassCard(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          onTap: () {
+                            HapticHelper.light();
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const SpmbPortalScreen(),
+                              ),
+                            );
+                          },
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: AppColors.skyBlueAccent.withValues(
+                                    alpha: 0.14,
+                                  ),
+                                  borderRadius: BorderRadius.circular(13),
+                                ),
+                                child: const Icon(
+                                  Icons.school_rounded,
+                                  color: AppColors.skyBlueAccent,
+                                  size: 21,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'SPMB Online (Pendaftaran Murid Baru)',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Daftarkan adik/anak baru atau pantau status pendaftaran keluarga',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: isDark
+                                            ? Colors.white60
+                                            : Colors.black54,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                color: isDark
+                                    ? AppColors.primaryDark
+                                    : AppColors.primaryLight,
                               ),
                             ],
                           ),

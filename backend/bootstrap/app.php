@@ -20,6 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
             'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
             'reject_sekretaris' => \App\Http\Middleware\RejectSekretarisRole::class,
+            'reject_wali_murid' => \App\Http\Middleware\RejectWaliMuridRole::class,
+            'check_mobile_maintenance' => \App\Http\Middleware\CheckMobileMaintenance::class,
         ]);
         $middleware->web(append: [
             \App\Http\Middleware\UserActivityMiddleware::class,

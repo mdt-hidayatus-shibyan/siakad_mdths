@@ -8,6 +8,7 @@ import '../../providers/kas_provider.dart';
 import '../../providers/presensi_provider.dart';
 import '../../providers/tagihan_provider.dart';
 import '../../ui/auth/login_screen.dart';
+import '../../ui/maintenance/maintenance_screen.dart';
 import '../storage/storage_service.dart';
 
 class SessionHelper {
@@ -19,11 +20,20 @@ class SessionHelper {
       GlobalKey<ScaffoldMessengerState>();
 
   static bool _isHandlingSessionExpired = false;
+  static bool _isHandlingMaintenance = false;
 
   static bool get isHandlingSessionExpired => _isHandlingSessionExpired;
 
   static void resetSessionExpiredFlag() {
     _isHandlingSessionExpired = false;
+  }
+
+  static void setMaintenanceScreenActive(bool active) {
+    _isHandlingMaintenance = active;
+  }
+
+  static void resetMaintenanceFlag() {
+    _isHandlingMaintenance = false;
   }
 
   static void resetAllProviders(BuildContext context) {
@@ -96,5 +106,38 @@ class SessionHelper {
         _isHandlingSessionExpired = false;
       });
     }
+  }
+
+  static void handleMaintenanceMode({String? message}) {
+    if (_isHandlingMaintenance) return;
+    _isHandlingMaintenance = true;
+
+    final maintenanceMsg = (message != null && message.trim().isNotEmpty)
+        ? message.trim()
+        : 'Aplikasi sedang dalam perbaikan dan pemeliharaan sistem. Mohon tunggu beberapa saat hingga perbaikan selesai.';
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final currentContext = navigatorKey.currentContext;
+      if (currentContext != null) {
+        try {
+          currentContext.read<AuthProvider>().setMaintenanceMode(
+            true,
+            message: maintenanceMsg,
+          );
+        } catch (_) {}
+      }
+
+      final navState = navigatorKey.currentState;
+      if (navState != null) {
+        navState.pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => MaintenanceScreen(message: maintenanceMsg),
+          ),
+          (route) => false,
+        );
+      } else {
+        _isHandlingMaintenance = false;
+      }
+    });
   }
 }

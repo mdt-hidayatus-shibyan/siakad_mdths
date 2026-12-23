@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/currency_formatter.dart';
+import '../../../core/utils/currency_helper.dart';
 import '../../../core/utils/haptic_helper.dart';
 import '../../../data/models/koperasi_model.dart';
 import '../../../providers/dashboard_provider.dart';
@@ -10,7 +10,6 @@ import '../../widgets/child_switcher_bar.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/glass_card.dart';
-import '../../widgets/modern_header.dart';
 
 class KoperasiScreen extends StatefulWidget {
   final bool isFullScreen;
@@ -67,10 +66,10 @@ class _KoperasiScreenState extends State<KoperasiScreen> {
                 subtitleText: 'Riwayat Transaksi Koperasi Murid',
               )
             : null,
-        body: const EmptyStateWidget(
+        body: const EmptyStateView(
           icon: Icons.child_care_rounded,
           title: 'Pilih Murid Terlebih Dahulu',
-          subtitle: 'Silakan pilih profil anak pada menu Beranda.',
+          description: 'Silakan pilih profil anak pada menu Beranda.',
         ),
       );
     }
@@ -80,34 +79,14 @@ class _KoperasiScreenState extends State<KoperasiScreen> {
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+      appBar: const CustomAppBar(
+        titleText: 'Koperasi Madrasah',
+        subtitleText: 'Riwayat Pembelian Kitab, Seragam & Jajanan Murid',
+      ),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-              child: Row(
-                children: [
-                  if (widget.isFullScreen || Navigator.canPop(context)) ...[
-                    CircularIconButton(
-                      icon: Icons.chevron_left_rounded,
-                      iconSize: 26,
-                      onPressed: () => Navigator.of(context).pop(),
-                      tooltip: 'Kembali',
-                    ),
-                    const SizedBox(width: 12),
-                  ],
-                  Expanded(
-                    child: ModernHeader(
-                      title: 'Koperasi Madrasah',
-                      subtitle:
-                          'Riwayat Pembelian Kitab, Seragam & Jajanan Murid',
-                      icon: Icons.storefront_rounded,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
             // Multi-Child Switcher Bar
             const ChildSwitcherBar(),
 
@@ -130,10 +109,10 @@ class _KoperasiScreenState extends State<KoperasiScreen> {
                         ),
                         child: Padding(
                           padding: EdgeInsets.only(top: 80),
-                          child: EmptyStateWidget(
+                          child: EmptyStateView(
                             icon: Icons.storefront_outlined,
                             title: 'Belum Ada Transaksi Koperasi',
-                            subtitle:
+                            description:
                                 'Belum ada riwayat pembelian seragam, kitab, alat tulis, atau jajanan murid di Koperasi MDT Hidayatus Shibyan.',
                           ),
                         ),
@@ -232,7 +211,7 @@ class _KoperasiScreenState extends State<KoperasiScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            CurrencyFormatter.format(summary.totalBelanja),
+            CurrencyHelper.format(summary.totalBelanja),
             style: const TextStyle(
               color: Colors.white,
               fontSize: 24,
@@ -367,7 +346,7 @@ class _KoperasiScreenState extends State<KoperasiScreen> {
                             ),
                           ),
                           Text(
-                            '${item.jumlah} ${item.satuan} x ${CurrencyFormatter.format(item.hargaSatuan)}',
+                            '${item.jumlah} ${item.satuan} x ${CurrencyHelper.format(item.hargaSatuan)}',
                             style: TextStyle(
                               fontSize: 10,
                               color: isDark ? Colors.white54 : Colors.black45,
@@ -377,7 +356,7 @@ class _KoperasiScreenState extends State<KoperasiScreen> {
                       ),
                     ),
                     Text(
-                      CurrencyFormatter.format(item.subtotal),
+                      CurrencyHelper.format(item.subtotal),
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
@@ -413,7 +392,7 @@ class _KoperasiScreenState extends State<KoperasiScreen> {
                       ),
                     ),
                     Text(
-                      CurrencyFormatter.format(nota.totalAkhir),
+                      CurrencyHelper.format(nota.totalAkhir),
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w900,

@@ -145,22 +145,13 @@ class SpmbController extends Controller
             ->orderBy('urutan_level', 'asc')
             ->get();
 
-        // Ambil info biaya tagihan terkait SPMB / Pendaftaran pada tahun ajaran aktif
+        // Ambil info biaya pendaftaran SPMB per tahun pelajaran berdasarkan kode_tagihan 'SPMB%'
         $biayaSpmb = collect();
         if ($tahunAktif) {
             $biayaSpmb = PengaturanTagihan::where('tahun_pelajaran_id', $tahunAktif->id)
-                ->where(function ($q) {
-                    $q->where('nama_tagihan', 'like', '%spmb%')
-                        ->orWhere('nama_tagihan', 'like', '%daftar%')
-                        ->orWhere('nama_tagihan', 'like', '%masuk%')
-                        ->orWhere('kode_tagihan', 'like', '%SPMB%')
-                        ->orWhere('kode_tagihan', 'like', '%PDF%');
-                })
+                ->whereRaw("UPPER(kode_tagihan) LIKE 'SPMB%'")
+                ->orderBy('id', 'asc')
                 ->get();
-
-            if ($biayaSpmb->isEmpty()) {
-                $biayaSpmb = PengaturanTagihan::where('tahun_pelajaran_id', $tahunAktif->id)->get();
-            }
         }
 
         return view('spmb.daftar-murid', compact('wali', 'tahunAktif', 'levels', 'biayaSpmb'));
@@ -208,17 +199,12 @@ class SpmbController extends Controller
         DB::beginTransaction();
 
         try {
-            // Hitung estimasi nominal biaya pendaftaran
+            // Hitung nominal biaya pendaftaran SPMB per tahun pelajaran (kode_tagihan diawali 'SPMB')
             $nominalBiaya = 0;
             $tagihans = PengaturanTagihan::where('tahun_pelajaran_id', $request->tahun_pelajaran_id)
+                ->whereRaw("UPPER(kode_tagihan) LIKE 'SPMB%'")
                 ->where(function ($q) use ($request) {
                     $q->whereNull('level_id')->orWhere('level_id', $request->level_id);
-                })
-                ->where(function ($q) {
-                    $q->where('nama_tagihan', 'like', '%spmb%')
-                        ->orWhere('nama_tagihan', 'like', '%daftar%')
-                        ->orWhere('nama_tagihan', 'like', '%masuk%')
-                        ->orWhere('kode_tagihan', 'like', '%SPMB%');
                 })
                 ->get();
 
@@ -338,6 +324,7 @@ class SpmbController extends Controller
             ->firstOrFail();
 
         $tagihans = PengaturanTagihan::where('tahun_pelajaran_id', $pendaftaran->tahun_pelajaran_id)
+            ->whereRaw("UPPER(kode_tagihan) LIKE 'SPMB%'")
             ->where(function ($q) use ($pendaftaran) {
                 $q->whereNull('level_id')->orWhere('level_id', $pendaftaran->level_id);
             })
@@ -356,6 +343,7 @@ class SpmbController extends Controller
             ->firstOrFail();
 
         $tagihans = PengaturanTagihan::where('tahun_pelajaran_id', $pendaftaran->tahun_pelajaran_id)
+            ->whereRaw("UPPER(kode_tagihan) LIKE 'SPMB%'")
             ->where(function ($q) use ($pendaftaran) {
                 $q->whereNull('level_id')->orWhere('level_id', $pendaftaran->level_id);
             })

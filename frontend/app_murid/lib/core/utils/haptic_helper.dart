@@ -23,11 +23,6 @@ class HapticHelper {
     HapticFeedback.mediumImpact();
   }
 
-  // Heavy Tap
-  static void heavy() {
-    HapticFeedback.heavyImpact();
-  }
-
   // Confirm / Save Success: Double crisp tap
   static void confirmSuccess() async {
     HapticFeedback.mediumImpact();
@@ -38,9 +33,5 @@ class HapticHelper {
   // Warning / Reject: Strong buzz
   static void warning() {
     HapticFeedback.heavyImpact();
-  }
-
-  static void error() {
-    HapticFeedback.vibrate();
   }
 }

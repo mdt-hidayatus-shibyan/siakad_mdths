@@ -155,6 +155,72 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- CARD 3: MODE PERBAIKAN APLIKASI MOBILE -->
+                @php
+                    $isMobileMaintenance = filter_var($settings['mobile_maintenance_mode'] ?? '0', FILTER_VALIDATE_BOOLEAN);
+                @endphp
+                <div id="maintenance-card"
+                    class="m3-glass-card p-5 sm:p-6 rounded-3xl shadow-2xs transition-colors {{ $isMobileMaintenance ? 'border-amber-500/40 dark:border-amber-400/40' : '' }}">
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-3 mb-5 border-b border-zinc-200/80 dark:border-zinc-800 pb-3.5">
+                        <h3 class="font-black text-zinc-900 dark:text-white text-base tracking-tight flex items-center">
+                            <div
+                                class="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mr-2.5 text-amber-600 dark:text-amber-400 text-sm shrink-0">
+                                <i class="bi bi-tools"></i>
+                            </div>
+                            Mode Perbaikan Aplikasi Mobile
+                        </h3>
+
+                        <span id="maintenance-status-badge"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider border {{ $isMobileMaintenance ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' }}">
+                            <span id="maintenance-status-dot"
+                                class="w-1.5 h-1.5 rounded-full {{ $isMobileMaintenance ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500' }}"></span>
+                            <span id="maintenance-status-text">
+                                {{ $isMobileMaintenance ? 'Dalam Perbaikan' : 'Normal / Aktif' }}
+                            </span>
+                        </span>
+                    </div>
+
+                    <div class="flex flex-col gap-4">
+                        <div
+                            class="flex items-start sm:items-center justify-between gap-4 p-4 rounded-2xl bg-white/40 dark:bg-black/30 border border-zinc-200/80 dark:border-zinc-800">
+                            <div class="flex-1 min-w-0">
+                                <label for="mobile_maintenance_mode"
+                                    class="block text-xs font-black text-zinc-900 dark:text-white cursor-pointer">
+                                    Aplikasi Dalam Perbaikan (Maintenance Mode)
+                                </label>
+                                <p class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mt-1 leading-relaxed">
+                                    Jika diaktifkan, <strong class="text-zinc-700 dark:text-zinc-200">Aplikasi Ustadz</strong> dan
+                                    <strong class="text-zinc-700 dark:text-zinc-200">Aplikasi Sekretaris</strong> tidak dapat digunakan
+                                    setelah login dan akan menampilkan keterangan bahwa aplikasi sedang dalam perbaikan.
+                                </p>
+                            </div>
+
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                <input type="hidden" name="mobile_maintenance_mode" value="0">
+                                <input type="checkbox" id="mobile_maintenance_mode" name="mobile_maintenance_mode"
+                                    value="1" {{ $isMobileMaintenance ? 'checked' : '' }} class="sr-only peer">
+                                <div
+                                    class="w-12 h-6 bg-zinc-300 dark:bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500">
+                                </div>
+                            </label>
+                        </div>
+
+                        <div>
+                            <label for="mobile_maintenance_message"
+                                class="block text-[10px] font-black text-zinc-400 uppercase tracking-wider mb-1.5 ml-1">
+                                Keterangan / Pesan Perbaikan (Opsional)
+                            </label>
+                            <textarea id="mobile_maintenance_message" name="mobile_maintenance_message" rows="3"
+                                placeholder="Contoh: Aplikasi sedang dalam perbaikan dan pemeliharaan sistem. Mohon tunggu beberapa saat hingga perbaikan selesai."
+                                class="m3-input-glass w-full text-xs font-bold resize-none custom-scrollbar">{{ $settings['mobile_maintenance_message'] ?? '' }}</textarea>
+                            <p class="text-[10px] font-semibold text-zinc-400 mt-1.5 ml-1">
+                                Kosongkan untuk menggunakan pesan standar: "Aplikasi sedang dalam perbaikan dan pemeliharaan sistem..."
+                            </p>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <!-- KOLOM KANAN (Sempit) -->
@@ -261,5 +327,30 @@
 
         </div>
     </form>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const toggle = document.getElementById('mobile_maintenance_mode');
+            const badge = document.getElementById('maintenance-status-badge');
+            const dot = document.getElementById('maintenance-status-dot');
+            const text = document.getElementById('maintenance-status-text');
+            const card = document.getElementById('maintenance-card');
+
+            if (!toggle || !badge || !dot || !text || !card) return;
+
+            toggle.addEventListener('change', function() {
+                const isMaintenance = this.checked;
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider border ' +
+                    (isMaintenance
+                        ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30'
+                        : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20');
+                dot.className = 'w-1.5 h-1.5 rounded-full ' +
+                    (isMaintenance ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500');
+                text.textContent = isMaintenance ? 'Dalam Perbaikan' : 'Normal / Aktif';
+                card.classList.toggle('border-amber-500/40', isMaintenance);
+                card.classList.toggle('dark:border-amber-400/40', isMaintenance);
+            });
+        });
+    </script>
 
 </x-app-layout>

@@ -34,7 +34,7 @@ class UserController extends Controller
         $onlineUsers = User::where('last_seen_at', '>=', $onlineThreshold)->count();
 
         // 2. Query Data Pengguna
-        $query = User::with(['roles', 'tingkat', 'administrator', 'ustadz'])
+        $query = User::with(['roles', 'tingkat', 'administrator', 'ustadz', 'waliMurid'])
             ->when($search, function ($q, $search) {
                 return $q->where(function ($sub) use ($search) {
                     $sub->where('name', 'like', "%{$search}%")

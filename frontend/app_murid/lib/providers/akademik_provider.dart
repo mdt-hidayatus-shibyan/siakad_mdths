@@ -4,10 +4,12 @@ import '../data/models/jadwal_model.dart';
 import '../data/models/kenaikan_model.dart';
 import '../data/models/nilai_model.dart';
 import '../data/models/pelanggaran_model.dart';
-import '../data/repositories/wali_repository.dart';
+import '../data/repositories/akademik_repository.dart';
+import '../data/repositories/murid_repository.dart';
 
 class AkademikProvider extends ChangeNotifier {
-  final WaliRepository _repo = WaliRepository();
+  final AkademikRepository _akademikRepo = AkademikRepository();
+  final MuridRepository _muridRepo = MuridRepository();
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -46,11 +48,11 @@ class AkademikProvider extends ChangeNotifier {
 
     try {
       final results = await Future.wait([
-        _repo.getNilaiAnak(anakId),
-        _repo.getJadwalAnak(anakId),
-        _repo.getPelanggaranAnak(anakId),
-        _repo.getDokumenAnak(anakId),
-        _repo.getKenaikanAnak(anakId),
+        _akademikRepo.getNilaiAnak(anakId),
+        _akademikRepo.getJadwalAnak(anakId),
+        _muridRepo.getPelanggaranAnak(anakId),
+        _akademikRepo.getDokumenAnak(anakId),
+        _akademikRepo.getKenaikanAnak(anakId),
       ]);
 
       _rekapNilai = results[0] as RekapNilaiAnakModel?;
@@ -65,5 +67,17 @@ class AkademikProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  void reset() {
+    _isLoading = false;
+    _errorMessage = null;
+    _rekapNilai = null;
+    _jadwalDetail = null;
+    _kenaikan = null;
+    _rekapPelanggaran = null;
+    _dokumen = null;
+    _loadedAnakId = null;
+    notifyListeners();
   }
 }

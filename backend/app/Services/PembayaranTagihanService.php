@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Murid;
 use App\Models\PembayaranTagihan;
+use App\Models\PendaftaranSpmb;
 use App\Models\TagihanMurid;
 use Illuminate\Support\Facades\DB;
 
@@ -62,6 +63,8 @@ class PembayaranTagihanService
                 'updated_at'            => now(),
             ]);
 
+            PendaftaranSpmb::syncStatusPembayaranForMurid((int) $murid->id);
+
             return $pembayaran;
         });
     }
@@ -114,6 +117,8 @@ class PembayaranTagihanService
                     'pembayaran_tagihan_id' => $pembayaran->id,
                     'updated_at'            => now(),
                 ]);
+
+                PendaftaranSpmb::syncStatusPembayaranForMurid((int) $murid->id);
 
                 $totalProcessed += count($groupTagihanIds);
             }

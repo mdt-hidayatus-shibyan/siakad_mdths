@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/currency_formatter.dart';
+import '../../../core/utils/currency_helper.dart';
 import '../../../core/utils/haptic_helper.dart';
 import '../../../data/models/kas_ruangan_model.dart';
 import '../../../providers/dashboard_provider.dart';
@@ -10,7 +10,6 @@ import '../../widgets/child_switcher_bar.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/glass_card.dart';
-import '../../widgets/modern_header.dart';
 
 class KasRuanganScreen extends StatefulWidget {
   final bool isFullScreen;
@@ -64,13 +63,13 @@ class _KasRuanganScreenState extends State<KasRuanganScreen> {
         appBar: widget.isFullScreen
             ? const CustomAppBar(
                 titleText: 'Kas Ruangan',
-                subtitleText: 'Rincian Iuran & Kas Santri',
+                subtitleText: 'Rincian Iuran & Kas Murid',
               )
             : null,
-        body: const EmptyStateWidget(
+        body: const EmptyStateView(
           icon: Icons.child_care_rounded,
           title: 'Pilih Murid Terlebih Dahulu',
-          subtitle: 'Silakan pilih profil anak pada menu Beranda.',
+          description: 'Silakan pilih profil anak pada menu Beranda.',
         ),
       );
     }
@@ -80,33 +79,14 @@ class _KasRuanganScreenState extends State<KasRuanganScreen> {
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+      appBar: const CustomAppBar(
+        titleText: 'Kas Ruangan',
+        subtitleText: 'Rincian Target, Terkumpul & Kurang Kas Murid',
+      ),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-              child: Row(
-                children: [
-                  if (widget.isFullScreen || Navigator.canPop(context)) ...[
-                    CircularIconButton(
-                      icon: Icons.chevron_left_rounded,
-                      iconSize: 26,
-                      onPressed: () => Navigator.of(context).pop(),
-                      tooltip: 'Kembali',
-                    ),
-                    const SizedBox(width: 12),
-                  ],
-                  const Expanded(
-                    child: ModernHeader(
-                      title: 'Kas Ruangan',
-                      subtitle: 'Rincian Target, Terkumpul & Kurang Kas Santri',
-                      icon: Icons.meeting_room_rounded,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
             // Multi-Child Switcher Bar
             const ChildSwitcherBar(),
 
@@ -129,17 +109,14 @@ class _KasRuanganScreenState extends State<KasRuanganScreen> {
                         ),
                         child: Padding(
                           padding: const EdgeInsets.only(top: 80),
-                          child: EmptyStateWidget(
+                          child: EmptyStateView(
                             icon: Icons.error_outline_rounded,
                             title: 'Gagal Memuat Data',
-                            subtitle:
+                            description:
                                 keuangan.errorMessage ??
                                 'Terjadi kesalahan saat memuat data kas ruangan.',
-                            action: ElevatedButton.icon(
-                              onPressed: _onRefresh,
-                              icon: const Icon(Icons.refresh_rounded),
-                              label: const Text('Coba Lagi'),
-                            ),
+                            actionLabel: 'Coba Lagi',
+                            onActionTap: _onRefresh,
                           ),
                         ),
                       )
@@ -182,7 +159,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen> {
                               ),
                               if (data.murid != null)
                                 Text(
-                                  'Terkumpul: ${CurrencyFormatter.format(data.murid!.totalKasTerkumpul)}',
+                                  'Terkumpul: ${CurrencyHelper.format(data.murid!.totalKasTerkumpul)}',
                                   style: const TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w800,
@@ -458,7 +435,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen> {
               Expanded(
                 child: _buildMetricItem(
                   label: 'Target Kas',
-                  value: CurrencyFormatter.format(murid.targetKas),
+                  value: CurrencyHelper.format(murid.targetKas),
                   color: isDark ? Colors.white : Colors.black87,
                   isDark: isDark,
                 ),
@@ -471,7 +448,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen> {
               Expanded(
                 child: _buildMetricItem(
                   label: 'Terkumpul',
-                  value: CurrencyFormatter.format(murid.totalKasTerkumpul),
+                  value: CurrencyHelper.format(murid.totalKasTerkumpul),
                   color: const Color(0xFF10B981),
                   isDark: isDark,
                 ),
@@ -484,7 +461,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen> {
               Expanded(
                 child: _buildMetricItem(
                   label: 'Kurang',
-                  value: CurrencyFormatter.format(murid.kurangKas),
+                  value: CurrencyHelper.format(murid.kurangKas),
                   color: murid.kurangKas > 0
                       ? const Color(0xFFEF4444)
                       : const Color(0xFF10B981),
@@ -596,7 +573,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen> {
               ),
             ),
             Text(
-              CurrencyFormatter.format(item.jumlahBayar),
+              CurrencyHelper.format(item.jumlahBayar),
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w900,

@@ -58,7 +58,7 @@ class SekretarisMDTHSApp extends StatelessWidget {
           return MaterialApp(
             navigatorKey: SessionHelper.navigatorKey,
             scaffoldMessengerKey: SessionHelper.scaffoldMessengerKey,
-            title: 'Sekretaris MDTHS',
+            title: 'Sekretaris - MDTHS',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,

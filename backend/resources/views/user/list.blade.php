@@ -124,6 +124,12 @@
                             title="Terhubung ke Profil Ustadz/Guru">
                             <i class="bi bi-link-45deg text-teal-500 text-xs"></i> Biodata Guru
                         </span>
+                    @elseif ($user->waliMurid)
+                        <a href="{{ route('wali-murid.show', $user->waliMurid->id) }}"
+                            class="text-[10px] font-bold text-cyan-600 dark:text-cyan-400 hover:underline inline-flex items-center gap-1"
+                            title="Terhubung ke Data Wali Murid">
+                            <i class="bi bi-link-45deg text-cyan-500 text-xs"></i> Wali #{{ $user->waliMurid->no_registrasi }}
+                        </a>
                     @endif
                 </div>
             </div>

@@ -44,10 +44,10 @@ class _SemuaJadwalScreenState extends State<SemuaJadwalScreen> {
         subtitleText: 'Jadwal KBM Mingguan Murid',
       ),
       body: selectedAnak == null
-          ? const EmptyStateWidget(
+          ? const EmptyStateView(
               icon: Icons.child_care_rounded,
               title: 'Pilih Murid Terlebih Dahulu',
-              subtitle:
+              description:
                   'Silakan pilih profil murid untuk melihat jadwal pelajaran mingguan.',
             )
           : RefreshIndicator(
@@ -93,10 +93,10 @@ class _SemuaJadwalScreenState extends State<SemuaJadwalScreen> {
                     )
                   else if (jadwalAnak == null ||
                       jadwalAnak.jadwalMingguan.isEmpty)
-                    EmptyStateWidget(
+                    EmptyStateView(
                       icon: Icons.event_busy_rounded,
                       title: 'Belum Ada Jadwal Pelajaran',
-                      subtitle:
+                      description:
                           'Jadwal pelajaran untuk ruangan ${selectedAnak.ruangan ?? "-"} belum diatur oleh admin madrasah.',
                     )
                   else

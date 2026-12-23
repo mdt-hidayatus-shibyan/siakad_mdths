@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import '../core/utils/date_formatter.dart';
+import '../core/utils/date_helper.dart';
 import '../data/models/presensi_model.dart';
-import '../data/repositories/wali_repository.dart';
+import '../data/repositories/presensi_repository.dart';
 
 class PresensiProvider extends ChangeNotifier {
-  final WaliRepository _repo = WaliRepository();
+  final PresensiRepository _repo = PresensiRepository();
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -44,9 +44,7 @@ class PresensiProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final dateStr = !_isFilterSemua
-          ? DateFormatter.toYmd(_selectedDate)
-          : null;
+      final dateStr = !_isFilterSemua ? DateHelper.toYmd(_selectedDate) : null;
       final res = await _repo.getPresensiAnak(anakId, tanggal: dateStr);
       _rekapPresensi = res;
       _loadedAnakId = anakId;
@@ -56,5 +54,15 @@ class PresensiProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  void reset() {
+    _isLoading = false;
+    _errorMessage = null;
+    _rekapPresensi = null;
+    _loadedAnakId = null;
+    _selectedDate = DateTime.now();
+    _isFilterSemua = false;
+    notifyListeners();
   }
 }

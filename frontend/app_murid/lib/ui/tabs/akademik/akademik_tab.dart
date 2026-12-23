@@ -7,9 +7,9 @@ import '../../../data/models/dokumen_model.dart';
 import '../../../providers/akademik_provider.dart';
 import '../../../providers/dashboard_provider.dart';
 import '../../widgets/child_switcher_bar.dart';
+import '../../widgets/custom_app_bar.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/glass_card.dart';
-import '../../widgets/modern_header.dart';
 import '../../widgets/segmented_tab_bar.dart';
 
 class AkademikTab extends StatefulWidget {
@@ -82,49 +82,54 @@ class _AkademikTabState extends State<AkademikTab>
     final akademik = context.watch<AkademikProvider>();
 
     if (selectedAnak == null) {
-      return Scaffold(
-        body: const EmptyStateWidget(
+      return const Scaffold(
+        body: EmptyStateView(
           icon: Icons.family_restroom_rounded,
           title: 'Pilih Murid Terlebih Dahulu',
-          subtitle: 'Silakan pilih profil anak pada menu Beranda.',
+          description: 'Silakan pilih profil anak pada menu Beranda.',
         ),
       );
     }
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+      appBar: const CustomAppBar(
+        titleText: 'Akademik & Rapor',
+        subtitleText: 'Rapor Ujian, Info Kenaikan, SK & Ijazah Murid',
+      ),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-              child: ModernHeader(
-                title: 'Akademik & Rapor',
-                subtitle: 'Rapor Ujian, Info Kenaikan, SK & Ijazah Murid',
-                icon: Icons.auto_stories_rounded,
-              ),
-            ),
-
             // Multi-Child Switcher
             const ChildSwitcherBar(),
 
             // Segmented Navigation Pill (3 Tabs)
-            SegmentedTabBar(
-              controller: _tabController,
-              tabs: const [
-                SegmentedTabBarItem(
-                  label: 'Rapor Ujian',
-                  icon: Icons.menu_book_rounded,
-                ),
-                SegmentedTabBarItem(
-                  label: 'Kenaikan Kelas',
-                  icon: Icons.school_rounded,
-                ),
-                SegmentedTabBarItem(
-                  label: 'SK & Ijazah',
-                  icon: Icons.workspace_premium_rounded,
-                ),
-              ],
+            AnimatedBuilder(
+              animation: _tabController,
+              builder: (context, _) {
+                return SegmentedTabBar(
+                  selectedIndex: _tabController.index,
+                  onTabChanged: (index) => _tabController.animateTo(index),
+                  items: const [
+                    SegmentedTabItem(
+                      label: 'Rapor',
+                      activeIcon: Icons.menu_book_rounded,
+                      inactiveIcon: Icons.menu_book_outlined,
+                    ),
+                    SegmentedTabItem(
+                      label: 'Kenaikan',
+                      activeIcon: Icons.school_rounded,
+                      inactiveIcon: Icons.school_outlined,
+                    ),
+                    SegmentedTabItem(
+                      label: 'SK & Ijazah',
+                      activeIcon: Icons.workspace_premium_rounded,
+                      inactiveIcon: Icons.workspace_premium_outlined,
+                    ),
+                  ],
+                );
+              },
             ),
 
             Expanded(
@@ -172,10 +177,10 @@ class _AkademikTabState extends State<AkademikTab>
     final ujianList = akademik.daftarUjian;
 
     if (raporArsip.isEmpty && ujianList.isEmpty) {
-      return const EmptyStateWidget(
+      return const EmptyStateView(
         icon: Icons.menu_book_rounded,
         title: 'Belum Ada Rapor Terbit',
-        subtitle:
+        description:
             'Rapor ujian IMDA 1 & IMDA 2 / IMNI akan tampil setelah disahkan.',
       );
     }
@@ -574,10 +579,10 @@ class _AkademikTabState extends State<AkademikTab>
     final kenaikan = akademik.kenaikan;
 
     if (kenaikan == null) {
-      return const EmptyStateWidget(
+      return const EmptyStateView(
         icon: Icons.school_rounded,
         title: 'Data Belum Tersedia',
-        subtitle: 'Informasi kenaikan kelas murid belum dapat dimuat.',
+        description: 'Informasi kenaikan kelas murid belum dapat dimuat.',
       );
     }
 
@@ -1018,7 +1023,7 @@ class _AkademikTabState extends State<AkademikTab>
               children: [
                 Icon(
                   Icons.info_outline_rounded,
-                  color: isDark ? AppColors.amberDark : AppColors.amberLight,
+                  color: AppColors.amberAccent,
                   size: 24,
                 ),
                 const SizedBox(width: 12),
@@ -1067,16 +1072,14 @@ class _AkademikTabState extends State<AkademikTab>
                       height: 44,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: isDark
-                            ? AppColors.amberDark.withValues(alpha: 0.15)
-                            : AppColors.amberLight.withValues(alpha: 0.1),
+                        color: AppColors.amberAccent.withValues(
+                          alpha: isDark ? 0.15 : 0.1,
+                        ),
                       ),
-                      child: Center(
+                      child: const Center(
                         child: Icon(
                           Icons.school_rounded,
-                          color: isDark
-                              ? AppColors.amberDark
-                              : AppColors.amberLight,
+                          color: AppColors.amberAccent,
                           size: 24,
                         ),
                       ),
@@ -1284,12 +1287,10 @@ class _AkademikTabState extends State<AkademikTab>
                     shape: BoxShape.circle,
                     color: isDark ? Colors.white10 : Colors.white,
                   ),
-                  child: Center(
+                  child: const Center(
                     child: Icon(
                       Icons.workspace_premium_rounded,
-                      color: isDark
-                          ? AppColors.amberDark
-                          : AppColors.amberLight,
+                      color: AppColors.amberAccent,
                       size: 28,
                     ),
                   ),

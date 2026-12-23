@@ -23,6 +23,12 @@ class SettingController extends Controller
         // Ambil semua request kecuali token
         $data = $request->except('_token', '_method');
 
+        // Simpan status mode perbaikan aplikasi mobile secara eksplisit ('1' atau '0')
+        $data['mobile_maintenance_mode'] = $request->boolean('mobile_maintenance_mode') ? '1' : '0';
+        if (array_key_exists('mobile_maintenance_message', $data)) {
+            $data['mobile_maintenance_message'] = trim((string) ($data['mobile_maintenance_message'] ?? ''));
+        }
+
         // Daftar key yang berupa file gambar (Logo Aplikasi, Logo Kop, Favicon)
         $fileKeys = ['app_logo', 'kop_logo'];
 

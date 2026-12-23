@@ -4,10 +4,46 @@ import '../../core/network/api_client.dart';
 import '../../core/storage/storage_service.dart';
 import '../models/user_model.dart';
 
+class MaintenanceStatus {
+  final bool isMaintenance;
+  final String message;
+
+  const MaintenanceStatus({
+    required this.isMaintenance,
+    required this.message,
+  });
+
+  static const String defaultMessage =
+      'Aplikasi sedang dalam perbaikan dan pemeliharaan sistem. Mohon tunggu beberapa saat hingga perbaikan selesai.';
+
+  factory MaintenanceStatus.fromJson(Map<String, dynamic>? json) {
+    if (json == null) {
+      return const MaintenanceStatus(
+        isMaintenance: false,
+        message: defaultMessage,
+      );
+    }
+    final rawFlag = json['is_maintenance'];
+    final isMaint = rawFlag == true || rawFlag == 1 || rawFlag == '1';
+    final rawMsg = json['message']?.toString().trim();
+    return MaintenanceStatus(
+      isMaintenance: isMaint,
+      message: (rawMsg != null && rawMsg.isNotEmpty) ? rawMsg : defaultMessage,
+    );
+  }
+}
+
+class LoginResult {
+  final UserModel user;
+  final MaintenanceStatus maintenance;
+
+  const LoginResult({required this.user, required this.maintenance});
+}
+
 class AuthRepository {
   final ApiClient _client = ApiClient();
 
-  Future<UserModel> login(String loginId, String password) async {
+  Future<LoginResult> login(String loginId, String password) async {
     try {
       final response = await _client.dio.post(
         ApiConstants.login,
@@ -23,7 +59,15 @@ class AuthRepository {
         final userJson = response.data['user'];
         await StorageService.saveToken(token);
         await StorageService.saveUser(userJson);
-        return UserModel.fromJson(userJson);
+
+        final maintenanceJson = response.data['maintenance'] is Map
+            ? Map<String, dynamic>.from(response.data['maintenance'])
+            : null;
+
+        return LoginResult(
+          user: UserModel.fromJson(userJson),
+          maintenance: MaintenanceStatus.fromJson(maintenanceJson),
+        );
       } else {
         throw Exception(response.data['message'] ?? 'Login gagal.');
       }
@@ -34,6 +78,47 @@ class AuthRepository {
       }
       throw Exception(
         'Gagal terhubung ke backend server ($e). Periksa URL API dan pastikan server aktif.',
+      );
+    }
+  }
+
+  Future<MaintenanceStatus> getMaintenanceStatus() async {
+    try {
+      final response = await _client.dio.get(
+        ApiConstants.appStatus,
+        options: Options(
+          sendTimeout: const Duration(seconds: 6),
+          receiveTimeout: const Duration(seconds: 6),
+        ),
+      );
+      if (response.statusCode == 200 && response.data is Map) {
+        final data = response.data['data'];
+        if (data is Map) {
+          return MaintenanceStatus.fromJson(Map<String, dynamic>.from(data));
+        }
+      }
+      return const MaintenanceStatus(
+        isMaintenance: false,
+        message: MaintenanceStatus.defaultMessage,
+      );
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 503 && e.response?.data is Map) {
+        final msg = e.response?.data['message']?.toString().trim();
+        return MaintenanceStatus(
+          isMaintenance: true,
+          message: (msg != null && msg.isNotEmpty)
+              ? msg
+              : MaintenanceStatus.defaultMessage,
+        );
+      }
+      return const MaintenanceStatus(
+        isMaintenance: false,
+        message: MaintenanceStatus.defaultMessage,
+      );
+    } catch (_) {
+      return const MaintenanceStatus(
+        isMaintenance: false,
+        message: MaintenanceStatus.defaultMessage,
       );
     }
   }

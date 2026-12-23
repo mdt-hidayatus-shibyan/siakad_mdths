@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/date_formatter.dart';
+import '../../../core/utils/date_helper.dart';
 import '../../../core/utils/haptic_helper.dart';
 import '../../../providers/dashboard_provider.dart';
 import '../../../providers/presensi_provider.dart';
 import '../../widgets/child_switcher_bar.dart';
+import '../../widgets/custom_app_bar.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/glass_card.dart';
-import '../../widgets/modern_header.dart';
 
 class PresensiTab extends StatefulWidget {
   const PresensiTab({super.key});
@@ -65,11 +65,11 @@ class _PresensiTabState extends State<PresensiTab> {
     final presensi = context.watch<PresensiProvider>();
 
     if (selectedAnak == null) {
-      return Scaffold(
-        body: const EmptyStateWidget(
+      return const Scaffold(
+        body: EmptyStateView(
           icon: Icons.family_restroom_rounded,
           title: 'Pilih Murid Terlebih Dahulu',
-          subtitle: 'Silakan pilih profil anak pada menu Beranda.',
+          description: 'Silakan pilih profil anak pada menu Beranda.',
         ),
       );
     }
@@ -78,18 +78,14 @@ class _PresensiTabState extends State<PresensiTab> {
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+      appBar: const CustomAppBar(
+        titleText: 'Presensi Murid',
+        subtitleText: 'Rekapitulasi Kehadiran & Izin Madrasah',
+      ),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-              child: ModernHeader(
-                title: 'Presensi Murid',
-                subtitle: 'Rekapitulasi Kehadiran & Izin Madrasah',
-                icon: Icons.event_available_rounded,
-              ),
-            ),
-
             // Multi-Child Switcher
             const ChildSwitcherBar(),
 
@@ -284,7 +280,7 @@ class _PresensiTabState extends State<PresensiTab> {
                                       Text(
                                         presensi.isFilterSemua
                                             ? 'Semua Riwayat Presensi'
-                                            : DateFormatter.formatIndonesian(
+                                            : DateHelper.formatIndonesian(
                                                 presensi.selectedDate,
                                               ),
                                         style: const TextStyle(
@@ -310,7 +306,7 @@ class _PresensiTabState extends State<PresensiTab> {
                           Text(
                             presensi.isFilterSemua
                                 ? 'SEMUA RIWAYAT PRESENSI'
-                                : 'PRESENSI TANGGAL ${DateFormatter.formatIndonesian(presensi.selectedDate).toUpperCase()}',
+                                : 'PRESENSI TANGGAL ${DateHelper.formatIndonesian(presensi.selectedDate).toUpperCase()}',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w900,
@@ -321,34 +317,19 @@ class _PresensiTabState extends State<PresensiTab> {
                           const SizedBox(height: 8),
 
                           if (presensi.riwayat.isEmpty)
-                            EmptyStateWidget(
+                            EmptyStateView(
                               icon: Icons.event_busy_rounded,
                               title: presensi.isFilterSemua
                                   ? 'Belum Ada Riwayat Presensi'
                                   : 'Tidak Ada Presensi',
-                              subtitle: presensi.isFilterSemua
+                              description: presensi.isFilterSemua
                                   ? 'Catatan presensi murid akan muncul di sini.'
-                                  : 'Tidak ada catatan presensi pada ${DateFormatter.formatIndonesian(presensi.selectedDate)}.',
-                              action: !presensi.isFilterSemua
-                                  ? OutlinedButton.icon(
-                                      onPressed: () => _pickDate(context),
-                                      icon: const Icon(
-                                        Icons.edit_calendar_rounded,
-                                        size: 16,
-                                      ),
-                                      label: const Text('Pilih Tanggal Lain'),
-                                      style: OutlinedButton.styleFrom(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 18,
-                                          vertical: 8,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            16,
-                                          ),
-                                        ),
-                                      ),
-                                    )
+                                  : 'Tidak ada catatan presensi pada ${DateHelper.formatIndonesian(presensi.selectedDate)}.',
+                              actionLabel: !presensi.isFilterSemua
+                                  ? 'Pilih Tanggal Lain'
+                                  : null,
+                              onActionTap: !presensi.isFilterSemua
+                                  ? () => _pickDate(context)
                                   : null,
                             )
                           else

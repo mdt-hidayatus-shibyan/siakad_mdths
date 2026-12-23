@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/currency_formatter.dart';
+import '../../../core/utils/currency_helper.dart';
 import '../../../core/utils/haptic_helper.dart';
 import '../../../data/models/tabungan_model.dart';
 import '../../../providers/dashboard_provider.dart';
@@ -10,7 +10,6 @@ import '../../widgets/child_switcher_bar.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/glass_card.dart';
-import '../../widgets/modern_header.dart';
 import '../keuangan/detail_komplain_sheet.dart';
 import '../keuangan/form_komplain_setoran_sheet.dart';
 
@@ -97,44 +96,24 @@ class _TabunganScreenState extends State<TabunganScreen> {
                 subtitleText: 'Buku Tabungan & Mutasi Simpanan',
               )
             : null,
-        body: const EmptyStateWidget(
+        body: const EmptyStateView(
           icon: Icons.child_care_rounded,
           title: 'Pilih Murid Terlebih Dahulu',
-          subtitle: 'Silakan pilih profil anak pada menu Beranda.',
+          description: 'Silakan pilih profil anak pada menu Beranda.',
         ),
       );
     }
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+      appBar: const CustomAppBar(
+        titleText: 'Tabungan Murid',
+        subtitleText: 'Buku Tabungan, Mutasi Transaksi & Sanggahan Setoran',
+      ),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-              child: Row(
-                children: [
-                  if (widget.isFullScreen || Navigator.canPop(context)) ...[
-                    CircularIconButton(
-                      icon: Icons.chevron_left_rounded,
-                      iconSize: 26,
-                      onPressed: () => Navigator.of(context).pop(),
-                      tooltip: 'Kembali',
-                    ),
-                    const SizedBox(width: 12),
-                  ],
-                  Expanded(
-                    child: ModernHeader(
-                      title: 'Tabungan Murid',
-                      subtitle:
-                          'Buku Tabungan, Mutasi Transaksi & Sanggahan Setoran',
-                      icon: Icons.account_balance_wallet_rounded,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
             // Multi-Child Switcher Bar
             const ChildSwitcherBar(),
 
@@ -229,7 +208,7 @@ class _TabunganScreenState extends State<TabunganScreen> {
                                 children: [
                                   _buildSummaryColumn(
                                     'Total Setoran',
-                                    CurrencyFormatter.format(
+                                    CurrencyHelper.format(
                                       data.rekening!.totalSetor,
                                     ),
                                     const Color(0xFF10B981),
@@ -244,7 +223,7 @@ class _TabunganScreenState extends State<TabunganScreen> {
                                   ),
                                   _buildSummaryColumn(
                                     'Total Penarikan',
-                                    CurrencyFormatter.format(
+                                    CurrencyHelper.format(
                                       data.rekening!.totalTarik,
                                     ),
                                     AppColors.roseDanger,
@@ -259,7 +238,7 @@ class _TabunganScreenState extends State<TabunganScreen> {
                                   ),
                                   _buildSummaryColumn(
                                     'Alokasi Potongan (${data.rekening!.persentasePotongan}%)',
-                                    CurrencyFormatter.format(
+                                    CurrencyHelper.format(
                                       data.rekening!.totalPotongan,
                                     ),
                                     isDark ? Colors.white70 : Colors.black87,
@@ -442,7 +421,7 @@ class _TabunganScreenState extends State<TabunganScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            CurrencyFormatter.format(rekening.saldo),
+            CurrencyHelper.format(rekening.saldo),
             style: const TextStyle(
               color: Colors.white,
               fontSize: 26,
@@ -481,7 +460,7 @@ class _TabunganScreenState extends State<TabunganScreen> {
                     style: TextStyle(color: Colors.white60, fontSize: 10),
                   ),
                   Text(
-                    CurrencyFormatter.format(rekening.saldoDapatDitarik),
+                    CurrencyHelper.format(rekening.saldoDapatDitarik),
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 12,
@@ -594,7 +573,7 @@ class _TabunganScreenState extends State<TabunganScreen> {
                             ),
                           ),
                           Text(
-                            '${isSetor ? "+" : "-"} ${CurrencyFormatter.format(trx.nominal)}',
+                            '${isSetor ? "+" : "-"} ${CurrencyHelper.format(trx.nominal)}',
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w900,
@@ -629,7 +608,7 @@ class _TabunganScreenState extends State<TabunganScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'Saldo: ${CurrencyFormatter.format(trx.saldoAkhir)}',
+                            'Saldo: ${CurrencyHelper.format(trx.saldoAkhir)}',
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
@@ -711,9 +690,9 @@ class _TabunganScreenState extends State<TabunganScreen> {
                             const SizedBox(width: 6),
                             Text(
                               komplain.isPending
-                                  ? 'Sanggahan: Klaim ${CurrencyFormatter.format(komplain.nominalKlaim)} (Menunggu)'
+                                  ? 'Sanggahan: Klaim ${CurrencyHelper.format(komplain.nominalKlaim)} (Menunggu)'
                                   : (komplain.isDisetujui
-                                        ? 'Sanggahan Disetujui (${CurrencyFormatter.format(komplain.nominalKlaim)})'
+                                        ? 'Sanggahan Disetujui (${CurrencyHelper.format(komplain.nominalKlaim)})'
                                         : 'Sanggahan Ditolak Pengelola'),
                               style: TextStyle(
                                 fontSize: 10,
@@ -947,7 +926,7 @@ class _TabunganScreenState extends State<TabunganScreen> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${rek.periode} • ${CurrencyFormatter.format(rek.saldo)}',
+                                '${rek.periode} • ${CurrencyHelper.format(rek.saldo)}',
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: isSelected

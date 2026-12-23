@@ -20,6 +20,12 @@
 
         <!-- Tombol Aksi Cepat Header -->
         <div class="flex items-center gap-2.5 flex-wrap">
+            <a href="{{ route('spmb-admin.laporan-pembayaran', ['tahun_pelajaran_id' => $tahunId]) }}"
+                class="m3-btn-secondary h-10 px-4 text-xs font-black gap-2 border-emerald-500/30 text-emerald-700 dark:text-emerald-400">
+                <i class="bi bi-cash-stack text-sm"></i>
+                <span>Laporan Pembayaran</span>
+            </a>
+
             <button type="button" onclick="bukaModalScan()"
                 class="m3-btn-primary h-10 px-4 text-xs font-black shadow-sm gap-2">
                 <i class="bi bi-qr-code-scan text-sm"></i>
@@ -243,11 +249,20 @@
 
                             <!-- Status -->
                             <td class="py-3.5 px-4 text-center">
-                                <span
-                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider
-                                    {{ $row->status_pendaftaran == 'Diterima' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30' : ($row->status_pendaftaran == 'Ditolak' ? 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30' : 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30') }}">
-                                    {{ $row->status_pendaftaran }}
-                                </span>
+                                <div class="flex flex-col items-center gap-1">
+                                    <span
+                                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider
+                                        {{ $row->status_pendaftaran == 'Diterima' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30' : ($row->status_pendaftaran == 'Ditolak' ? 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30' : 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30') }}">
+                                        {{ $row->status_pendaftaran }}
+                                    </span>
+                                    @php $sbRow = $row->status_pembayaran ?? 'Belum Lunas'; @endphp
+                                    <span
+                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold
+                                        {{ $sbRow === 'Lunas' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : ($sbRow === 'Gratis' ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400' : 'bg-zinc-200/70 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400') }}">
+                                        <i class="bi {{ $sbRow === 'Lunas' ? 'bi-cash-coin' : ($sbRow === 'Gratis' ? 'bi-gift' : 'bi-clock') }}"></i>
+                                        {{ $sbRow }}
+                                    </span>
+                                </div>
                             </td>
 
                             <!-- NISM -->

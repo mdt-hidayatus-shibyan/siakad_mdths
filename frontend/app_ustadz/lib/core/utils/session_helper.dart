@@ -12,6 +12,7 @@ import '../../providers/presensi_ujian_provider.dart';
 import '../../providers/syarat_ujian_provider.dart';
 import '../../providers/tagihan_provider.dart';
 import '../../ui/auth/login_screen.dart';
+import '../../ui/maintenance/maintenance_screen.dart';
 import '../services/bell_service.dart';
 import '../storage/storage_service.dart';
 
@@ -24,6 +25,7 @@ class SessionHelper {
       GlobalKey<ScaffoldMessengerState>();
 
   static bool _isHandlingSessionExpired = false;
+  static bool _isHandlingMaintenance = false;
 
   /// Status apakah penanganan sesi habis / logout otomatis sedang berjalan
   static bool get isHandlingSessionExpired => _isHandlingSessionExpired;
@@ -31,6 +33,16 @@ class SessionHelper {
   /// Reset flag setelah notifikasi sesi habis ditutup atau saat login ulang
   static void resetSessionExpiredFlag() {
     _isHandlingSessionExpired = false;
+  }
+
+  /// Tandai status aktif halaman maintenance agar tidak menumpuk
+  static void setMaintenanceScreenActive(bool active) {
+    _isHandlingMaintenance = active;
+  }
+
+  /// Reset flag maintenance (mis. saat selesai perbaikan atau logout)
+  static void resetMaintenanceFlag() {
+    _isHandlingMaintenance = false;
   }
 
   static void resetAllProviders(BuildContext context) {
@@ -123,5 +135,41 @@ class SessionHelper {
     } catch (_) {
       _isHandlingSessionExpired = false;
     }
+  }
+
+  /// Menangani respons HTTP 503 saat aplikasi sedang dalam mode perbaikan:
+  /// Mengarahkan pengguna yang sudah login ke halaman informasi perbaikan
+  /// sehingga aplikasi tidak dapat digunakan hingga perbaikan selesai.
+  static void handleMaintenanceMode({String? message}) {
+    if (_isHandlingMaintenance) return;
+    _isHandlingMaintenance = true;
+
+    final maintenanceMsg = (message != null && message.trim().isNotEmpty)
+        ? message.trim()
+        : 'Aplikasi sedang dalam perbaikan dan pemeliharaan sistem. Mohon tunggu beberapa saat hingga perbaikan selesai.';
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final currentContext = navigatorKey.currentContext;
+      if (currentContext != null) {
+        try {
+          currentContext.read<AuthProvider>().setMaintenanceMode(
+            true,
+            message: maintenanceMsg,
+          );
+        } catch (_) {}
+      }
+
+      final navState = navigatorKey.currentState;
+      if (navState != null) {
+        navState.pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => MaintenanceScreen(message: maintenanceMsg),
+          ),
+          (route) => false,
+        );
+      } else {
+        _isHandlingMaintenance = false;
+      }
+    });
   }
 }

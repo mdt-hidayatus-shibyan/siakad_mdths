@@ -27,6 +27,26 @@ if (!function_exists('getSetting')) {
     }
 }
 
+if (!function_exists('getMobileMaintenanceStatus')) {
+    /**
+     * Mengambil status mode perbaikan aplikasi mobile (app_ustadz & app_sekretaris).
+     *
+     * @return array{is_maintenance: bool, message: string}
+     */
+    function getMobileMaintenanceStatus(): array
+    {
+        $rawFlag = getSetting('mobile_maintenance_mode', '0');
+        $isMaintenance = filter_var($rawFlag, FILTER_VALIDATE_BOOLEAN);
+        $defaultMessage = 'Aplikasi sedang dalam perbaikan dan pemeliharaan sistem. Mohon tunggu beberapa saat hingga perbaikan selesai.';
+        $customMessage = trim((string) getSetting('mobile_maintenance_message', ''));
+
+        return [
+            'is_maintenance' => $isMaintenance,
+            'message' => $customMessage !== '' ? $customMessage : $defaultMessage,
+        ];
+    }
+}
+
 if (!function_exists('getAppVersion')) {
     /**
      * Mengambil nomor versi aktif aplikasi dari tabel pengaturan versi (AppVersion).

@@ -5,43 +5,40 @@ import '../core/theme/app_colors.dart';
 class ThemeProvider extends ChangeNotifier {
   ThemeMode _themeMode = ThemeMode.light; // Default Light Mode
   String _colorPresetKey = 'emerald';
-  bool _useDynamicColor = true;
 
   ThemeMode get themeMode => _themeMode;
   bool get isDarkMode => _themeMode == ThemeMode.dark;
   String get colorPresetKey => _colorPresetKey;
-  bool get useDynamicColor => _useDynamicColor;
   AppColorPreset get activePreset => AppColors.activePreset;
 
   ThemeProvider() {
     final cachedPreset = StorageService.getCachedColorPreset();
     if (cachedPreset != null) {
-      _colorPresetKey = cachedPreset;
-      AppColors.setPreset(cachedPreset);
+      final preset = AppColors.getPreset(cachedPreset);
+      _colorPresetKey = preset.key;
+      AppColors.setPreset(preset.key);
     }
-    _useDynamicColor = StorageService.getUseDynamicColor(defaultValue: true);
-    AppColors.setUseDynamicColor(_useDynamicColor);
     _loadTheme();
   }
 
   Future<void> _loadTheme() async {
-    final savedMode = StorageService.getThemeMode();
+    final savedMode = await StorageService.getThemeMode();
     if (savedMode == 'dark') {
       _themeMode = ThemeMode.dark;
     } else if (savedMode == 'system') {
       _themeMode = ThemeMode.system;
     } else {
-      _themeMode = ThemeMode.light;
+      _themeMode = ThemeMode.light; // Default Light Mode
     }
 
-    final savedPreset = StorageService.getColorPreset();
-    if (savedPreset != null && savedPreset != _colorPresetKey) {
-      _colorPresetKey = savedPreset;
-      AppColors.setPreset(savedPreset);
+    final savedPreset = await StorageService.getColorPreset();
+    if (savedPreset != null) {
+      final preset = AppColors.getPreset(savedPreset);
+      if (preset.key != _colorPresetKey) {
+        _colorPresetKey = preset.key;
+        AppColors.setPreset(preset.key);
+      }
     }
-
-    _useDynamicColor = StorageService.getUseDynamicColor(defaultValue: true);
-    AppColors.setUseDynamicColor(_useDynamicColor);
 
     notifyListeners();
   }
@@ -50,11 +47,11 @@ class ThemeProvider extends ChangeNotifier {
     _themeMode = mode;
     notifyListeners();
     if (mode == ThemeMode.dark) {
-      await StorageService.setThemeMode('dark');
+      await StorageService.saveThemeMode('dark');
     } else if (mode == ThemeMode.light) {
-      await StorageService.setThemeMode('light');
+      await StorageService.saveThemeMode('light');
     } else {
-      await StorageService.setThemeMode('system');
+      await StorageService.saveThemeMode('system');
     }
   }
 
@@ -68,22 +65,8 @@ class ThemeProvider extends ChangeNotifier {
 
   Future<void> setColorPreset(String presetKey) async {
     _colorPresetKey = presetKey;
-    _useDynamicColor = false;
-    AppColors.setUseDynamicColor(false);
     AppColors.setPreset(presetKey);
     notifyListeners();
-    await StorageService.setColorPreset(presetKey);
-    await StorageService.setUseDynamicColor(false);
-  }
-
-  Future<void> setUseDynamicColor(bool value) async {
-    _useDynamicColor = value;
-    AppColors.setUseDynamicColor(value);
-    notifyListeners();
-    await StorageService.setUseDynamicColor(value);
-  }
-
-  Future<void> toggleDynamicColor() async {
-    await setUseDynamicColor(!_useDynamicColor);
+    await StorageService.saveColorPreset(presetKey);
   }
 }

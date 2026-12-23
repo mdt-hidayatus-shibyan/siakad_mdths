@@ -1,765 +1,693 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_motion.dart';
 import '../../core/utils/haptic_helper.dart';
+import '../../core/utils/session_helper.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/dashboard_provider.dart';
-import '../main/main_screen.dart';
+import '../maintenance/maintenance_screen.dart';
+import '../navigation/main_navigation_shell.dart';
+import '../spmb/spmb_portal_screen.dart';
 import '../widgets/glass_card.dart';
-import 'ganti_pin_awal_screen.dart';
-import 'qr_scanner_login_screen.dart';
+import 'forgot_password_screen.dart';
+import 'register_wali_screen.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final String? sessionExpiredMessage;
+
+  const LoginScreen({super.key, this.sessionExpiredMessage});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _identifierController = TextEditingController();
-  final _pinController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
-
-  int _currentStep = 1; // 1: Input Identitas, 2: Input PIN
-  String? _waliName;
-  String? _kampungName;
-  int _totalAnak = 1;
+  final _loginIdController = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _obscurePassword = true;
 
   @override
-  void dispose() {
-    _identifierController.dispose();
-    _pinController.dispose();
-    super.dispose();
-  }
-
-  void _checkIdentifierStep1() async {
-    if (!_formKey.currentState!.validate()) return;
-    HapticHelper.medium();
-
-    final auth = context.read<AuthProvider>();
-    final res = await auth.checkIdentifier(_identifierController.text.trim());
-
-    if (res['success'] == true && mounted) {
-      HapticHelper.light();
-      setState(() {
-        _currentStep = 2;
-        _waliName = res['wali_name'] as String?;
-        _kampungName = res['kampung'] as String?;
-        _totalAnak = res['total_anak'] as int? ?? 1;
-        _pinController.clear();
+  void initState() {
+    super.initState();
+    if (widget.sessionExpiredMessage != null &&
+        widget.sessionExpiredMessage!.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _showSessionExpiredAlert(context, widget.sessionExpiredMessage!);
       });
     }
   }
 
-  void _submitLoginStep2([String? pinVal]) async {
-    final auth = context.read<AuthProvider>();
-    if (auth.isLoading) return;
-
-    final pin = (pinVal ?? _pinController.text).trim();
-    if (pin.length < 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('PIN keamanan harus terdiri dari 6 digit angka.'),
-          backgroundColor: AppColors.roseDanger,
-        ),
-      );
-      return;
-    }
-
-    HapticHelper.medium();
-    final success = await auth.login(_identifierController.text.trim(), pin);
-
-    if (success && mounted) {
-      HapticHelper.heavy();
-      if (auth.currentWali?.isFirstLogin == true) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => GantiPinAwalScreen(oldPin: pin)),
-        );
-      } else {
-        context.read<DashboardProvider>().fetchDashboard();
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const MainScreen()),
-        );
-      }
-    }
-  }
-
-  void _backToStep1() {
-    HapticHelper.selection();
-    setState(() {
-      _currentStep = 1;
-      _pinController.clear();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  void _showSessionExpiredAlert(BuildContext context, String message) {
+    HapticHelper.warning();
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final auth = context.watch<AuthProvider>();
 
-    return Scaffold(
-      backgroundColor: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-            physics: const BouncingScrollPhysics(),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Logo & Header
-                Container(
-                  width: 84,
-                  height: 84,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isDark ? Colors.white10 : Colors.white,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.06),
-                        blurRadius: 20,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  padding: const EdgeInsets.all(10),
-                  child: Image.asset(
-                    'assets/logo_mdt.png',
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => Icon(
-                      Icons.school_rounded,
-                      size: 38,
-                      color: isDark
-                          ? AppColors.primaryDark
-                          : AppColors.primaryLight,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  AppConstants.appName,
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.5,
-                    color: isDark
-                        ? AppColors.primaryDark
-                        : AppColors.primaryLight,
-                  ),
-                ),
-                Text(
-                  'Portal Monitoring Murid & Wali Murid',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: isDark ? Colors.white60 : Colors.black54,
-                  ),
-                ),
-                const SizedBox(height: 28),
-
-                // Form Container
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 300),
-                  transitionBuilder: (child, animation) => FadeTransition(
-                    opacity: animation,
-                    child: ScaleTransition(
-                      scale: Tween<double>(
-                        begin: 0.96,
-                        end: 1.0,
-                      ).animate(animation),
-                      child: child,
-                    ),
-                  ),
-                  child: _currentStep == 1
-                      ? _buildStep1Identitas(auth, isDark)
-                      : _buildStep2Pin(auth, isDark),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // STEP 1: Input No. Registrasi / NISM Anak
-  Widget _buildStep1Identitas(AuthProvider auth, bool isDark) {
-    return GlassCard(
-      key: const ValueKey('step1'),
-      padding: const EdgeInsets.all(24),
-      borderRadius: 28,
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Row(
           children: [
-            Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? AppColors.primaryDark.withValues(alpha: 0.2)
-                        : AppColors.primaryLight.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Center(
-                    child: Text(
-                      '1',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w900,
-                        color: isDark
-                            ? AppColors.primaryDark
-                            : AppColors.primaryLight,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  'Identitas Wali / Murid',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w900,
-                    color: isDark ? Colors.white : Colors.black87,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Masukkan No. Registrasi Wali Murid atau NISM salah satu anak Anda.',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: isDark ? Colors.white54 : Colors.black54,
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            // Error message
-            if (auth.errorMessage != null) ...[
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.roseDanger.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: AppColors.roseDanger.withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.error_outline_rounded,
-                      size: 18,
-                      color: AppColors.roseDanger,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        auth.errorMessage!,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.roseDanger,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
-
-            TextFormField(
-              controller: _identifierController,
-              keyboardType: TextInputType.text,
-              autofocus: true,
-              decoration: InputDecoration(
-                labelText: 'No. Registrasi / NISM Anak',
-                labelStyle: TextStyle(
-                  fontSize: 13,
-                  color: isDark ? Colors.white60 : Colors.black54,
-                ),
-                hintText: 'Contoh: 50001 (No. Reg) atau 14471001 (NISM)',
-                hintStyle: TextStyle(
-                  fontSize: 12,
-                  color: isDark ? Colors.white24 : Colors.black26,
-                ),
-                prefixIcon: Icon(
-                  Icons.badge_rounded,
-                  size: 20,
-                  color: isDark
-                      ? AppColors.primaryDark
-                      : AppColors.primaryLight,
-                ),
-                filled: true,
-                fillColor: isDark
-                    ? AppColors.surfaceContainerLowDark
-                    : AppColors.surfaceLight,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  borderSide: BorderSide(
-                    color: isDark
-                        ? AppColors.outlineDark
-                        : AppColors.outlineLight,
-                  ),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  borderSide: BorderSide(
-                    color: isDark
-                        ? AppColors.outlineDark
-                        : AppColors.outlineLight,
-                  ),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  borderSide: BorderSide(
-                    color: isDark
-                        ? AppColors.primaryDark
-                        : AppColors.primaryLight,
-                    width: 2,
-                  ),
-                ),
-              ),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'No. Registrasi atau NISM wajib diisi.';
-                }
-                return null;
-              },
-              onFieldSubmitted: (_) => _checkIdentifierStep1(),
-            ),
-            const SizedBox(height: 22),
-
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton(
-                onPressed: auth.isLoading ? null : _checkIdentifierStep1,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: isDark
-                      ? AppColors.primaryDark
-                      : AppColors.primaryLight,
-                  foregroundColor: isDark ? Colors.black : Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  elevation: 0,
-                ),
-                child: auth.isLoading
-                    ? SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          color: isDark ? Colors.black : Colors.white,
-                        ),
-                      )
-                    : const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            'Lanjut ke PIN Keamanan',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          SizedBox(width: 8),
-                          Icon(Icons.arrow_forward_rounded, size: 18),
-                        ],
-                      ),
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            // Divider Pemisah ATAU
-            Row(
-              children: [
-                Expanded(
-                  child: Divider(
-                    color: isDark ? Colors.white12 : Colors.black12,
-                    thickness: 1,
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(
-                    'ATAU',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.2,
-                      color: isDark ? Colors.white38 : Colors.black38,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Divider(
-                    color: isDark ? Colors.white12 : Colors.black12,
-                    thickness: 1,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-
-            // Tombol Masuk Cepat Scan QR Kartu Santri
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: OutlinedButton(
-                onPressed: () {
-                  HapticHelper.selection();
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const QrScannerLoginScreen(),
-                    ),
-                  );
-                },
-                style: OutlinedButton.styleFrom(
-                  side: BorderSide(
-                    color: isDark
-                        ? AppColors.primaryDark.withValues(alpha: 0.5)
-                        : AppColors.primaryLight.withValues(alpha: 0.4),
-                    width: 1.5,
-                  ),
-                  backgroundColor: isDark
-                      ? AppColors.primaryDark.withValues(alpha: 0.08)
-                      : AppColors.primaryLight.withValues(alpha: 0.05),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.qr_code_scanner_rounded,
-                      size: 20,
-                      color: isDark
-                          ? AppColors.primaryDark
-                          : AppColors.primaryLight,
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      'Pindai QR Kartu Murid',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: isDark
-                            ? AppColors.primaryDark
-                            : AppColors.primaryLight,
-                      ),
-                    ),
-                  ],
-                ),
+            Icon(Icons.timer_off_outlined, color: Colors.white, size: 20),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Sesi login telah berakhir. Silakan masuk kembali.',
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
               ),
             ),
           ],
         ),
+        backgroundColor: isDark
+            ? AppColors.roseDanger
+            : const Color(0xFFDC2626),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        duration: const Duration(seconds: 4),
       ),
     );
-  }
 
-  // STEP 2: Input 6-Digit PIN Keamanan
-  Widget _buildStep2Pin(AuthProvider auth, bool isDark) {
-    return GlassCard(
-      key: const ValueKey('step2'),
-      padding: const EdgeInsets.all(24),
-      borderRadius: 28,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Greeting to Wali
-          Row(
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) {
+        return AlertDialog(
+          backgroundColor: isDark
+              ? AppColors.surfaceContainerDark
+              : AppColors.surfaceContainerLight,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+          contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 64,
+                height: 64,
                 decoration: BoxDecoration(
+                  color: (isDark ? AppColors.roseDanger : AppColors.amberAccent)
+                      .withValues(alpha: 0.15),
                   shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.lock_clock_rounded,
+                  size: 34,
                   color: isDark
-                      ? AppColors.primaryDark.withValues(alpha: 0.2)
-                      : AppColors.primaryLight.withValues(alpha: 0.1),
-                ),
-                child: Center(
-                  child: Icon(
-                    Icons.lock_person_rounded,
-                    color: isDark
-                        ? AppColors.primaryDark
-                        : AppColors.primaryLight,
-                    size: 22,
-                  ),
+                      ? const Color(0xFFF87171)
+                      : const Color(0xFFD97706),
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _waliName ?? 'Wali Murid',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.3,
-                        color: isDark ? Colors.white : Colors.black87,
-                      ),
-                    ),
-                    Text(
-                      '${_kampungName ?? "-"} • $_totalAnak Murid Aktif',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: isDark ? Colors.white60 : Colors.black54,
-                      ),
-                    ),
-                  ],
+              const SizedBox(height: 18),
+              const Text(
+                'Sesi Login Berakhir',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: -0.3,
                 ),
               ),
-              IconButton(
-                onPressed: _backToStep1,
-                icon: const Icon(Icons.edit_note_rounded, size: 22),
-                tooltip: 'Ganti Nomor',
+              const SizedBox(height: 10),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.45,
+                  color: isDark
+                      ? const Color(0xFF94A3B8)
+                      : const Color(0xFF64748B),
+                ),
               ),
             ],
           ),
-
-          const SizedBox(height: 16),
-          const Divider(height: 1),
-          const SizedBox(height: 16),
-
-          Text(
-            'Masukkan 6-Digit PIN Keamanan',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w900,
-              color: isDark ? Colors.white : Colors.black87,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Masukkan PIN keamanan akun Anda untuk melanjutkan.',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: isDark ? Colors.white54 : Colors.black54,
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Error message
-          if (auth.errorMessage != null) ...[
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.roseDanger.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: AppColors.roseDanger.withValues(alpha: 0.3),
-                ),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.error_outline_rounded,
-                    size: 18,
-                    color: AppColors.roseDanger,
+          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          actions: [
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: isDark
+                      ? AppColors.primaryDark
+                      : AppColors.primaryLight,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      auth.errorMessage!,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.roseDanger,
+                ),
+                icon: const Icon(Icons.login_rounded, size: 18),
+                label: const Text(
+                  'Masuk Kembali',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                ),
+                onPressed: () {
+                  HapticHelper.medium();
+                  Navigator.of(ctx).pop();
+                },
+              ),
+            ),
+          ],
+        );
+      },
+    ).whenComplete(() {
+      SessionHelper.resetSessionExpiredFlag();
+    });
+  }
+
+  @override
+  void dispose() {
+    _loginIdController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleLogin() async {
+    if (!_formKey.currentState!.validate()) return;
+    HapticHelper.medium();
+
+    SessionHelper.resetSessionExpiredFlag();
+    SessionHelper.resetMaintenanceFlag();
+    SessionHelper.resetAllProviders(context);
+    final authProvider = context.read<AuthProvider>();
+    final success = await authProvider.login(
+      _loginIdController.text.trim(),
+      _passwordController.text.trim(),
+    );
+
+    if (!mounted) return;
+    if (success) {
+      HapticHelper.confirmSuccess();
+      if (authProvider.isMaintenance) {
+        Navigator.pushReplacement(
+          context,
+          PageRouteBuilder(
+            pageBuilder: (_, __, ___) =>
+                MaintenanceScreen(message: authProvider.maintenanceMessage),
+            transitionsBuilder: (_, a, __, c) =>
+                FadeTransition(opacity: a, child: c),
+          ),
+        );
+      } else {
+        context.read<DashboardProvider>().fetchDashboard();
+        Navigator.pushReplacement(
+          context,
+          PageRouteBuilder(
+            pageBuilder: (_, __, ___) => const MainNavigationShell(),
+            transitionsBuilder: (_, a, __, c) =>
+                FadeTransition(opacity: a, child: c),
+          ),
+        );
+      }
+    } else {
+      HapticHelper.warning();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(authProvider.errorMessage ?? 'Login gagal.'),
+          backgroundColor: AppColors.roseDanger,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final colorScheme = theme.colorScheme;
+    final authProvider = context.watch<AuthProvider>();
+
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 12),
+                  // Logo & App Title with M3E Staggered Entrance
+                  M3StaggeredFadeSlide(
+                    index: 0,
+                    child: Column(
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 100,
+                            height: 100,
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? colorScheme.surfaceContainerHigh
+                                  : colorScheme.primaryContainer.withValues(
+                                      alpha: 0.5,
+                                    ),
+                              borderRadius: BorderRadius.circular(24),
+                              border: Border.all(
+                                color: colorScheme.primary.withValues(
+                                  alpha: 0.2,
+                                ),
+                                width: 1.5,
+                              ),
+                            ),
+                            padding: const EdgeInsets.all(14),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: Image.asset(
+                                'assets/logo_mdt.png',
+                                fit: BoxFit.contain,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        Text(
+                          'Wali Murid - MDTHS',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
+                            color: isDark
+                                ? const Color(0xFFE2E3DD)
+                                : const Color(0xFF191C19),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Monitoring Murid & Wali Madrasah',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+
+                  // Banner pemberitahuan sesi berakhir
+                  if (widget.sessionExpiredMessage != null &&
+                      widget.sessionExpiredMessage!.isNotEmpty) ...[
+                    M3StaggeredFadeSlide(
+                      index: 1,
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: 16),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color:
+                              (isDark
+                                      ? AppColors.roseDanger
+                                      : AppColors.amberAccent)
+                                  .withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color:
+                                (isDark
+                                        ? AppColors.roseDanger
+                                        : AppColors.amberAccent)
+                                    .withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.lock_clock_rounded,
+                              size: 20,
+                              color: isDark
+                                  ? const Color(0xFFF87171)
+                                  : const Color(0xFFD97706),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                widget.sessionExpiredMessage!,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.4,
+                                  color: isDark
+                                      ? const Color(0xFFFCA5A5)
+                                      : const Color(0xFFB45309),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+
+                  // Login Form Card (identik dengan app_ustadz & app_sekretaris)
+                  M3StaggeredFadeSlide(
+                    index: 1,
+                    child: GlassCard(
+                      padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+                      borderRadius: 28,
+                      enablePressAnimation: false,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TextFormField(
+                            controller: _loginIdController,
+                            keyboardType: TextInputType.emailAddress,
+                            decoration: const InputDecoration(
+                              labelText: 'Username atau Email',
+                              hintText: 'wali_50001 / email@contoh.com',
+                              prefixIcon: Icon(Icons.person_outline_rounded),
+                            ),
+                            validator: (val) {
+                              if (val == null || val.trim().isEmpty) {
+                                return 'Username / Email wajib diisi';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _passwordController,
+                            obscureText: _obscurePassword,
+                            decoration: InputDecoration(
+                              labelText: 'Kata Sandi',
+                              prefixIcon: const Icon(
+                                Icons.lock_outline_rounded,
+                              ),
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  _obscurePassword
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                ),
+                                onPressed: () {
+                                  setState(() {
+                                    _obscurePassword = !_obscurePassword;
+                                  });
+                                },
+                              ),
+                            ),
+                            validator: (val) {
+                              if (val == null || val.trim().isEmpty) {
+                                return 'Kata sandi wajib diisi';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 8),
+
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton(
+                              onPressed: () {
+                                HapticHelper.light();
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => ForgotPasswordScreen(
+                                      initialLoginId: _loginIdController.text
+                                          .trim(),
+                                    ),
+                                  ),
+                                );
+                              },
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 2,
+                                ),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              child: Text(
+                                'Lupa Kata Sandi?',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: colorScheme.primary,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+
+                          SizedBox(
+                            width: double.infinity,
+                            height: 52,
+                            child: M3ScaleOnPress(
+                              onTap: authProvider.isLoading
+                                  ? null
+                                  : _handleLogin,
+                              pressedScale: 0.96,
+                              borderRadius: BorderRadius.circular(12),
+                              child: FilledButton(
+                                onPressed: authProvider.isLoading
+                                    ? null
+                                    : _handleLogin,
+                                style: FilledButton.styleFrom(
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                child: authProvider.isLoading
+                                    ? SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          color: isDark
+                                              ? AppColors.onPrimaryDark
+                                              : Colors.white,
+                                        ),
+                                      )
+                                    : const Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Text(
+                                            'Masuk Sekarang',
+                                            style: TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w800,
+                                              letterSpacing: 0.2,
+                                            ),
+                                          ),
+                                          SizedBox(width: 8),
+                                          Icon(
+                                            Icons.arrow_forward_rounded,
+                                            size: 19,
+                                          ),
+                                        ],
+                                      ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+
+                  // Aktivasi Akun Mandiri (untuk Wali yang belum memiliki akun)
+                  M3StaggeredFadeSlide(
+                    index: 2,
+                    child: GlassCard(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                      borderRadius: 20,
+                      onTap: () {
+                        HapticHelper.light();
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const RegisterWaliScreen(),
+                          ),
+                        );
+                      },
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: colorScheme.primary.withValues(
+                                alpha: 0.12,
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              Icons.person_add_alt_1_rounded,
+                              size: 20,
+                              color: colorScheme.primary,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Belum Punya Akun Wali?',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Aktivasi akun mandiri dengan No. Registrasi / KK / NISM anak',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: colorScheme.onSurfaceVariant,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 14,
+                            color: colorScheme.primary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Portal SPMB Online (Pendaftaran Murid Baru & Cek Status Tanpa Login)
+                  M3StaggeredFadeSlide(
+                    index: 3,
+                    child: GlassCard(
+                      padding: const EdgeInsets.all(14),
+                      borderRadius: 20,
+                      enablePressAnimation: false,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: AppColors.skyBlueAccent.withValues(
+                                    alpha: 0.14,
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Icon(
+                                  Icons.school_rounded,
+                                  size: 20,
+                                  color: AppColors.skyBlueAccent,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'SPMB Online (Murid Baru)',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Daftar calon murid baru atau pantau status verifikasi SPMB',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: colorScheme.onSurfaceVariant,
+                                        height: 1.3,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: FilledButton.tonalIcon(
+                                  onPressed: () {
+                                    HapticHelper.light();
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => const SpmbPortalScreen(
+                                          initialTabIndex: 0,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  icon: const Icon(
+                                    Icons.person_add_rounded,
+                                    size: 16,
+                                  ),
+                                  label: const Text(
+                                    'Daftar Baru',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () {
+                                    HapticHelper.light();
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => const SpmbPortalScreen(
+                                          initialTabIndex: 1,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  icon: const Icon(
+                                    Icons.fact_check_outlined,
+                                    size: 16,
+                                  ),
+                                  label: const Text(
+                                    'Cek Status',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
-          ],
-
-          // PIN Input Field
-          TextFormField(
-            controller: _pinController,
-            keyboardType: TextInputType.number,
-            obscureText: true,
-            maxLength: 6,
-            autofocus: true,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 24,
-              letterSpacing: 12,
-              fontWeight: FontWeight.w900,
-            ),
-            decoration: InputDecoration(
-              counterText: '',
-              hintText: '••••••',
-              hintStyle: TextStyle(
-                fontSize: 24,
-                letterSpacing: 12,
-                color: isDark ? Colors.white24 : Colors.black26,
-              ),
-              filled: true,
-              fillColor: isDark
-                  ? AppColors.surfaceContainerLowDark
-                  : AppColors.surfaceLight,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(18),
-                borderSide: BorderSide(
-                  color: isDark
-                      ? AppColors.outlineDark
-                      : AppColors.outlineLight,
-                ),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(18),
-                borderSide: BorderSide(
-                  color: isDark
-                      ? AppColors.outlineDark
-                      : AppColors.outlineLight,
-                ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(18),
-                borderSide: BorderSide(
-                  color: isDark
-                      ? AppColors.primaryDark
-                      : AppColors.primaryLight,
-                  width: 2,
-                ),
-              ),
-            ),
-            onChanged: (val) {
-              if (val.trim().length == 6) {
-                _submitLoginStep2(val.trim());
-              }
-            },
-            onFieldSubmitted: (val) {
-              if (val.trim().isNotEmpty) {
-                _submitLoginStep2(val.trim());
-              }
-            },
           ),
-
-          const SizedBox(height: 12),
-
-          // Default PIN Hint Banner
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: isDark
-                  ? AppColors.primaryDark.withValues(alpha: 0.1)
-                  : AppColors.primaryLight.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: isDark
-                    ? AppColors.primaryDark.withValues(alpha: 0.2)
-                    : AppColors.primaryLight.withValues(alpha: 0.15),
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.info_outline_rounded,
-                  size: 16,
-                  color: isDark
-                      ? AppColors.primaryDark
-                      : AppColors.primaryLight,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'PIN Default Baru: 112233',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: isDark
-                          ? AppColors.primaryDark
-                          : AppColors.primaryLight,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          // Submit & Back Button
-          Row(
-            children: [
-              OutlinedButton(
-                onPressed: _backToStep1,
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                child: const Icon(Icons.arrow_back_rounded, size: 20),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: SizedBox(
-                  height: 50,
-                  child: ElevatedButton(
-                    onPressed: auth.isLoading ? null : _submitLoginStep2,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: isDark
-                          ? AppColors.primaryDark
-                          : AppColors.primaryLight,
-                      foregroundColor: isDark ? Colors.black : Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      elevation: 0,
-                    ),
-                    child: auth.isLoading
-                        ? SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              color: isDark ? Colors.black : Colors.white,
-                            ),
-                          )
-                        : const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                'Masuk ke Aplikasi',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                              SizedBox(width: 8),
-                              Icon(Icons.check_circle_rounded, size: 18),
-                            ],
-                          ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }

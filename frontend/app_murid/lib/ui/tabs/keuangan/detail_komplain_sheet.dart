@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/currency_formatter.dart';
+import '../../../core/utils/currency_helper.dart';
 import '../../../core/utils/haptic_helper.dart';
 import '../../../data/models/tabungan_model.dart';
 import '../../../providers/keuangan_provider.dart';
@@ -67,7 +67,7 @@ class DetailKomplainSheet extends StatelessWidget {
         ),
       );
     } else {
-      HapticHelper.error();
+      HapticHelper.warning();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(res['message'] ?? 'Gagal membatalkan komplain.'),
@@ -201,7 +201,7 @@ class DetailKomplainSheet extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            CurrencyFormatter.format(komplain.nominalTercatat),
+                            CurrencyHelper.format(komplain.nominalTercatat),
                             style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w900,
@@ -229,7 +229,7 @@ class DetailKomplainSheet extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            CurrencyFormatter.format(komplain.nominalKlaim),
+                            CurrencyHelper.format(komplain.nominalKlaim),
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w900,
@@ -255,7 +255,7 @@ class DetailKomplainSheet extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '${komplain.selisih >= 0 ? "+" : ""}${CurrencyFormatter.format(komplain.selisih)}',
+                        '${komplain.selisih >= 0 ? "+" : ""}${CurrencyHelper.format(komplain.selisih)}',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w900,

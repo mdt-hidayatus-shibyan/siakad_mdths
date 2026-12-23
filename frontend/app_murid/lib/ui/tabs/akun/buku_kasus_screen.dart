@@ -45,10 +45,10 @@ class _BukuKasusScreenState extends State<BukuKasusScreen> {
         ],
       ),
       body: selectedAnak == null
-          ? const EmptyStateWidget(
+          ? const EmptyStateView(
               icon: Icons.child_care_rounded,
               title: 'Pilih Murid Terlebih Dahulu',
-              subtitle:
+              description:
                   'Silakan pilih profil murid untuk melihat catatan kedisiplinan.',
             )
           : RefreshIndicator(
@@ -416,10 +416,10 @@ class _BukuKasusScreenState extends State<BukuKasusScreen> {
     if (filteredList.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 24),
-        child: EmptyStateWidget(
+        child: EmptyStateView(
           icon: Icons.filter_alt_off_rounded,
           title: 'Tidak Ada Pelanggaran',
-          subtitle:
+          description:
               'Tidak ada catatan kategori "$_selectedCategory" untuk murid ini.',
         ),
       );

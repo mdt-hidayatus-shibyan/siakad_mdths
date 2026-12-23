@@ -9,6 +9,7 @@ use App\Models\BulanHijriyah;
 use App\Models\Kepengurusan\Pengurus;
 use App\Models\Murid;
 use App\Models\PembayaranTagihan;
+use App\Models\PendaftaranSpmb;
 use App\Models\PengaturanTagihan;
 use App\Models\Ruangan;
 use App\Models\TagihanMurid;
@@ -135,6 +136,10 @@ class PembayaranTagihanController extends Controller
                 'status_bayar' => $statusBaru,
                 'pembayaran_tagihan_id' => null
             ]);
+
+            if ($tagihan->murid_id) {
+                PendaftaranSpmb::syncStatusPembayaranForMurid((int) $tagihan->murid_id);
+            }
 
             DB::commit();
             return redirect()->back()->with('success', 'Refund berhasil! Transaksi ' . $tagihan->nama_tagihan_spesifik . ' telah dibatalkan dan pencatatan kas telah disesuaikan otomatis.');

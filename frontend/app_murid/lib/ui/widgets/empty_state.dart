@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_colors.dart';
 
-class EmptyStateWidget extends StatelessWidget {
+class EmptyStateView extends StatelessWidget {
   final IconData icon;
   final String title;
-  final String? subtitle;
-  final Widget? action;
+  final String description;
+  final String? actionLabel;
+  final VoidCallback? onActionTap;
 
-  const EmptyStateWidget({
+  const EmptyStateView({
     super.key,
     required this.icon,
     required this.title,
-    this.subtitle,
-    this.action,
+    required this.description,
+    this.actionLabel,
+    this.onActionTap,
   });
 
   @override
@@ -20,48 +23,45 @@ class EmptyStateWidget extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 48),
+        padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 64,
-              height: 64,
+              padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: isDark
-                    ? Colors.white.withValues(alpha: 0.05)
-                    : Colors.black.withValues(alpha: 0.04),
-                shape: BoxShape.circle,
+                    ? const Color(0xFF101A10)
+                    : const Color(0xFFE8F5E9),
+                borderRadius: BorderRadius.circular(24),
               ),
               child: Icon(
                 icon,
-                size: 30,
-                color: isDark ? Colors.white38 : Colors.black38,
+                size: 48,
+                color: isDark ? AppColors.primaryDark : AppColors.primaryLight,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             Text(
               title,
               textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              description,
+              textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                color: isDark ? Colors.white70 : Colors.black87,
+                fontSize: 13,
+                color: isDark
+                    ? const Color(0xFF8D9387)
+                    : const Color(0xFF73796E),
               ),
             ),
-            if (subtitle != null) ...[
-              const SizedBox(height: 6),
-              Text(
-                subtitle!,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: isDark ? Colors.white38 : Colors.black54,
-                ),
-              ),
+            if (actionLabel != null && onActionTap != null) ...[
+              const SizedBox(height: 20),
+              ElevatedButton(onPressed: onActionTap, child: Text(actionLabel!)),
             ],
-            if (action != null) ...[const SizedBox(height: 16), action!],
           ],
         ),
       ),

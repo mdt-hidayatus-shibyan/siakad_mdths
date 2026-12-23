@@ -1,7 +1,7 @@
 import 'package:intl/intl.dart';
 
-class CurrencyFormatter {
-  CurrencyFormatter._();
+class CurrencyHelper {
+  CurrencyHelper._();
 
   static final NumberFormat _formatter = NumberFormat.currency(
     locale: 'id_ID',

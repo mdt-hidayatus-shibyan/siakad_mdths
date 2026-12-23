@@ -5,6 +5,7 @@ import '../../core/theme/app_motion.dart';
 import '../../core/utils/haptic_helper.dart';
 import '../../core/utils/session_helper.dart';
 import '../../providers/auth_provider.dart';
+import '../maintenance/maintenance_screen.dart';
 import '../navigation/main_navigation_shell.dart';
 import '../widgets/glass_card.dart';
 import 'forgot_password_screen.dart';
@@ -164,6 +165,7 @@ class _LoginScreenState extends State<LoginScreen> {
     HapticHelper.medium();
 
     SessionHelper.resetSessionExpiredFlag();
+    SessionHelper.resetMaintenanceFlag();
     SessionHelper.resetAllProviders(context);
     final authProvider = context.read<AuthProvider>();
     final success = await authProvider.login(
@@ -174,14 +176,26 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
     if (success) {
       HapticHelper.confirmSuccess();
-      Navigator.pushReplacement(
-        context,
-        PageRouteBuilder(
-          pageBuilder: (_, __, ___) => const MainNavigationShell(),
-          transitionsBuilder: (_, a, __, c) =>
-              FadeTransition(opacity: a, child: c),
-        ),
-      );
+      if (authProvider.isMaintenance) {
+        Navigator.pushReplacement(
+          context,
+          PageRouteBuilder(
+            pageBuilder: (_, __, ___) =>
+                MaintenanceScreen(message: authProvider.maintenanceMessage),
+            transitionsBuilder: (_, a, __, c) =>
+                FadeTransition(opacity: a, child: c),
+          ),
+        );
+      } else {
+        Navigator.pushReplacement(
+          context,
+          PageRouteBuilder(
+            pageBuilder: (_, __, ___) => const MainNavigationShell(),
+            transitionsBuilder: (_, a, __, c) =>
+                FadeTransition(opacity: a, child: c),
+          ),
+        );
+      }
     } else {
       HapticHelper.warning();
       ScaffoldMessenger.of(context).showSnackBar(

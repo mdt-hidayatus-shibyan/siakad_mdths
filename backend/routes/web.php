@@ -283,6 +283,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/import', [WaliMuridController::class, 'import'])->name('import.store');
         Route::get('/template-import', [WaliMuridController::class, 'template'])->name('template');
         Route::get('/search-kk', [WaliMuridController::class, 'searchKk'])->name('searchKk');
+        Route::get('/generate-akun-massal', [WaliMuridController::class, 'modalBulkGenerateAkun'])->name('bulk-generate-account.modal');
+        Route::post('/generate-akun-massal', [WaliMuridController::class, 'bulkGenerateAccount'])->name('bulk-generate-account');
+        Route::get('/export-akun-baru', [WaliMuridController::class, 'exportGeneratedAccounts'])->name('export-generated-accounts');
+        Route::get('/{id}/akun', [WaliMuridController::class, 'modalAkun'])->name('akun.modal');
+        Route::post('/{id}/buat-akun', [WaliMuridController::class, 'createAccount'])->name('create-account');
+        Route::put('/{id}/kelola-akun', [WaliMuridController::class, 'updateAccount'])->name('update-account');
         Route::post('/{id}/link-anak', [WaliMuridController::class, 'linkAnak'])->name('link-anak');
         Route::post('/{id}/unlink-anak/{murid_id}', [WaliMuridController::class, 'unlinkAnak'])->name('unlink-anak');
     });
@@ -506,10 +512,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // -- SPMB Admin Panel --
     Route::prefix('spmb-admin')->name('spmb-admin.')->controller(SpmbAdminController::class)->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::get('/laporan-pembayaran', 'laporanPembayaran')->name('laporan-pembayaran');
+        Route::get('/laporan-pembayaran/cetak', 'cetakLaporanPembayaran')->name('laporan-pembayaran.cetak');
+        Route::get('/laporan-pembayaran/export-excel', 'exportLaporanPembayaranExcel')->name('laporan-pembayaran.export-excel');
         Route::get('/export-excel', 'exportExcel')->name('export-excel');
         Route::get('/scan/{nomor}', 'scan')->name('scan');
         Route::get('/{id}/detail-json', 'getDetailJson')->name('detail-json');
         Route::post('/{id}/verifikasi', 'verifikasi')->name('verifikasi');
+        Route::post('/{id}/update-pembayaran', 'updatePembayaran')->name('update-pembayaran');
         Route::post('/{id}/tolak', 'tolak')->name('tolak');
         Route::get('/{id}/cetak-diterima', 'cetakBuktiPenerimaan')->name('cetak-diterima');
     });

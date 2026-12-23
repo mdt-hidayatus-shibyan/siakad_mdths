@@ -24,24 +24,46 @@ class BantuanController extends Controller
             $waFormatted = '62' . substr($waFormatted, 1);
         }
 
-        $faqs = [
-            [
-                'tanya' => 'Bagaimana jika lupa password atau tidak bisa login?',
-                'jawab' => 'Gunakan fitur Lupa Password di halaman awal aplikasi dengan memasukkan email akun ustadz atau hubungi Administrator madrasah.'
-            ],
-            [
-                'tanya' => 'Bagaimana cara input nilai ujian murid?',
-                'jawab' => 'Buka tab Menu Utama > Penilaian > pilih Ujian & Mapel yang diampu > input nilai murid dan klik Simpan Nilai.'
-            ],
-            [
-                'tanya' => 'Apakah ustadz bisa mencatat pelanggaran murid dari kelas lain?',
-                'jawab' => 'Ya, ustadz dapat mencatat pelanggaran murid manapun melalui menu Catat Pelanggaran Murid.'
-            ],
-            [
-                'tanya' => 'Bagaimana jika nama murid tidak muncul di daftar presensi?',
-                'jawab' => 'Pastikan murid tersebut sudah ditempatkan di ruangan yang bersangkutan pada tahun ajaran aktif melalui admin madrasah.'
+        $appSource = $request->header('X-App-Source');
+        $isWaliApp = $appSource === 'app_murid' || ($request->user()?->hasRole('wali-murid') && !$request->user()?->ustadz);
+
+        $faqs = $isWaliApp
+            ? [
+                [
+                    'tanya' => 'Bagaimana jika lupa kata sandi atau tidak bisa login?',
+                    'jawab' => 'Gunakan fitur Lupa Kata Sandi di halaman masuk dengan memasukkan username atau email terdaftar untuk menerima kode OTP, atau hubungi Admin Madrasah.'
+                ],
+                [
+                    'tanya' => 'Bagaimana cara berganti profil jika memiliki lebih dari 1 anak?',
+                    'jawab' => 'Gunakan bar pemilih anak (Child Switcher) di bagian atas Beranda untuk berpindah antar profil anak secara instan tanpa perlu logout.'
+                ],
+                [
+                    'tanya' => 'Bagaimana jika catatan setoran tabungan atau SPP tidak sesuai?',
+                    'jawab' => 'Gunakan fitur Komplain Setoran pada menu Tabungan atau hubungi Bendahara/Admin Madrasah melalui menu Hubungi Admin.'
+                ],
+                [
+                    'tanya' => 'Bagaimana cara memperbarui username, email, atau kata sandi?',
+                    'jawab' => 'Buka tab Akun, lalu pilih Edit Akun Login atau Ubah Kata Sandi.'
+                ],
             ]
-        ];
+            : [
+                [
+                    'tanya' => 'Bagaimana jika lupa password atau tidak bisa login?',
+                    'jawab' => 'Gunakan fitur Lupa Password di halaman awal aplikasi dengan memasukkan email akun ustadz atau hubungi Administrator madrasah.'
+                ],
+                [
+                    'tanya' => 'Bagaimana cara input nilai ujian murid?',
+                    'jawab' => 'Buka tab Menu Utama > Penilaian > pilih Ujian & Mapel yang diampu > input nilai murid dan klik Simpan Nilai.'
+                ],
+                [
+                    'tanya' => 'Apakah ustadz bisa mencatat pelanggaran murid dari kelas lain?',
+                    'jawab' => 'Ya, ustadz dapat mencatat pelanggaran murid manapun melalui menu Catat Pelanggaran Murid.'
+                ],
+                [
+                    'tanya' => 'Bagaimana jika nama murid tidak muncul di daftar presensi?',
+                    'jawab' => 'Pastikan murid tersebut sudah ditempatkan di ruangan yang bersangkutan pada tahun ajaran aktif melalui admin madrasah.'
+                ]
+            ];
 
         return response()->json([
             'success' => true,
@@ -91,17 +113,33 @@ class BantuanController extends Controller
             $waClean = '62' . substr($waClean, 1);
         }
 
-        $namaUstadz = $ustadz->nama_lengkap ?? ($user->name ?? 'Ustadz MDTHS');
-        $nigm = $ustadz->nigm ?? ($user->nigm ?? '-');
+        $appSource = $request->header('X-App-Source');
+        $isWaliApp = $appSource === 'app_murid' || ($user->hasRole('wali-murid') && !$ustadz);
+        $wali = $isWaliApp ? $user->waliMurid : null;
+
+        if ($isWaliApp) {
+            $namaPengirim = $wali->nama_kepala_keluarga ?? ($user->name ?? 'Wali Murid MDTHS');
+            $identitasLabel = 'No. Reg: ' . ($wali->no_registrasi ?? '-');
+            $namaAplikasi = 'Wali MDTHS';
+        } elseif ($appSource === 'app_sekretaris' || ($user->hasRole('sekretaris') && !$ustadz)) {
+            $sek = $user->sekretarisRuanganAktif();
+            $namaPengirim = $sek?->murid?->nama_lengkap ?? ($user->name ?? 'Sekretaris MDTHS');
+            $identitasLabel = 'NISM: ' . ($sek?->murid?->nism ?? '-');
+            $namaAplikasi = 'Sekretaris MDTHS';
+        } else {
+            $namaPengirim = $ustadz->nama_lengkap ?? ($user->name ?? 'Ustadz MDTHS');
+            $identitasLabel = 'NIGM: ' . ($ustadz->nigm ?? '-');
+            $namaAplikasi = 'Ustadz MDTHS';
+        }
 
         $textWa = "Assalamu'alaikum Admin MDTHS,\n\n"
             . "Saya ingin menyampaikan {$request->kategori}:\n"
             . "📌 *Tiket #LP-{$laporan->id}*\n"
-            . "👤 *Pengirim:* {$namaUstadz} (NIGM: {$nigm})\n"
+            . "👤 *Pengirim:* {$namaPengirim} ({$identitasLabel})\n"
             . "📁 *Kategori:* {$request->kategori}\n"
             . "📝 *Judul:* {$request->judul}\n\n"
             . "💬 *Detail/Keterangan:*\n{$request->deskripsi}\n\n"
-            . "📱 *Aplikasi:* Ustadz MDTHS v" . ($request->versi_aplikasi ?? '1.0.0') . "\n"
+            . "📱 *Aplikasi:* {$namaAplikasi} v" . ($request->versi_aplikasi ?? '1.0.0') . "\n"
             . "🗓️ *Tanggal:* " . now()->translatedFormat('d F Y, H:i') . " WIB\n\n"
             . "Mohon untuk ditindaklanjuti. Terima kasih.";
 

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../providers/auth_provider.dart';
 import '../auth/login_screen.dart';
+import '../maintenance/maintenance_screen.dart';
 import '../navigation/main_navigation_shell.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -45,14 +46,29 @@ class _SplashScreenState extends State<SplashScreen>
 
     if (!mounted) return;
     if (authProvider.isAuthenticated) {
-      Navigator.pushReplacement(
-        context,
-        PageRouteBuilder(
-          pageBuilder: (_, __, ___) => const MainNavigationShell(),
-          transitionsBuilder: (_, a, __, c) =>
-              FadeTransition(opacity: a, child: c),
-        ),
-      );
+      final isMaintenance = await authProvider.checkMaintenanceStatus();
+      if (!mounted) return;
+
+      if (isMaintenance) {
+        Navigator.pushReplacement(
+          context,
+          PageRouteBuilder(
+            pageBuilder: (_, __, ___) =>
+                MaintenanceScreen(message: authProvider.maintenanceMessage),
+            transitionsBuilder: (_, a, __, c) =>
+                FadeTransition(opacity: a, child: c),
+          ),
+        );
+      } else {
+        Navigator.pushReplacement(
+          context,
+          PageRouteBuilder(
+            pageBuilder: (_, __, ___) => const MainNavigationShell(),
+            transitionsBuilder: (_, a, __, c) =>
+                FadeTransition(opacity: a, child: c),
+          ),
+        );
+      }
     } else {
       Navigator.pushReplacement(
         context,

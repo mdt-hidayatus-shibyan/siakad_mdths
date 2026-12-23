@@ -99,6 +99,77 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Card Akun Aplikasi Wali Murid (Wali - MDTHS) -->
+            <div class="m3-glass-card p-5 md:p-6 shadow-2xs">
+                <div class="flex items-center justify-between gap-2 mb-4">
+                    <div class="flex items-center gap-2.5">
+                        <div
+                            class="w-10 h-10 rounded-2xl {{ $wali->user ? 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/20' : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' }} flex items-center justify-center text-lg border">
+                            <i class="bi {{ $wali->user ? 'bi-phone-fill' : 'bi-person-exclamation' }}"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-black text-zinc-900 dark:text-white tracking-tight">
+                                Akun Aplikasi Wali
+                            </h4>
+                            <p class="text-[10px] font-bold text-zinc-500 dark:text-zinc-400">
+                                Akses Mobile Wali - MDTHS
+                            </p>
+                        </div>
+                    </div>
+
+                    @if ($wali->user)
+                        <span
+                            class="px-2 py-0.5 rounded-lg text-[9px] font-black uppercase tracking-wider border {{ $wali->user->is_active ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' }}">
+                            {{ $wali->user->is_active ? 'Aktif' : 'Nonaktif' }}
+                        </span>
+                    @else
+                        <span
+                            class="px-2 py-0.5 rounded-lg text-[9px] font-black uppercase tracking-wider bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                            Belum Ada
+                        </span>
+                    @endif
+                </div>
+
+                @if ($wali->user)
+                    <div class="space-y-2 mb-4">
+                        <div
+                            class="bg-zinc-50/70 dark:bg-zinc-950/50 p-3 rounded-xl border border-zinc-200/80 dark:border-zinc-800">
+                            <p class="text-[10px] uppercase font-black text-zinc-400 tracking-wider mb-0.5">Username Login</p>
+                            <p class="text-xs font-black text-zinc-900 dark:text-white font-mono">
+                                &#64;{{ $wali->user->username }}
+                            </p>
+                        </div>
+                        <div
+                            class="bg-zinc-50/70 dark:bg-zinc-950/50 p-3 rounded-xl border border-zinc-200/80 dark:border-zinc-800">
+                            <p class="text-[10px] uppercase font-black text-zinc-400 tracking-wider mb-0.5">Email Terdaftar</p>
+                            <p class="text-xs font-bold text-zinc-700 dark:text-zinc-300 font-mono truncate"
+                                title="{{ $wali->user->email }}">
+                                {{ $wali->user->email }}
+                            </p>
+                        </div>
+                        <div
+                            class="bg-zinc-50/70 dark:bg-zinc-950/50 p-3 rounded-xl border border-zinc-200/80 dark:border-zinc-800">
+                            <p class="text-[10px] uppercase font-black text-zinc-400 tracking-wider mb-0.5">Aktivitas Terakhir</p>
+                            <p class="text-xs font-bold text-zinc-600 dark:text-zinc-300">
+                                {{ $wali->user->lastSeenText() }}
+                            </p>
+                        </div>
+                    </div>
+                @else
+                    <p class="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-4 leading-relaxed">
+                        Keluarga ini belum memiliki akun login aplikasi. Admin dapat membuatkan akun di sini, atau Wali Murid dapat melakukan aktivasi mandiri dari aplikasi.
+                    </p>
+                @endif
+
+                @can('update wali-murid')
+                    <a href="{{ route('wali-murid.akun.modal', ['id' => $wali->id, 'redirect' => 'show']) }}"
+                        class="m3-btn-primary w-full h-10 text-xs font-black shadow-2xs inline-flex items-center justify-center gap-1.5 action-modal">
+                        <i class="bi {{ $wali->user ? 'bi-key-fill' : 'bi-person-plus-fill' }}"></i>
+                        <span>{{ $wali->user ? 'Kelola Akun & Reset Sandi' : 'Buat Akun Aplikasi' }}</span>
+                    </a>
+                @endcan
+            </div>
         </div>
 
         <!-- ================= KOLOM KANAN (Daftar Anak) ================= -->

@@ -18,6 +18,8 @@ class WaliMurid extends Model
     ];
 
     protected $casts = [
+        'is_active'      => 'boolean',
+        'is_asatidz'     => 'boolean',
         'is_pin_changed' => 'boolean',
     ];
 
@@ -54,6 +56,18 @@ class WaliMurid extends Model
         }
 
         return (string) $nextNo;
+    }
+
+    // Relasi ke akun User login aplikasi Wali Murid
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    // Helper cek apakah Wali Murid sudah memiliki akun login
+    public function hasAccount(): bool
+    {
+        return !is_null($this->user_id);
     }
 
     // Relasi ke tabel Kampung

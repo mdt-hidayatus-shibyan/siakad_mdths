@@ -82,7 +82,7 @@ class MDTHidayatusShibyanApp extends StatelessWidget {
           return MaterialApp(
             navigatorKey: SessionHelper.navigatorKey,
             scaffoldMessengerKey: SessionHelper.scaffoldMessengerKey,
-            title: 'Ustadz MDTHS',
+            title: 'Ustadz - MDTHS',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,

@@ -3,10 +3,10 @@ import '../data/models/kas_ruangan_model.dart';
 import '../data/models/koperasi_model.dart';
 import '../data/models/tabungan_model.dart';
 import '../data/models/tagihan_model.dart';
-import '../data/repositories/wali_repository.dart';
+import '../data/repositories/keuangan_repository.dart';
 
 class KeuanganProvider extends ChangeNotifier {
-  final WaliRepository _repo = WaliRepository();
+  final KeuanganRepository _repo = KeuanganRepository();
 
   bool _isLoading = false;
   bool _isLoadingTagihanWali = false;
@@ -20,27 +20,28 @@ class KeuanganProvider extends ChangeNotifier {
   final Map<int, TabunganAnakData> _tabunganDataMap = {};
   final Map<int, KoperasiAnakData> _koperasiDataMap = {};
   final Map<int, KasRuanganAnakData> _kasRuanganDataMap = {};
+  final Map<int, int?> _selectedTabunganIdMap = {};
 
   int? _loadedAnakId;
   String? _selectedTabunganBulan;
+  bool _isSubmittingKomplain = false;
 
   bool get isLoading => _isLoading;
   bool get isLoadingTagihanWali => _isLoadingTagihanWali;
   bool get isLoadingTabungan => _isLoadingTabungan;
   bool get isLoadingKoperasi => _isLoadingKoperasi;
   bool get isLoadingKasRuangan => _isLoadingKasRuangan;
+  bool get isSubmittingKomplain => _isSubmittingKomplain;
   String? get errorMessage => _errorMessage;
 
   int? get loadedAnakId => _loadedAnakId;
   String? get selectedTabunganBulan => _selectedTabunganBulan;
 
-  // Active child getters
   RekapTagihanAnakModel? get rekapTagihan =>
       _loadedAnakId != null ? _rekapTagihanMap[_loadedAnakId] : null;
   List<ItemSppModel> get sppList => rekapTagihan?.sppList ?? [];
   List<ItemNonSppModel> get nonSppList => rekapTagihan?.nonSppList ?? [];
 
-  // Tagihan Wali Murid (KK / Keluarga)
   RekapTagihanWaliModel? get rekapTagihanWali => _rekapTagihanWali;
   List<ItemTagihanWaliModel> get tagihanWaliList =>
       _rekapTagihanWali?.items ?? [];
@@ -52,12 +53,12 @@ class KeuanganProvider extends ChangeNotifier {
   KasRuanganAnakData? get kasRuanganData =>
       _loadedAnakId != null ? _kasRuanganDataMap[_loadedAnakId] : null;
 
-  // Multi-child specific helpers
   TabunganAnakData? getTabunganFor(int anakId) => _tabunganDataMap[anakId];
   RekapTagihanAnakModel? getTagihanFor(int anakId) => _rekapTagihanMap[anakId];
   KoperasiAnakData? getKoperasiFor(int anakId) => _koperasiDataMap[anakId];
   KasRuanganAnakData? getKasRuanganFor(int anakId) =>
       _kasRuanganDataMap[anakId];
+  int? getSelectedTabunganId(int anakId) => _selectedTabunganIdMap[anakId];
 
   int getTotalFamilySavings(List<int> anakIds) {
     int total = 0;
@@ -113,10 +114,6 @@ class KeuanganProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
-
-  final Map<int, int?> _selectedTabunganIdMap = {};
-
-  int? getSelectedTabunganId(int anakId) => _selectedTabunganIdMap[anakId];
 
   Future<void> fetchTabungan(
     int anakId, {
@@ -222,7 +219,6 @@ class KeuanganProvider extends ChangeNotifier {
     ]);
   }
 
-  /// Memuat data tabungan untuk semua anak dalam keluarga sekaligus
   Future<void> fetchAllChildrenTabungan(
     List<int> anakIds, {
     bool force = false,
@@ -230,10 +226,6 @@ class KeuanganProvider extends ChangeNotifier {
     await Future.wait(anakIds.map((id) => fetchTabungan(id, force: force)));
   }
 
-  bool _isSubmittingKomplain = false;
-  bool get isSubmittingKomplain => _isSubmittingKomplain;
-
-  /// Ajukan komplain setoran tunai oleh wali murid
   Future<Map<String, dynamic>> ajukanKomplain({
     required int anakId,
     required int transaksiId,
@@ -265,7 +257,6 @@ class KeuanganProvider extends ChangeNotifier {
     }
   }
 
-  /// Batalkan komplain setoran tunai yang masih menunggu verifikasi
   Future<Map<String, dynamic>> batalkanKomplain({
     required int anakId,
     required int komplainId,
@@ -286,5 +277,24 @@ class KeuanganProvider extends ChangeNotifier {
       _isSubmittingKomplain = false;
       notifyListeners();
     }
+  }
+
+  void reset() {
+    _isLoading = false;
+    _isLoadingTagihanWali = false;
+    _isLoadingTabungan = false;
+    _isLoadingKoperasi = false;
+    _isLoadingKasRuangan = false;
+    _isSubmittingKomplain = false;
+    _errorMessage = null;
+    _rekapTagihanMap.clear();
+    _rekapTagihanWali = null;
+    _tabunganDataMap.clear();
+    _koperasiDataMap.clear();
+    _kasRuanganDataMap.clear();
+    _selectedTabunganIdMap.clear();
+    _loadedAnakId = null;
+    _selectedTabunganBulan = null;
+    notifyListeners();
   }
 }

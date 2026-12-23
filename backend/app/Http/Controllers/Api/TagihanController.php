@@ -1003,6 +1003,10 @@ class TagihanController extends Controller
                 'updated_at'            => now(),
             ]);
 
+            foreach ($tagihans->pluck('murid_id')->filter()->unique() as $syncMuridId) {
+                \App\Models\PendaftaranSpmb::syncStatusPembayaranForMurid((int) $syncMuridId);
+            }
+
             DB::commit();
 
             return response()->json([
@@ -1084,6 +1088,10 @@ class TagihanController extends Controller
                 'status_bayar' => 'Belum Lunas',
                 'pembayaran_tagihan_id' => null,
             ]);
+
+            if ($tagihan->murid_id) {
+                \App\Models\PendaftaranSpmb::syncStatusPembayaranForMurid((int) $tagihan->murid_id);
+            }
 
             DB::commit();
 

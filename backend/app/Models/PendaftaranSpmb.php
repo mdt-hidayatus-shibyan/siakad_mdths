@@ -100,4 +100,48 @@ class PendaftaranSpmb extends Model
 
         return $nomorPendaftaran;
     }
+
+    /**
+     * Sinkronisasi otomatis status_pembayaran pada pendaftaran_spmbs
+     * ketika TagihanMurid berkode SPMB% dilunasi atau dibatalkan dari kasir.
+     */
+    public static function syncStatusPembayaranForMurid(int $muridId, ?int $tahunPelajaranId = null): void
+    {
+        $pendaftarans = self::where('murid_id', $muridId)
+            ->when($tahunPelajaranId, fn($q) => $q->where('tahun_pelajaran_id', $tahunPelajaranId))
+            ->get();
+
+        foreach ($pendaftarans as $pendaftaran) {
+            if ($pendaftaran->status_pembayaran === 'Gratis') {
+                continue;
+            }
+
+            $spmbTagihans = TagihanMurid::where('murid_id', $muridId)
+                ->whereHas('pengaturanTagihan', function ($q) use ($pendaftaran) {
+                    $q->where('tahun_pelajaran_id', $pendaftaran->tahun_pelajaran_id)
+                        ->whereRaw("UPPER(kode_tagihan) LIKE 'SPMB%'");
+                })
+                ->get();
+
+            if ($spmbTagihans->isEmpty()) {
+                continue;
+            }
+
+            $semuaLunas = $spmbTagihans->every(fn($t) => in_array($t->status_bayar, ['Lunas', 'Ditanggung Donatur'], true));
+            $statusBaru = $semuaLunas ? 'Lunas' : 'Belum Lunas';
+            $nominalTotal = (int) $spmbTagihans->sum('nominal_tagihan');
+
+            $updateData = [];
+            if ($pendaftaran->status_pembayaran !== $statusBaru) {
+                $updateData['status_pembayaran'] = $statusBaru;
+            }
+            if ((int) ($pendaftaran->nominal_biaya ?? 0) <= 0 && $nominalTotal > 0) {
+                $updateData['nominal_biaya'] = $nominalTotal;
+            }
+
+            if (!empty($updateData)) {
+                $pendaftaran->update($updateData);
+            }
+        }
+    }
 }

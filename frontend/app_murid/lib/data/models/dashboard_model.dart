@@ -1,8 +1,8 @@
 import 'anak_model.dart';
-import 'wali_model.dart';
+import 'user_model.dart';
 
 class DashboardDataModel {
-  final WaliModel wali;
+  final UserModel wali;
   final String tahunHijriyah;
   final String tahunMasehi;
   final int totalTagihan;
@@ -28,7 +28,7 @@ class DashboardDataModel {
     final rawAnak = json['anak'] as List<dynamic>? ?? [];
 
     return DashboardDataModel(
-      wali: WaliModel.fromJson(waliJson),
+      wali: UserModel.fromJson(waliJson),
       tahunHijriyah: tahunJson['nama_hijriyah']?.toString() ?? '-',
       tahunMasehi: tahunJson['nama_masehi']?.toString() ?? '-',
       totalTagihan: keuanganJson['total_tagihan'] is int

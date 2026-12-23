@@ -20,6 +20,7 @@ class ApiClient {
         headers: {
           'Accept': 'application/json',
           'Content-Type': 'application/json',
+          'X-App-Source': 'app_ustadz',
         },
       ),
     );
@@ -38,6 +39,8 @@ class ApiClient {
             baseUrl = customUrl;
           }
 
+          options.headers['X-App-Source'] = 'app_ustadz';
+
           final token =
               StorageService.getCachedToken() ??
               await StorageService.getToken();
@@ -47,6 +50,20 @@ class ApiClient {
           return handler.next(options);
         },
         onError: (DioException e, handler) async {
+          if (e.response?.statusCode == 503 &&
+              e.response?.data is Map &&
+              e.response?.data['maintenance'] == true) {
+            final token =
+                StorageService.getCachedToken() ??
+                await StorageService.getToken();
+            if (token != null && token.isNotEmpty) {
+              final maintenanceMessage = e.response?.data['message']
+                  ?.toString();
+              SessionHelper.handleMaintenanceMode(message: maintenanceMessage);
+            }
+            return handler.next(e);
+          }
+
           if (e.response?.statusCode == 401) {
             final requestPath = e.requestOptions.path;
             final isPublicOrAuthEndpoint =
@@ -56,6 +73,7 @@ class ApiClient {
                 requestPath.contains(ApiConstants.verifyOtp) ||
                 requestPath.contains(ApiConstants.resetPassword) ||
                 requestPath.contains('/ping') ||
+                requestPath.contains(ApiConstants.appStatus) ||
                 requestPath.contains('/app-version');
 
             final token =

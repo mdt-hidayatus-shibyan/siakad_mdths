@@ -11,11 +11,15 @@ class AuthProvider extends ChangeNotifier {
   UserModel? _user;
   bool _isLoading = false;
   String? _errorMessage;
+  bool _isMaintenance = false;
+  String? _maintenanceMessage;
 
   UserModel? get user => _user;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   bool get isAuthenticated => _user != null;
+  bool get isMaintenance => _isMaintenance;
+  String? get maintenanceMessage => _maintenanceMessage;
 
   Future<void> checkAuth() async {
     _isLoading = true;
@@ -36,10 +40,15 @@ class AuthProvider extends ChangeNotifier {
   Future<bool> login(String loginId, String password) async {
     _isLoading = true;
     _errorMessage = null;
+    _isMaintenance = false;
+    _maintenanceMessage = null;
     notifyListeners();
 
     try {
-      _user = await _authRepo.login(loginId, password);
+      final result = await _authRepo.login(loginId, password);
+      _user = result.user;
+      _isMaintenance = result.maintenance.isMaintenance;
+      _maintenanceMessage = result.maintenance.message;
       _isLoading = false;
       notifyListeners();
       return true;
@@ -49,6 +58,22 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+  }
+
+  Future<bool> checkMaintenanceStatus() async {
+    final status = await _authRepo.getMaintenanceStatus();
+    _isMaintenance = status.isMaintenance;
+    _maintenanceMessage = status.message;
+    notifyListeners();
+    return _isMaintenance;
+  }
+
+  void setMaintenanceMode(bool active, {String? message}) {
+    _isMaintenance = active;
+    if (message != null && message.trim().isNotEmpty) {
+      _maintenanceMessage = message.trim();
+    }
+    notifyListeners();
   }
 
   Future<void> fetchProfile() async {
@@ -276,6 +301,8 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
     await _authRepo.logout();
     _user = null;
+    _isMaintenance = false;
+    _maintenanceMessage = null;
     await BellService.instance.clearTeachingSchedule();
     _isLoading = false;
     notifyListeners();
@@ -285,6 +312,8 @@ class AuthProvider extends ChangeNotifier {
     _user = null;
     _isLoading = false;
     _errorMessage = null;
+    _isMaintenance = false;
+    _maintenanceMessage = null;
     notifyListeners();
   }
 }

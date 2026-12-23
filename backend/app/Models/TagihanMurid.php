@@ -16,7 +16,8 @@ class TagihanMurid extends Model
         'semester_id',
         'nama_tagihan_spesifik',
         'nominal_tagihan',
-        'status_bayar'
+        'status_bayar',
+        'pembayaran_tagihan_id',
     ];
 
     /**
