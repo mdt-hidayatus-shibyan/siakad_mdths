@@ -126,8 +126,9 @@ Route::middleware(['auth:sanctum', 'throttle:120,1', 'check_mobile_maintenance']
         Route::post('/tagihan/non-spp/bayar', [TagihanController::class, 'prosesBayarNonSpp']);
         Route::post('/tagihan/non-spp/batal-bayar/{tagihan_id}', [TagihanController::class, 'batalBayarNonSpp']);
 
-        // 2.6b Direktori / Anggota Murid Ruangan (Diizinkan untuk Ustadz & Sekretaris)
+        // 2.6b Direktori / Anggota Murid Ruangan & Laporan Pelanggaran (Read-Only) (Diizinkan untuk Ustadz & Sekretaris)
         Route::get('/murid/ruangan', [MuridController::class, 'getMuridRuangan']);
+        Route::get('/laporan/pelanggaran-murid', [LaporanController::class, 'getLaporanPelanggaranMurid']);
 
         // =========================================================================
         // 2B. RUTE KHUSUS USTADZ / WALI / PANITIA (DITOLAK 403 UNTUK SEKRETARIS)
@@ -167,7 +168,6 @@ Route::middleware(['auth:sanctum', 'throttle:120,1', 'check_mobile_maintenance']
             // Pusat Laporan (Khusus Ustadz)
             Route::get('/laporan/presensi-murid', [LaporanController::class, 'getLaporanPresensiMurid']);
             Route::get('/laporan/presensi-ustadz', [LaporanController::class, 'getLaporanPresensiUstadz']);
-            Route::get('/laporan/pelanggaran-murid', [LaporanController::class, 'getLaporanPelanggaranMurid']);
             Route::get('/laporan/ujian', [LaporanController::class, 'getLaporanUjian']);
             Route::get('/laporan/kenaikan-kelas', [LaporanController::class, 'getLaporanKenaikanKelas']);
 

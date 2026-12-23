@@ -278,6 +278,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // -- Wali Murid --
     Route::prefix('wali-murid')->name('wali-murid.')->group(function () {
         Route::get('/cetak', [WaliMuridController::class, 'cetak'])->name('cetak');
+        Route::get('/cetak-keabsahan', [WaliMuridController::class, 'cetakKeabsahan'])->name('cetak-keabsahan');
+        Route::get('/{id}/cetak-keabsahan', [WaliMuridController::class, 'cetakKeabsahan'])->name('cetak-keabsahan.single');
         Route::get('/export-excel', [WaliMuridController::class, 'exportExcel'])->name('export-excel');
         Route::get('/import', [WaliMuridController::class, 'modalImport'])->name('import');
         Route::post('/import', [WaliMuridController::class, 'import'])->name('import.store');

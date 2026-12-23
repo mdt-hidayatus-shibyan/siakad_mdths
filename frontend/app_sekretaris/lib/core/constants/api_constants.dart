@@ -70,6 +70,9 @@ class ApiConstants {
   static const String jadwalPelajaran = '/jadwal-pelajaran';
   static const String jadwalUjian = '/jadwal-ujian';
 
+  // 8. Laporan Pelanggaran & Perolehan Poin (Read-Only)
+  static const String laporanPelanggaranMurid = '/laporan/pelanggaran-murid';
+
   // Bantuan & Versi Aplikasi
   static const String bantuanKontak = '/bantuan/kontak';
   static const String bantuanLaporan = '/bantuan/laporan';

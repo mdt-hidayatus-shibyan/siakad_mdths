@@ -111,7 +111,7 @@ class _TagihanTabState extends State<TagihanTab>
                       inactiveIcon: Icons.credit_card_outlined,
                     ),
                     SegmentedTabItem(
-                      label: 'Non-SPP',
+                      label: 'Non SPP',
                       activeIcon: Icons.receipt_long_rounded,
                       inactiveIcon: Icons.receipt_long_outlined,
                     ),
@@ -362,7 +362,8 @@ class _TagihanTabState extends State<TagihanTab>
       return const EmptyStateView(
         icon: Icons.receipt_long_rounded,
         title: 'Tidak Ada Tagihan Non-SPP',
-        description: 'Tidak ada tagihan berkala atau insidental untuk murid ini.',
+        description:
+            'Tidak ada tagihan berkala atau insidental untuk murid ini.',
       );
     }
 
@@ -416,7 +417,7 @@ class _TagihanTabState extends State<TagihanTab>
         ],
 
         Text(
-          'TAGIHAN NON-SPP (UJIAN, KITAB, SERAGAM, DLL)',
+          'TAGIHAN NON-SPP (IMDA, IMNI, MAULID, DLL)',
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w900,
@@ -428,6 +429,24 @@ class _TagihanTabState extends State<TagihanTab>
 
         ...nonSppList.map((tagihan) {
           final isLunas = tagihan.isLunas;
+          final isDispensasi = tagihan.isDispensasi;
+          final isImni = tagihan.isImni;
+          final hasCicilan =
+              !isLunas &&
+              !isDispensasi &&
+              (tagihan.nominalBayar ?? 0) > 0 &&
+              (tagihan.sisaTagihan ?? 0) > 0;
+
+          final Color badgeBg = isLunas
+              ? const Color(0xFF10B981).withValues(alpha: 0.15)
+              : (isDispensasi
+                    ? AppColors.skyBlueAccent.withValues(alpha: 0.15)
+                    : AppColors.amberAccent.withValues(alpha: 0.15));
+          final Color badgeColor = isLunas
+              ? const Color(0xFF10B981)
+              : (isDispensasi
+                    ? AppColors.skyBlueAccent
+                    : const Color(0xFFD97706));
 
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -442,18 +461,24 @@ class _TagihanTabState extends State<TagihanTab>
                     decoration: BoxDecoration(
                       color: isLunas
                           ? const Color(0xFF10B981).withValues(alpha: 0.12)
-                          : (isDark
-                                ? Colors.white.withValues(alpha: 0.05)
-                                : Colors.black.withValues(alpha: 0.03)),
+                          : (isImni
+                                ? AppColors.violetAccent.withValues(alpha: 0.12)
+                                : (isDark
+                                      ? Colors.white.withValues(alpha: 0.05)
+                                      : Colors.black.withValues(alpha: 0.03))),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Icon(
                       isLunas
                           ? Icons.check_circle_rounded
-                          : Icons.receipt_rounded,
+                          : (isImni
+                                ? Icons.school_rounded
+                                : Icons.receipt_rounded),
                       color: isLunas
                           ? const Color(0xFF10B981)
-                          : (isDark ? Colors.white60 : Colors.black54),
+                          : (isImni
+                                ? AppColors.violetAccent
+                                : (isDark ? Colors.white60 : Colors.black54)),
                       size: 22,
                     ),
                   ),
@@ -462,13 +487,42 @@ class _TagihanTabState extends State<TagihanTab>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          tagihan.namaTagihan,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                            color: isDark ? Colors.white : Colors.black87,
-                          ),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                tagihan.namaTagihan,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  color: isDark ? Colors.white : Colors.black87,
+                                ),
+                              ),
+                            ),
+                            if (isImni) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.violetAccent.withValues(
+                                    alpha: 0.14,
+                                  ),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Text(
+                                  'Kelas Akhir',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.violetAccent,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -481,6 +535,31 @@ class _TagihanTabState extends State<TagihanTab>
                                 : AppColors.primaryLight,
                           ),
                         ),
+                        if (hasCicilan) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            'Terbayar: ${CurrencyHelper.format(tagihan.nominalBayar!)} • Sisa: ${CurrencyHelper.format(tagihan.sisaTagihan!)}',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: isDark
+                                  ? AppColors.amberAccent
+                                  : const Color(0xFFD97706),
+                            ),
+                          ),
+                        ],
+                        if (tagihan.nomorPeserta != null &&
+                            tagihan.nomorPeserta!.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            'No. Peserta: ${tagihan.nomorPeserta}',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: isDark ? Colors.white54 : Colors.black54,
+                            ),
+                          ),
+                        ],
                         if (tagihan.tanggalBayar != null) ...[
                           const SizedBox(height: 2),
                           Text(
@@ -495,15 +574,14 @@ class _TagihanTabState extends State<TagihanTab>
                       ],
                     ),
                   ),
+                  const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: isLunas
-                          ? const Color(0xFF10B981).withValues(alpha: 0.15)
-                          : AppColors.amberAccent.withValues(alpha: 0.15),
+                      color: badgeBg,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
@@ -511,9 +589,7 @@ class _TagihanTabState extends State<TagihanTab>
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w900,
-                        color: isLunas
-                            ? const Color(0xFF10B981)
-                            : const Color(0xFFD97706),
+                        color: badgeColor,
                       ),
                     ),
                   ),

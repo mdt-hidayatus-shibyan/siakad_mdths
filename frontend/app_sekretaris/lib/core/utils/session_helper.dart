@@ -5,6 +5,8 @@ import '../../providers/auth_provider.dart';
 import '../../providers/bantuan_provider.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../providers/kas_provider.dart';
+import '../../providers/murid_provider.dart';
+import '../../providers/pelanggaran_provider.dart';
 import '../../providers/presensi_provider.dart';
 import '../../providers/tagihan_provider.dart';
 import '../../ui/auth/login_screen.dart';
@@ -42,6 +44,12 @@ class SessionHelper {
     } catch (_) {}
     try {
       context.read<DashboardProvider>().reset();
+    } catch (_) {}
+    try {
+      context.read<MuridProvider>().reset();
+    } catch (_) {}
+    try {
+      context.read<PelanggaranProvider>().reset();
     } catch (_) {}
     try {
       context.read<PresensiProvider>().reset();

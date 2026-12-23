@@ -50,6 +50,20 @@ class LaporanController extends Controller
         }
         $tahunId = $tahunAktif->id ?? 1;
 
+        // Jika akun adalah Sekretaris Ruangan (bukan Ustadz), kunci akses ketat ke ruangan binaannya saja
+        $isSekretarisOnly = method_exists($user, 'hasRole') && $user->hasRole('sekretaris') && !$user->ustadz;
+        if ($isSekretarisOnly) {
+            $sekretarisAktif = method_exists($user, 'sekretarisRuanganAktif')
+                ? $user->sekretarisRuanganAktif($tahunId)
+                : null;
+            $ruangan = $sekretarisAktif?->ruangan_id
+                ? Ruangan::with('level')->find($sekretarisAktif->ruangan_id)
+                : null;
+            $accessibleRuangans = $ruangan ? collect([$ruangan]) : collect();
+
+            return [$tahunAktif, $tahunId, $accessibleRuangans, $ruangan, null];
+        }
+
         // Ambil daftar ruangan yang diampu ustadz:
         // 1. Ustadz sebagai Wali Ruangan (ruangans.ustadz_id)
         // 2. Ustadz sebagai Pengajar Mata Pelajaran (jadwal_pelajarans.ustadz_id)
@@ -784,7 +798,7 @@ class LaporanController extends Controller
         $murids = $this->muridRuanganRepo->getMuridByRuanganAndTahun($ruangan->id, $tahunId, 'Aktif');
         $muridIds = $murids->pluck('id');
 
-        $pelanggaranQuery = PelanggaranMurid::with(['murid', 'referensiPelanggaran', 'penginput'])
+        $pelanggaranQuery = PelanggaranMurid::with(['murid', 'referensiPelanggaran', 'penginput.ustadz'])
             ->where(function ($q) use ($ruangan, $muridIds) {
                 $q->where('ruangan_id', $ruangan->id)
                     ->orWhereIn('murid_id', $muridIds);
@@ -860,9 +874,17 @@ class LaporanController extends Controller
                 'kategori' => $p->referensiPelanggaran->kategori ?? 'Ringan',
                 'poin' => (float)($p->referensiPelanggaran->poin ?? 0),
                 'keterangan' => $p->keterangan ?? '-',
-                'pencatat' => $p->penginput->name ?? 'Ustadz',
+                'pencatat' => $p->penginput?->ustadz?->nama_lengkap ?? $p->penginput?->name ?? 'Ustadz',
             ];
         });
+
+        $bulanHijriyahList = BulanHijriyah::where('tahun_pelajaran_id', $tahunId)
+            ->orderBy('urutan', 'asc')
+            ->get()
+            ->map(fn($b) => [
+                'id' => $b->id,
+                'nama_bulan' => $b->nama_bulan,
+            ]);
 
         return response()->json([
             'success' => true,
@@ -879,6 +901,7 @@ class LaporanController extends Controller
                 'kasus_ringan' => $kasusRingan,
                 'kasus_sedang' => $kasusSedang,
                 'kasus_berat' => $kasusBerat,
+                'bulan_hijriyah_list' => $bulanHijriyahList,
                 'ruangan_list' => $accessibleRuangans->map(fn($r) => [
                     'id' => $r->id,
                     'nama_ruangan' => $r->nama_ruangan,

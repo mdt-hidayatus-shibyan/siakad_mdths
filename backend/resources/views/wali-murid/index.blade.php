@@ -132,6 +132,12 @@
                             <span>Print Data</span>
                         </a>
 
+                        <a href="{{ route('wali-murid.cetak-keabsahan', ['kampung_id' => request('kampung_id'), 'search' => request('search')]) }}"
+                            target="_blank" class="m3-dropdown-item hover:!text-violet-600 dark:hover:!text-violet-400">
+                            <i class="bi bi-file-earmark-check-fill text-base text-violet-600 dark:text-violet-400"></i>
+                            <span>Formulir Keabsahan Data</span>
+                        </a>
+
                         <a href="{{ route('tagihan-wali.surat-tagihan', ['kampung_id' => request('kampung_id')]) }}"
                             class="m3-dropdown-item hover:!text-emerald-600 dark:hover:!text-emerald-400">
                             <i class="bi bi-envelope-paper-fill text-base text-emerald-600 dark:text-emerald-400"></i>

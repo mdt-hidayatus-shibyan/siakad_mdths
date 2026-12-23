@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
 import '../../../providers/akademik_provider.dart';
@@ -13,11 +12,9 @@ import '../../widgets/child_switcher_bar.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/signal_indicator_widget.dart';
-import '../akun/biodata_anak_screen.dart';
 import '../akun/buku_kasus_screen.dart';
 import '../keuangan/kas_ruangan_screen.dart';
 import '../koperasi/koperasi_screen.dart';
-import '../../spmb/spmb_portal_screen.dart';
 import '../tabungan/tabungan_screen.dart';
 import 'semua_jadwal_screen.dart';
 
@@ -262,173 +259,6 @@ class _HomeTabState extends State<HomeTab> {
                 _buildPengumumanSection(context, dashboard, isDark),
 
                 if (selectedAnak != null) ...[
-                  // Kartu Profil Murid Terpilih
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 6,
-                    ),
-                    child: GlassCard(
-                      padding: const EdgeInsets.all(18),
-                      borderRadius: 24,
-                      child: Column(
-                        children: [
-                          Row(
-                            children: [
-                              // Avatar / Foto Murid
-                              Builder(
-                                builder: (_) {
-                                  final fotoUrl = ApiClient.resolveImageUrl(
-                                    selectedAnak.foto,
-                                  );
-                                  return Container(
-                                    width: 54,
-                                    height: 54,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: isDark
-                                          ? AppColors.primaryDark.withValues(
-                                              alpha: 0.2,
-                                            )
-                                          : AppColors.primaryLight.withValues(
-                                              alpha: 0.1,
-                                            ),
-                                      border: Border.all(
-                                        color: isDark
-                                            ? AppColors.primaryDark
-                                            : AppColors.primaryLight,
-                                        width: 2,
-                                      ),
-                                      image: fotoUrl != null
-                                          ? DecorationImage(
-                                              image: NetworkImage(fotoUrl),
-                                              fit: BoxFit.cover,
-                                            )
-                                          : null,
-                                    ),
-                                    child: fotoUrl == null
-                                        ? Center(
-                                            child: Text(
-                                              selectedAnak
-                                                      .namaLengkap
-                                                      .isNotEmpty
-                                                  ? selectedAnak.namaLengkap
-                                                        .substring(0, 1)
-                                                        .toUpperCase()
-                                                  : 'M',
-                                              style: TextStyle(
-                                                fontSize: 22,
-                                                fontWeight: FontWeight.w900,
-                                                color: isDark
-                                                    ? AppColors.primaryDark
-                                                    : AppColors.primaryLight,
-                                              ),
-                                            ),
-                                          )
-                                        : null,
-                                  );
-                                },
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      selectedAnak.namaLengkap,
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: -0.3,
-                                        color: isDark
-                                            ? Colors.white
-                                            : Colors.black87,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      'Ruangan: ${selectedAnak.ruangan ?? "-"}',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: isDark
-                                            ? AppColors.primaryDark
-                                            : AppColors.primaryLight,
-                                      ),
-                                    ),
-                                    Text(
-                                      'NISM: ${selectedAnak.nism}',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w500,
-                                        color: isDark
-                                            ? Colors.white54
-                                            : Colors.black54,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              // Tombol Detail Profil
-                              IconButton(
-                                onPressed: () {
-                                  HapticHelper.light();
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          BiodataAnakScreen(anak: selectedAnak),
-                                    ),
-                                  );
-                                },
-                                icon: const Icon(
-                                  Icons.arrow_forward_ios_rounded,
-                                  size: 16,
-                                ),
-                                tooltip: 'Lihat Biodata',
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          const Divider(height: 1),
-                          const SizedBox(height: 12),
-
-                          // Status Kehadiran Hari Ini
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(
-                                    Icons.access_time_filled_rounded,
-                                    size: 15,
-                                    color: isDark
-                                        ? Colors.white60
-                                        : Colors.black54,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'Status Hari Ini:',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: isDark
-                                          ? Colors.white70
-                                          : Colors.black87,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              _buildStatusBadge(
-                                selectedAnak.statusHariIni,
-                                isDark,
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
@@ -466,7 +296,7 @@ class _HomeTabState extends State<HomeTab> {
                             children: [
                               _buildQuickAction(
                                 icon: Icons.credit_card_rounded,
-                                label: 'Kartu SPP',
+                                label: 'Kartu Tagihan',
                                 isDark: isDark,
                                 onTap: () => widget.onNavigateTab?.call(1),
                               ),
@@ -526,7 +356,7 @@ class _HomeTabState extends State<HomeTab> {
 
                                   return _buildQuickAction(
                                     icon: Icons.warning_amber_rounded,
-                                    label: 'Buku Kasus',
+                                    label: 'Pelanggaran',
                                     badgeText: badgeText,
                                     badgeColor: badgeColor,
                                     isDark: isDark,
@@ -544,71 +374,6 @@ class _HomeTabState extends State<HomeTab> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 12),
-                        GlassCard(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
-                          onTap: () {
-                            HapticHelper.light();
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const SpmbPortalScreen(),
-                              ),
-                            );
-                          },
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 42,
-                                height: 42,
-                                decoration: BoxDecoration(
-                                  color: AppColors.skyBlueAccent.withValues(
-                                    alpha: 0.14,
-                                  ),
-                                  borderRadius: BorderRadius.circular(13),
-                                ),
-                                child: const Icon(
-                                  Icons.school_rounded,
-                                  color: AppColors.skyBlueAccent,
-                                  size: 21,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'SPMB Online (Pendaftaran Murid Baru)',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      'Daftarkan adik/anak baru atau pantau status pendaftaran keluarga',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: isDark
-                                            ? Colors.white60
-                                            : Colors.black54,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                color: isDark
-                                    ? AppColors.primaryDark
-                                    : AppColors.primaryLight,
-                              ),
-                            ],
-                          ),
-                        ),
                       ],
                     ),
                   ),
@@ -616,41 +381,6 @@ class _HomeTabState extends State<HomeTab> {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStatusBadge(String? status, bool isDark) {
-    Color bg = Colors.grey.withValues(alpha: 0.15);
-    Color text = Colors.grey;
-
-    if (status == 'Hadir') {
-      bg = const Color(0xFF10B981).withValues(alpha: 0.15);
-      text = const Color(0xFF10B981);
-    } else if (status == 'Izin') {
-      bg = AppColors.skyBlueAccent.withValues(alpha: 0.15);
-      text = AppColors.skyBlueAccent;
-    } else if (status == 'Sakit') {
-      bg = AppColors.amberAccent.withValues(alpha: 0.15);
-      text = AppColors.amberAccent;
-    } else if (status == 'Alpha') {
-      bg = AppColors.roseDanger.withValues(alpha: 0.15);
-      text = AppColors.roseDanger;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        status ?? 'Belum Ada Sesi',
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w800,
-          color: text,
         ),
       ),
     );
@@ -1171,62 +901,6 @@ class _HomeTabState extends State<HomeTab> {
                       ],
                     ),
             ),
-          const SizedBox(height: 10),
-          // Tombol Lihat Semua Jadwal
-          InkWell(
-            onTap: () {
-              HapticHelper.light();
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const SemuaJadwalScreen()),
-              );
-            },
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-              decoration: BoxDecoration(
-                color: (isDark ? AppColors.primaryDark : AppColors.primaryLight)
-                    .withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color:
-                      (isDark ? AppColors.primaryDark : AppColors.primaryLight)
-                          .withValues(alpha: 0.25),
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.calendar_month_rounded,
-                    size: 16,
-                    color: isDark
-                        ? AppColors.primaryDark
-                        : AppColors.primaryLight,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Lihat Semua Jadwal Pelajaran (Mingguan)',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: isDark
-                          ? AppColors.primaryDark
-                          : AppColors.primaryLight,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: 12,
-                    color: isDark
-                        ? AppColors.primaryDark
-                        : AppColors.primaryLight,
-                  ),
-                ],
-              ),
-            ),
-          ),
         ],
       ),
     );

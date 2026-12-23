@@ -9,6 +9,7 @@ use App\Models\KasRuangan\PengaturanKasRuangan;
 use App\Models\KasRuangan\SetoranKasRuangan;
 use App\Models\Murid;
 use App\Models\PelanggaranMurid;
+use App\Models\PengaturanTagihan;
 use App\Models\PresensiMurid;
 use App\Models\TagihanMurid;
 use App\Models\TahunPelajaran;
@@ -16,6 +17,8 @@ use App\Models\Tabungan\Tabungan;
 use App\Models\Tabungan\TabunganKomplain;
 use App\Models\Tabungan\TransaksiTabungan;
 use App\Models\Ujian\NilaiUjian;
+use App\Models\Ujian\PembayaranImni;
+use App\Models\Ujian\PesertaImni;
 use App\Models\WaliMurid;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -97,6 +100,103 @@ class WaliMuridApiController extends Controller
     }
 
     /**
+     * Cek apakah nama level termasuk kelas akhir (3 TPQ, 6 IBT, 3 TSA)
+     */
+    private function isKelasAkhirLevel(?string $namaLevel): bool
+    {
+        if (!$namaLevel) {
+            return false;
+        }
+        $normalized = strtoupper(trim($namaLevel));
+        return in_array($normalized, ['3 TPQ', '6 IBT', '3 TSA'], true)
+            || str_contains($normalized, '3 TPQ')
+            || str_contains($normalized, '6 IBT')
+            || str_contains($normalized, '3 TSA');
+    }
+
+    /**
+     * Ambil data tagihan IMNI murid jika pada tahun pelajaran aktif berada di kelas akhir
+     */
+    private function resolveTagihanImniForMurid(Murid $murid, ?int $tahunId): ?array
+    {
+        $ruanganAktif = $murid->relationLoaded('ruangans')
+            ? $murid->ruangans->first()
+            : $murid->ruangans()
+                ->with('level')
+                ->when($tahunId, fn($q) => $q->where('murid_ruangans.tahun_pelajaran_id', $tahunId))
+                ->first();
+
+        if ($ruanganAktif && !$ruanganAktif->relationLoaded('level')) {
+            $ruanganAktif->load('level');
+        }
+
+        $namaLevel = $ruanganAktif?->level?->nama_level;
+        if (!$this->isKelasAkhirLevel($namaLevel)) {
+            return null;
+        }
+
+        $pesertaImni = PesertaImni::with('pembayaran')
+            ->where('murid_id', $murid->id)
+            ->when($tahunId, fn($q) => $q->where('tahun_pelajaran_id', $tahunId))
+            ->first();
+
+        $pem = $pesertaImni?->pembayaran;
+        if (!$pem) {
+            $pem = PembayaranImni::where('murid_id', $murid->id)
+                ->when($tahunId, fn($q) => $q->where('tahun_pelajaran_id', $tahunId))
+                ->first();
+        }
+
+        $pengaturanImni = PengaturanTagihan::where('kode_tagihan', 'IMNI')
+            ->when($tahunId, fn($q) => $q->where('tahun_pelajaran_id', $tahunId))
+            ->when($ruanganAktif?->level_id, fn($q) => $q->where('level_id', $ruanganAktif->level_id))
+            ->first();
+
+        if (!$pem && !$pengaturanImni) {
+            return null;
+        }
+
+        $nominal = ($pem && $pem->nominal_tagihan > 0)
+            ? (int) $pem->nominal_tagihan
+            : (int) ($pengaturanImni->nominal ?? 0);
+
+        if ($nominal <= 0) {
+            return null;
+        }
+
+        $nominalBayar = $pem ? (int) $pem->nominal_bayar : 0;
+        $sisaTagihan = $pem ? (int) max(0, $nominal - $nominalBayar) : $nominal;
+
+        $isDispensasi = ($pem && $pem->status_pembayaran === 'Dispensasi')
+            || ($pesertaImni && $pesertaImni->status_kelayakan === 'Dispensasi');
+        $isLunas = $pem && ($pem->status_pembayaran === 'Lunas' || $sisaTagihan <= 0);
+
+        $statusBayar = $isLunas
+            ? 'Lunas'
+            : ($isDispensasi ? 'Dispensasi' : 'Belum Lunas');
+
+        $terbayarEfektif = ($isLunas || $isDispensasi)
+            ? $nominal
+            : min($nominal, $nominalBayar);
+
+        return [
+            'id'               => $pem ? (int) $pem->id : ($pesertaImni ? (int) $pesertaImni->id : 0),
+            'nama_tagihan'     => "Iuran IMNI - {$namaLevel}",
+            'tipe'             => 'imni',
+            'nominal'          => $nominal,
+            'nominal_bayar'    => $nominalBayar,
+            'sisa_tagihan'     => ($isLunas || $isDispensasi) ? 0 : $sisaTagihan,
+            'status_bayar'     => $statusBayar,
+            'tanggal_bayar'    => ($pem && $pem->tanggal_bayar)
+                ? Carbon::parse($pem->tanggal_bayar)->format('d-m-Y')
+                : null,
+            'no_transaksi'     => $pem?->no_kwitansi,
+            'nomor_peserta'    => $pesertaImni?->nomor_peserta,
+            'terbayar_efektif' => $terbayarEfektif,
+        ];
+    }
+
+    /**
      * Dashboard Aplikasi Wali Murid (app_murid)
      */
     public function getDashboard(Request $request)
@@ -116,6 +216,7 @@ class WaliMuridApiController extends Controller
         // Ambil daftar anak aktif
         $anakList = Murid::with([
             'ruangans' => function ($q) use ($tahunId) {
+                $q->with('level');
                 if ($tahunId) {
                     $q->where('murid_ruangans.tahun_pelajaran_id', $tahunId);
                 }
@@ -138,6 +239,22 @@ class WaliMuridApiController extends Controller
         }
         $totalTagihanAnak = (clone $tagihanQuery)->sum('nominal_tagihan');
         $totalLunasAnak = (clone $tagihanQuery)->where('status_bayar', 'Lunas')->sum('nominal_tagihan');
+
+        // Tambahkan Tagihan IMNI bagi anak yang berada di kelas akhir tahun pelajaran aktif
+        foreach ($anakList as $anak) {
+            $sudahAdaImniDiTagihan = TagihanMurid::where('murid_id', $anak->id)
+                ->when($tahunId, fn($q) => $q->whereHas('ruangan', fn($rq) => $rq->where('tahun_pelajaran_id', $tahunId)))
+                ->whereHas('pengaturanTagihan', fn($pq) => $pq->where('kode_tagihan', 'IMNI'))
+                ->exists();
+
+            if (!$sudahAdaImniDiTagihan) {
+                $imniData = $this->resolveTagihanImniForMurid($anak, $tahunId);
+                if ($imniData) {
+                    $totalTagihanAnak += $imniData['nominal'];
+                    $totalLunasAnak += $imniData['terbayar_efektif'];
+                }
+            }
+        }
 
         // Ringkasan Tagihan Per Wali Murid (KK)
         $tagihanWaliList = \App\Models\TagihanWaliMurid::with(['pengaturanTagihan', 'pembayaranTagihan'])
@@ -315,7 +432,7 @@ class WaliMuridApiController extends Controller
                 'tanggal_bayar' => $t->pembayaranTagihan ? Carbon::parse($t->pembayaranTagihan->tanggal_bayar)->format('d-m-Y') : null,
                 'no_transaksi'  => $t->pembayaranTagihan->no_transaksi ?? null,
             ];
-        });
+        })->toArray();
 
         $sppTagihans = $tagihans->where('pengaturanTagihan.tipe', 'bulanan');
         $nonSppTagihans = $tagihans->where('pengaturanTagihan.tipe', '!=', 'bulanan');
@@ -326,8 +443,24 @@ class WaliMuridApiController extends Controller
         $totalNonSpp = (int) $nonSppTagihans->sum('nominal_tagihan');
         $totalNonSppLunas = (int) $nonSppTagihans->where('status_bayar', 'Lunas')->sum('nominal_tagihan');
 
-        $totalTagihan = $tagihans->sum('nominal_tagihan');
-        $totalLunas = $tagihans->where('status_bayar', 'Lunas')->sum('nominal_tagihan');
+        // Tambahkan Tagihan IMNI jika murid berada di kelas akhir pada tahun pelajaran ini
+        $sudahAdaImni = $nonSppTagihans->contains(function ($t) {
+            return strtoupper((string) ($t->pengaturanTagihan->kode_tagihan ?? '')) === 'IMNI';
+        });
+
+        if (!$sudahAdaImni) {
+            $imniItem = $this->resolveTagihanImniForMurid($murid, $tahunId);
+            if ($imniItem) {
+                $totalNonSpp += $imniItem['nominal'];
+                $totalNonSppLunas += $imniItem['terbayar_efektif'];
+
+                unset($imniItem['terbayar_efektif']);
+                $nonSppList[] = $imniItem;
+            }
+        }
+
+        $totalTagihan = $totalSpp + $totalNonSpp;
+        $totalLunas = $totalSppLunas + $totalNonSppLunas;
 
         return response()->json([
             'success' => true,

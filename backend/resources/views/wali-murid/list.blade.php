@@ -118,6 +118,15 @@
             @endcan
 
             <div class="flex items-center gap-1.5">
+                @can('lihat wali-murid')
+                    <a href="{{ route('wali-murid.cetak-keabsahan.single', $wali->id) }}"
+                        target="_blank"
+                        class="w-9 h-9 rounded-xl bg-violet-500/10 hover:bg-violet-500/20 text-violet-600 dark:text-violet-400 border border-violet-500/20 flex items-center justify-center transition-all hover:scale-105 active:scale-90 shadow-2xs outline-none"
+                        title="Cetak Formulir Keabsahan Data">
+                        <i class="bi bi-file-earmark-check-fill text-xs"></i>
+                    </a>
+                @endcan
+
                 @can('update wali-murid')
                     <a href="{{ route('wali-murid.akun.modal', $wali->id) }}"
                         class="h-9 px-3 rounded-xl {{ $wali->user ? 'bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border-cyan-500/20' : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/20' }} border flex items-center justify-center gap-1.5 text-xs font-black transition-all hover:scale-105 active:scale-95 shadow-2xs outline-none action-modal"

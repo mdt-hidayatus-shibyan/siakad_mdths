@@ -11,6 +11,7 @@ import 'providers/bantuan_provider.dart';
 import 'providers/dashboard_provider.dart';
 import 'providers/kas_provider.dart';
 import 'providers/murid_provider.dart';
+import 'providers/pelanggaran_provider.dart';
 import 'providers/presensi_provider.dart';
 import 'providers/signal_provider.dart';
 import 'providers/tagihan_provider.dart';
@@ -45,6 +46,7 @@ class SekretarisMDTHSApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => DashboardProvider()),
         ChangeNotifierProvider(create: (_) => MuridProvider()),
+        ChangeNotifierProvider(create: (_) => PelanggaranProvider()),
         ChangeNotifierProvider(create: (_) => PresensiProvider()),
         ChangeNotifierProvider(create: (_) => KasProvider()),
         ChangeNotifierProvider(create: (_) => TagihanProvider()),

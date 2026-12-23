@@ -20,12 +20,21 @@
             </div>
         </div>
 
-        <a href="{{ route('tagihan-wali.surat-tagihan.cetak', ['wali_id' => $wali->id]) }}"
-            target="_blank"
-            class="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-2 shadow-2xs transition-all active:scale-95 shrink-0">
-            <i class="bi bi-envelope-paper-fill"></i>
-            <span>Cetak Surat Sisa Tagihan (A4)</span>
-        </a>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <a href="{{ route('wali-murid.cetak-keabsahan.single', $wali->id) }}"
+                target="_blank"
+                class="px-4 py-2.5 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-black flex items-center justify-center gap-2 shadow-2xs transition-all active:scale-95">
+                <i class="bi bi-file-earmark-check-fill"></i>
+                <span>Cetak Formulir Keabsahan Data</span>
+            </a>
+
+            <a href="{{ route('tagihan-wali.surat-tagihan.cetak', ['wali_id' => $wali->id]) }}"
+                target="_blank"
+                class="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-2 shadow-2xs transition-all active:scale-95">
+                <i class="bi bi-envelope-paper-fill"></i>
+                <span>Cetak Surat Sisa Tagihan (A4)</span>
+            </a>
+        </div>
     </div>
 
     <!-- Main Grid Layout -->

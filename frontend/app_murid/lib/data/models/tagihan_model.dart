@@ -37,21 +37,29 @@ class ItemNonSppModel {
   final String namaTagihan;
   final String tipe;
   final int nominal;
+  final int? nominalBayar;
+  final int? sisaTagihan;
   final String statusBayar;
   final String? tanggalBayar;
   final String? noTransaksi;
+  final String? nomorPeserta;
 
   ItemNonSppModel({
     required this.id,
     required this.namaTagihan,
     required this.tipe,
     required this.nominal,
+    this.nominalBayar,
+    this.sisaTagihan,
     required this.statusBayar,
     this.tanggalBayar,
     this.noTransaksi,
+    this.nomorPeserta,
   });
 
   bool get isLunas => statusBayar == 'Lunas';
+  bool get isDispensasi => statusBayar.toLowerCase() == 'dispensasi';
+  bool get isImni => tipe.toLowerCase() == 'imni';
 
   factory ItemNonSppModel.fromJson(Map<String, dynamic> json) {
     return ItemNonSppModel(
@@ -61,9 +69,20 @@ class ItemNonSppModel {
       nominal: json['nominal'] is int
           ? json['nominal']
           : int.tryParse('${json['nominal']}') ?? 0,
+      nominalBayar: json['nominal_bayar'] == null
+          ? null
+          : (json['nominal_bayar'] is int
+                ? json['nominal_bayar']
+                : int.tryParse('${json['nominal_bayar']}')),
+      sisaTagihan: json['sisa_tagihan'] == null
+          ? null
+          : (json['sisa_tagihan'] is int
+                ? json['sisa_tagihan']
+                : int.tryParse('${json['sisa_tagihan']}')),
       statusBayar: json['status_bayar']?.toString() ?? 'Belum Lunas',
       tanggalBayar: json['tanggal_bayar']?.toString(),
       noTransaksi: json['no_transaksi']?.toString(),
+      nomorPeserta: json['nomor_peserta']?.toString(),
     );
   }
 }

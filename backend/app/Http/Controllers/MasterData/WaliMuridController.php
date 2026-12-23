@@ -423,6 +423,74 @@ class WaliMuridController extends Controller
     }
 
     /**
+     * Cetak Formulir Keabsahan Data Wali Murid & Anak (Satuan atau Massal per Filter)
+     */
+    public function cetakKeabsahan(Request $request, $id = null)
+    {
+        $tahunAktif = TahunPelajaran::where('is_active', true)->first();
+        $tahunId = $tahunAktif?->id;
+
+        $ruanganLoader = function ($q) use ($tahunId) {
+            $q->with('level');
+            if ($tahunId) {
+                $q->where('murid_ruangans.tahun_pelajaran_id', $tahunId);
+            }
+        };
+
+        if ($id !== null) {
+            $wali = WaliMurid::with([
+                'kampung',
+                'user',
+                'murids' => function ($mq) use ($ruanganLoader) {
+                    $mq->orderBy('nama_lengkap', 'asc')
+                        ->with(['ruangans' => $ruanganLoader, 'ruanganMasuk.level']);
+                },
+            ])->findOrFail($id);
+
+            $walis = collect([$wali]);
+            $filterKampung = $wali->kampung;
+            $isSingle = true;
+        } else {
+            $kampungId = $request->query('kampung_id');
+            $search = $request->query('search');
+
+            $walis = WaliMurid::with([
+                'kampung',
+                'user',
+                'murids' => function ($mq) use ($ruanganLoader) {
+                    $mq->where('status', 'Aktif')
+                        ->orderBy('nama_lengkap', 'asc')
+                        ->with(['ruangans' => $ruanganLoader, 'ruanganMasuk.level']);
+                },
+            ])
+                ->where('is_active', true)
+                ->when($kampungId, fn($q) => $q->where('kampung_id', $kampungId))
+                ->when($search, function ($query, $search) {
+                    $searchHash = hash_sensitive($search);
+                    return $query->where(function ($sub) use ($search, $searchHash) {
+                        $sub->where('nama_kepala_keluarga', 'like', "%{$search}%")
+                            ->orWhere('no_kk_hash', $searchHash)
+                            ->orWhere('no_registrasi', 'like', "%{$search}%");
+                    });
+                })
+                ->whereHas('murids', fn($mq) => $mq->where('status', 'Aktif'))
+                ->leftJoin('kampungs', 'wali_murids.kampung_id', '=', 'kampungs.id')
+                ->select('wali_murids.*')
+                ->orderBy('kampungs.kode', 'asc')
+                ->orderBy('wali_murids.nama_kepala_keluarga', 'asc')
+                ->get();
+
+            $filterKampung = $kampungId ? Kampung::find($kampungId) : null;
+            $isSingle = false;
+        }
+
+        return view(
+            'cetak-baru.cetak-formulir-keabsahan-wali',
+            compact('walis', 'tahunAktif', 'filterKampung', 'isSingle')
+        );
+    }
+
+    /**
      * Export Excel Data Wali Murid Aktif per Kode Kampung beserta Putra-Putri & Ruangannya
      */
     public function exportExcel(Request $request)

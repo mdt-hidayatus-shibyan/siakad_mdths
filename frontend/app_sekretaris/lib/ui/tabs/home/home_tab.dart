@@ -13,6 +13,7 @@ import '../../widgets/schedule_card.dart';
 import '../../widgets/shimmer_loading.dart';
 import '../../widgets/signal_indicator_widget.dart';
 import '../murid/anggota_ruangan_screen.dart';
+import '../pelanggaran/pelanggaran_ruangan_screen.dart';
 import '../presensi/form_presensi_screen.dart';
 import 'detail_pengumuman_screen.dart';
 import 'kalendar_screen.dart';
@@ -344,7 +345,7 @@ class _HomeTabState extends State<HomeTab> {
                 const SizedBox(height: 14),
               ],
 
-              // 4. Menu Cepat Sekretaris Ruangan (7 Fitur + Kalender)
+              // 4. Menu Cepat Sekretaris Ruangan (9 Fitur - Grid 3x3 Seimbang)
               Text(
                 'Menu Utama Sekretaris',
                 style: TextStyle(
@@ -355,12 +356,12 @@ class _HomeTabState extends State<HomeTab> {
               ),
               const SizedBox(height: 10),
               GridView.count(
-                crossAxisCount: 4,
+                crossAxisCount: 3,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                crossAxisSpacing: 8,
+                crossAxisSpacing: 10,
                 mainAxisSpacing: 10,
-                childAspectRatio: 0.86,
+                childAspectRatio: 1.08,
                 children: [
                   _buildQuickMenuItem(
                     label: 'Presensi\nMurid',
@@ -391,6 +392,20 @@ class _HomeTabState extends State<HomeTab> {
                     icon: Icons.calendar_month_rounded,
                     color: const Color(0xFF7C3AED),
                     onTap: () => widget.onNavigateToSpp?.call(),
+                  ),
+                  _buildQuickMenuItem(
+                    label: 'Pelanggaran\n& Poin',
+                    icon: Icons.gavel_rounded,
+                    color: AppColors.roseDanger,
+                    onTap: () {
+                      HapticHelper.light();
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const PelanggaranRuanganScreen(),
+                        ),
+                      );
+                    },
                   ),
                   _buildQuickMenuItem(
                     label: 'Jadwal\nPelajaran',
