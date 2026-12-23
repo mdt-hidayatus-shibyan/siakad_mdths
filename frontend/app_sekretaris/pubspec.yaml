@@ -33,25 +33,30 @@ dev_dependencies:
 flutter_launcher_icons:
   android: "ic_launcher"
   ios: true
-  image_path: "assets/logo_mdt_adaptive.png"
-  adaptive_icon_background: "#F6FAF4"
-  adaptive_icon_foreground: "assets/logo_mdt_adaptive.png"
+  remove_alpha_ios: true
+  background_color_ios: "#06625B"
+  image_path: "assets/logo_app_sekretaris.png"
+  adaptive_icon_background: "#06625B"
+  adaptive_icon_foreground: "assets/logo_app_sekretaris.png"
+  adaptive_icon_foreground_inset: 12
   min_sdk_android: 21
   web:
     generate: true
-    image_path: "assets/logo_mdt.png"
+    image_path: "assets/logo_app_sekretaris.png"
+    background_color: "#06625B"
+    theme_color: "#06625B"
   windows:
     generate: true
-    image_path: "assets/logo_mdt.png"
+    image_path: "assets/logo_app_sekretaris.png"
   macos:
     generate: true
-    image_path: "assets/logo_mdt.png"
+    image_path: "assets/logo_app_sekretaris.png"
 
 flutter:
   uses-material-design: true
 
   assets:
-    - assets/
     - assets/logo_mdt.png
+    - assets/logo_app_sekretaris.png
     - assets/kop.png
     - assets/kop_dark.png

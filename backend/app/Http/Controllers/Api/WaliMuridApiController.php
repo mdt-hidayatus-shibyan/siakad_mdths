@@ -120,7 +120,9 @@ class WaliMuridApiController extends Controller
                     $q->where('murid_ruangans.tahun_pelajaran_id', $tahunId);
                 }
             },
+            'waliMurid.kampung',
             'levelMasuk',
+            'tahunMasuk',
             'ruanganMasuk'
         ])
             ->where('wali_murid_id', $wali->id)
@@ -159,15 +161,28 @@ class WaliMuridApiController extends Controller
                 ->first();
 
             return [
-                'id'             => $anak->id,
-                'nism'           => $anak->nism,
-                'nisn'           => $anak->nisn,
-                'nik'            => $anak->nik,
-                'nama_lengkap'   => $anak->nama_lengkap,
-                'nama_panggilan' => $anak->nama_panggilan,
-                'jenis_kelamin'  => $anak->jenis_kelamin,
-                'foto'           => $anak->foto_url,
-                'ruangan'        => $anak->nama_ruangan_aktif,
+                'id'              => $anak->id,
+                'nism'            => $anak->nism,
+                'nisn'            => $anak->nisn,
+                'nik'             => $anak->nik,
+                'nama_lengkap'    => $anak->nama_lengkap,
+                'nama_panggilan'  => $anak->nama_panggilan,
+                'jenis_kelamin'   => $anak->jenis_kelamin,
+                'tempat_lahir'    => $anak->tempat_lahir,
+                'tanggal_lahir'   => $anak->tanggal_lahir ? Carbon::parse($anak->tanggal_lahir)->format('d-m-Y') : null,
+                'anak_ke'         => $anak->anak_ke,
+                'hub_kel'         => $anak->hub_kel,
+                'nama_ayah'       => $anak->nama_ayah,
+                'status_ayah'     => $anak->status_ayah,
+                'nama_ibu'        => $anak->nama_ibu,
+                'status_ibu'      => $anak->status_ibu,
+                'foto'            => $anak->foto_url,
+                'status'          => $anak->status,
+                'ruangan'         => $anak->nama_ruangan_aktif,
+                'kampung'         => $anak->waliMurid->kampung->nama_kampung ?? '-',
+                'alamat'          => $anak->waliMurid->alamat_detail ?? null,
+                'tahun_masuk'     => $anak->tahunMasuk ? ($anak->tahunMasuk->nama_hijriyah . ' / ' . $anak->tahunMasuk->nama_masehi) : null,
+                'level_masuk'     => $anak->levelMasuk->nama_level ?? null,
                 'status_hari_ini' => $presensiHariIni->status ?? 'Belum Ada Sesi',
             ];
         });
@@ -216,7 +231,20 @@ class WaliMuridApiController extends Controller
      */
     public function getDetailAnak($id, Request $request)
     {
-        $murid = $this->authorizeMuridForWali($request, $id, ['waliMurid.kampung', 'ruangans', 'levelMasuk', 'tahunMasuk']);
+        $tahunAktif = TahunPelajaran::where('is_active', true)->first();
+        $tahunId = $tahunAktif?->id;
+
+        $murid = $this->authorizeMuridForWali($request, $id, [
+            'waliMurid.kampung',
+            'ruangans' => function ($q) use ($tahunId) {
+                if ($tahunId) {
+                    $q->where('murid_ruangans.tahun_pelajaran_id', $tahunId);
+                }
+            },
+            'levelMasuk',
+            'tahunMasuk',
+            'ruanganMasuk',
+        ]);
 
         return response()->json([
             'success' => true,
@@ -240,6 +268,9 @@ class WaliMuridApiController extends Controller
                 'status'         => $murid->status,
                 'ruangan'        => $murid->nama_ruangan_aktif,
                 'kampung'        => $murid->waliMurid->kampung->nama_kampung ?? '-',
+                'alamat'         => $murid->waliMurid->alamat_detail ?? null,
+                'tahun_masuk'    => $murid->tahunMasuk ? ($murid->tahunMasuk->nama_hijriyah . ' / ' . $murid->tahunMasuk->nama_masehi) : null,
+                'level_masuk'    => $murid->levelMasuk->nama_level ?? null,
             ]
         ], 200);
     }
@@ -544,8 +575,34 @@ class WaliMuridApiController extends Controller
             $rataRata = $items->count() > 0 ? round($items->avg('nilai'), 2) : 0;
             $totalNilai = (float) $items->sum('nilai');
 
+            // Hitung ranking murid pada ujian & ruangan yang sama (konsisten dengan ArsipService::hitungPeringkat)
+            $ranking = null;
+            $totalMurid = 0;
+            $ujianId = $ujian->id ?? null;
+            $ruanganId = $first->ruangan_id;
+
+            if ($ujianId && $ruanganId) {
+                $rankingRows = NilaiUjian::where('ujian_id', $ujianId)
+                    ->where('ruangan_id', $ruanganId)
+                    ->where('is_published', true)
+                    ->selectRaw('murid_id, SUM(nilai) as total_nilai')
+                    ->groupBy('murid_id')
+                    ->orderByDesc('total_nilai')
+                    ->get();
+
+                $totalMurid = $rankingRows->count();
+                $pos = 1;
+                foreach ($rankingRows as $row) {
+                    if ((int) $row->murid_id === (int) $murid->id) {
+                        $ranking = $pos;
+                        break;
+                    }
+                    $pos++;
+                }
+            }
+
             return [
-                'ujian_id'       => $ujian->id ?? null,
+                'ujian_id'       => $ujianId,
                 'nama_ujian'     => $ujian->nama_ujian ?? 'Ujian Madrasah',
                 'tipe_ujian'     => $ujian->tipe_ujian ?? $ujian->jenis_ujian ?? 'IMDA',
                 'semester'       => $ujian->semester->nama_semester ?? 'Semester Aktif',
@@ -553,6 +610,8 @@ class WaliMuridApiController extends Controller
                 'total_mapel'    => $items->count(),
                 'total_nilai'    => $totalNilai,
                 'rata_rata'      => (float) $rataRata,
+                'ranking'        => $ranking,
+                'total_murid'    => $totalMurid,
                 'daftar_nilai'   => $mapelList,
             ];
         })->values();

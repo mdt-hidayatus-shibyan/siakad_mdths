@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../data/models/anak_model.dart';
 import '../../../data/models/dokumen_model.dart';
+import '../../../data/models/nilai_model.dart';
 import '../../../providers/akademik_provider.dart';
 import '../../../providers/dashboard_provider.dart';
 import '../../widgets/child_switcher_bar.dart';
@@ -11,6 +13,7 @@ import '../../widgets/custom_app_bar.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/segmented_tab_bar.dart';
+import 'rincian_nilai_ujian_screen.dart';
 
 class AkademikTab extends StatefulWidget {
   const AkademikTab({super.key});
@@ -156,7 +159,7 @@ class _AkademikTabState extends State<AkademikTab>
                         controller: _tabController,
                         physics: const BouncingScrollPhysics(),
                         children: [
-                          _buildRaporTab(akademik, isDark),
+                          _buildRaporTab(akademik, selectedAnak, isDark),
                           _buildKenaikanKelasTab(akademik, isDark),
                           _buildDokumenIjazahTab(akademik, isDark),
                         ],
@@ -170,9 +173,13 @@ class _AkademikTabState extends State<AkademikTab>
   }
 
   // =========================================================================
-  // TAB 1: RAPOR UJIAN (ARSIP RESMI + RINCIAN NILAI)
+  // TAB 1: RAPOR UJIAN (ARSIP RESMI + DAFTAR UJIAN)
   // =========================================================================
-  Widget _buildRaporTab(AkademikProvider akademik, bool isDark) {
+  Widget _buildRaporTab(
+    AkademikProvider akademik,
+    AnakModel selectedAnak,
+    bool isDark,
+  ) {
     final raporArsip = akademik.raporArsipList;
     final ujianList = akademik.daftarUjian;
 
@@ -208,7 +215,7 @@ class _AkademikTabState extends State<AkademikTab>
           const SizedBox(height: 16),
         ],
 
-        // 2. RINCIAN LEGER NILAI PER MAPEL
+        // 2. DAFTAR UJIAN MURID (KLIK UNTUK RINCIAN NILAI)
         if (ujianList.isNotEmpty) ...[
           Text(
             'RINCIAN NILAI UJIAN MURID',
@@ -221,7 +228,9 @@ class _AkademikTabState extends State<AkademikTab>
           ),
           const SizedBox(height: 8),
 
-          ...ujianList.map((ujian) => _buildNilaiCard(ujian, isDark)),
+          ...ujianList.map(
+            (ujian) => _buildUjianItemCard(ujian, selectedAnak, isDark),
+          ),
         ],
       ],
     );
@@ -361,212 +370,146 @@ class _AkademikTabState extends State<AkademikTab>
     );
   }
 
-  Widget _buildNilaiCard(dynamic ujian, bool isDark) {
+  Widget _buildUjianItemCard(
+    UjianRaporItem ujian,
+    AnakModel selectedAnak,
+    bool isDark,
+  ) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: GlassCard(
-        padding: const EdgeInsets.all(18),
-        borderRadius: 24,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        ujian.namaUjian,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                          color: isDark ? Colors.white : Colors.black87,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${ujian.semester} • Ruangan: ${ujian.ruangan}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.white54 : Colors.black54,
-                        ),
-                      ),
-                    ],
-                  ),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: () {
+            HapticHelper.light();
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => RincianNilaiUjianScreen(
+                  ujian: ujian,
+                  namaMurid: selectedAnak.namaLengkap,
+                  nism: selectedAnak.nism,
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.violetAccent.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    ujian.tipeUjian,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      color: AppColors.violetAccent,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 14),
-            const Divider(height: 1),
-            const SizedBox(height: 12),
-
-            // Ringkasan Nilai
-            Row(
-              children: [
-                Expanded(
-                  child: _buildMiniStat(
-                    'Total Nilai',
-                    ujian.totalNilai == ujian.totalNilai.roundToDouble()
-                        ? '${ujian.totalNilai.toInt()}'
-                        : '${ujian.totalNilai}',
-                    isDark ? Colors.white70 : Colors.black87,
-                    isDark,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _buildMiniStat(
-                    'Rata-rata',
-                    '${ujian.rataRata}',
-                    const Color(0xFF10B981),
-                    isDark,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _buildMiniStat(
-                    'Total Mapel',
-                    '${ujian.totalMapel} Mapel',
-                    isDark ? AppColors.primaryDark : AppColors.primaryLight,
-                    isDark,
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 14),
-
-            Text(
-              'DAFTAR NILAI MATA PELAJARAN',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.8,
-                color: isDark ? Colors.white60 : Colors.black54,
               ),
-            ),
-            const SizedBox(height: 8),
-
-            // Table Nilai Mapel
-            ...ujian.daftarNilai.map((n) {
-              return Container(
-                margin: const EdgeInsets.only(bottom: 6),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.03)
-                      : Colors.black.withValues(alpha: 0.02),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            );
+          },
+          child: GlassCard(
+            padding: const EdgeInsets.all(16),
+            borderRadius: 22,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: AppColors.violetAccent.withValues(
+                          alpha: isDark ? 0.18 : 0.12,
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Center(
+                        child: Icon(
+                          Icons.assignment_turned_in_rounded,
+                          color: AppColors.violetAccent,
+                          size: 22,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            n.mapel,
+                            ujian.namaUjian,
                             style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.2,
                               color: isDark ? Colors.white : Colors.black87,
                             ),
                           ),
+                          const SizedBox(height: 2),
                           Text(
-                            'KKM: ${n.kkm}',
+                            '${ujian.semester} • Ruangan: ${ujian.ruangan} • ${ujian.totalMapel} Mapel',
                             style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w500,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
                               color: isDark ? Colors.white54 : Colors.black54,
                             ),
                           ),
-                          if (n.catatan.isNotEmpty && n.catatan != '-')
-                            Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: Text(
-                                n.catatan,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontStyle: FontStyle.italic,
-                                  color: isDark
-                                      ? Colors.white38
-                                      : Colors.black45,
-                                ),
-                              ),
-                            ),
                         ],
                       ),
                     ),
-                    Row(
-                      children: [
-                        Text(
-                          '${n.nilaiAngka.toInt()}',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w900,
-                            color: n.isLulus
-                                ? (isDark ? Colors.white : Colors.black87)
-                                : AppColors.roseDanger,
-                          ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.violetAccent.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        ujian.tipeUjian,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.violetAccent,
                         ),
-                        const SizedBox(width: 8),
-                        Container(
-                          width: 28,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: n.isLulus
-                                ? const Color(
-                                    0xFF10B981,
-                                  ).withValues(alpha: 0.15)
-                                : AppColors.roseDanger.withValues(alpha: 0.15),
-                          ),
-                          child: Center(
-                            child: Text(
-                              n.nilaiHuruf,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w900,
-                                color: n.isLulus
-                                    ? const Color(0xFF10B981)
-                                    : AppColors.roseDanger,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: isDark ? Colors.white54 : Colors.black45,
                     ),
                   ],
                 ),
-              );
-            }),
-          ],
+
+                const SizedBox(height: 12),
+                const Divider(height: 1),
+                const SizedBox(height: 10),
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildMiniStat(
+                        'Total Nilai',
+                        ujian.formattedTotalNilai,
+                        isDark ? Colors.white : Colors.black87,
+                        isDark,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildMiniStat(
+                        'Rata-rata',
+                        ujian.rataRata.toStringAsFixed(2),
+                        const Color(0xFF10B981),
+                        isDark,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildMiniStat(
+                        'Ranking',
+                        ujian.formattedRanking,
+                        const Color(0xFFD97706),
+                        isDark,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

@@ -58,7 +58,7 @@ class WaliMDTHSApp extends StatelessWidget {
           return MaterialApp(
             navigatorKey: SessionHelper.navigatorKey,
             scaffoldMessengerKey: SessionHelper.scaffoldMessengerKey,
-            title: 'Wali - MDTHS',
+            title: 'Wali Murid - MDTHS',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,

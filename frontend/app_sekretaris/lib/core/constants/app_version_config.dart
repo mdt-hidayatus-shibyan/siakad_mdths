@@ -41,8 +41,8 @@ class AppVersionConfig {
   // ---------------------------------------------------------------------------
   static const String appTitle = 'Sekretaris - MDTHS';
   static const String appSubtitle = 'MDT Hidayatus Shibyan';
-  static const String version = '1.0.1';
-  static const String buildNumber = '2026.12.02';
+  static const String version = '1.0.3';
+  static const String buildNumber = '2026.12.03';
   static const String releaseDate = 'Desember 2026';
   static const String statusBadge = 'Versi Stabil';
   static const bool isLatest = true;
@@ -57,8 +57,7 @@ class AppVersionConfig {
   static const List<ChangelogEntry> newFeatures = [
     ChangelogEntry(
       title: 'Presensi Ustadz',
-      description:
-          'Perbaikan pada Presensi Ustadz dan Jadwal Pelajaran',
+      description: 'Perbaikan pada Presensi Ustadz dan Jadwal Pelajaran',
     ),
   ];
 

@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../../core/constants/api_constants.dart';
 import '../../../core/constants/app_version_config.dart';
-import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
 import '../../../core/utils/session_helper.dart';
@@ -458,76 +456,6 @@ class _AkunTabState extends State<AkunTab> {
     );
   }
 
-  void _openServerUrlDialog() {
-    final urlCtrl = TextEditingController(text: ApiClient().baseUrl);
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text(
-          'Pengaturan Server API',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: urlCtrl,
-              keyboardType: TextInputType.url,
-              decoration: const InputDecoration(
-                labelText: 'URL Base API',
-                hintText: 'https://mdt-hidayatus-shibyan.sch.id/api',
-                prefixIcon: Icon(Icons.dns_rounded),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Default: ${ApiConstants.defaultBaseUrl}',
-              style: TextStyle(
-                fontSize: 11,
-                color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              final messenger = ScaffoldMessenger.of(context);
-              await ApiClient().updateBaseUrl(ApiConstants.defaultBaseUrl);
-              if (!ctx.mounted) return;
-              Navigator.pop(ctx);
-              messenger.showSnackBar(
-                const SnackBar(
-                  content: Text('URL Server dikembalikan ke default.'),
-                ),
-              );
-            },
-            child: const Text('Reset Default'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final nextUrl = urlCtrl.text.trim();
-              if (nextUrl.isEmpty) return;
-              final messenger = ScaffoldMessenger.of(context);
-              await ApiClient().updateBaseUrl(nextUrl);
-              if (!ctx.mounted) return;
-              Navigator.pop(ctx);
-              messenger.showSnackBar(
-                SnackBar(
-                  content: Text('URL Server diperbarui ke $nextUrl'),
-                  backgroundColor: AppColors.hadirTextLight,
-                ),
-              );
-            },
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
-    );
-  }
-
   Future<void> _handleLogout() async {
     HapticHelper.warning();
     final confirm = await showDialog<bool>(
@@ -572,7 +500,9 @@ class _AkunTabState extends State<AkunTab> {
     final colorScheme = Theme.of(context).colorScheme;
     final user = context.watch<AuthProvider>().user;
     final themeProvider = context.watch<ThemeProvider>();
-    final selectedAnak = context.watch<DashboardProvider>().selectedAnak;
+    final dashboard = context.watch<DashboardProvider>();
+    final selectedAnak = dashboard.selectedAnak;
+    final anakList = dashboard.anakList;
     final bottomPadding = MediaQuery.of(context).padding.bottom + 100;
 
     return Scaffold(
@@ -638,9 +568,11 @@ class _AkunTabState extends State<AkunTab> {
                 _buildMenuTile(
                   icon: Icons.badge_rounded,
                   title: 'Biodata Murid',
-                  subtitle: selectedAnak != null
-                      ? '${selectedAnak.namaLengkap} (${selectedAnak.nism})'
-                      : 'Detail identitas murid & orang tua',
+                  subtitle: anakList.length > 1
+                      ? '${anakList.length} Murid: ${anakList.map((a) => a.namaLengkap).join(', ')}'
+                      : (selectedAnak != null
+                            ? '${selectedAnak.namaLengkap} (${selectedAnak.nism})'
+                            : 'Detail identitas murid & orang tua'),
                   onTap: () {
                     if (selectedAnak == null) {
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -724,13 +656,6 @@ class _AkunTabState extends State<AkunTab> {
                   title: 'Warna Aksen Aplikasi',
                   subtitle: themeProvider.activePreset.name,
                   onTap: _showColorPresetSheet,
-                ),
-                const Divider(height: 1),
-                _buildMenuTile(
-                  icon: Icons.dns_outlined,
-                  title: 'Pengaturan Server API',
-                  subtitle: ApiClient().baseUrl,
-                  onTap: _openServerUrlDialog,
                 ),
               ],
             ),

@@ -60,17 +60,24 @@ dev_dependencies:
 flutter_launcher_icons:
   android: "ic_launcher"
   ios: true
-  image_path: "assets/logo_mdt.png"
+  remove_alpha_ios: true
+  background_color_ios: "#C27A0E"
+  image_path: "assets/logo_app_ustadz.png"
+  adaptive_icon_background: "#C27A0E"
+  adaptive_icon_foreground: "assets/logo_app_ustadz.png"
+  adaptive_icon_foreground_inset: 12
   min_sdk_android: 21
   web:
     generate: true
-    image_path: "assets/logo_mdt.png"
+    image_path: "assets/logo_app_ustadz.png"
+    background_color: "#C27A0E"
+    theme_color: "#C27A0E"
   windows:
     generate: true
-    image_path: "assets/logo_mdt.png"
+    image_path: "assets/logo_app_ustadz.png"
   macos:
     generate: true
-    image_path: "assets/logo_mdt.png"
+    image_path: "assets/logo_app_ustadz.png"
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -83,9 +90,9 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/
     - assets/audio/
     - assets/logo_mdt.png
+    - assets/logo_app_ustadz.png
     - assets/kop.png
     - assets/kop_dark.png
 

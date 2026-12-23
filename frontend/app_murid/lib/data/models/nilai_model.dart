@@ -43,6 +43,8 @@ class UjianRaporItem {
   final int totalMapel;
   final double totalNilai;
   final double rataRata;
+  final int? ranking;
+  final int? totalMurid;
   final List<NilaiMapelItem> daftarNilai;
 
   UjianRaporItem({
@@ -54,11 +56,27 @@ class UjianRaporItem {
     required this.totalMapel,
     required this.totalNilai,
     required this.rataRata,
+    this.ranking,
+    this.totalMurid,
     required this.daftarNilai,
   });
 
+  String get formattedTotalNilai => totalNilai == totalNilai.roundToDouble()
+      ? '${totalNilai.toInt()}'
+      : totalNilai.toStringAsFixed(2);
+
+  String get formattedRanking {
+    if (ranking == null || ranking! <= 0) return '-';
+    if (totalMurid != null && totalMurid! > 0) {
+      return '#$ranking / $totalMurid';
+    }
+    return '#$ranking';
+  }
+
   factory UjianRaporItem.fromJson(Map<String, dynamic> json) {
     final rawNilai = json['daftar_nilai'] as List<dynamic>? ?? [];
+    final rawRank = json['ranking'] ?? json['peringkat'];
+    final rawTotalMurid = json['total_murid'] ?? json['dari_jumlah_murid'];
 
     return UjianRaporItem(
       ujianId: json['ujian_id'] is int
@@ -77,6 +95,10 @@ class UjianRaporItem {
       rataRata: json['rata_rata'] != null
           ? double.tryParse('${json['rata_rata']}') ?? 0.0
           : 0.0,
+      ranking: rawRank is int ? rawRank : int.tryParse('$rawRank'),
+      totalMurid: rawTotalMurid is int
+          ? rawTotalMurid
+          : int.tryParse('$rawTotalMurid'),
       daftarNilai: rawNilai
           .map((e) => NilaiMapelItem.fromJson(e as Map<String, dynamic>))
           .toList(),

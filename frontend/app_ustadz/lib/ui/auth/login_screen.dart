@@ -236,29 +236,36 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Column(
                       children: [
                         Center(
-                          child: Container(
-                            width: 110,
-                            height: 110,
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? colorScheme.surfaceContainerHigh
-                                  : colorScheme.primaryContainer.withValues(
-                                      alpha: 0.5,
-                                    ),
-                              borderRadius: BorderRadius.circular(28),
-                              border: Border.all(
-                                color: colorScheme.primary.withValues(
-                                  alpha: 0.2,
+                          child: SizedBox(
+                            width: 116,
+                            height: 116,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                Container(
+                                  width: 88,
+                                  height: 88,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(22),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: const Color(0xFFC27A0E)
+                                            .withValues(
+                                              alpha: isDark ? 0.35 : 0.2,
+                                            ),
+                                        blurRadius: 20,
+                                        offset: const Offset(0, 6),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                                width: 1.5,
-                              ),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Image.asset(
-                                'assets/logo_mdt.png',
-                                fit: BoxFit.contain,
-                              ),
+                                Image.asset(
+                                  'assets/logo_app_ustadz.png',
+                                  width: 116,
+                                  height: 116,
+                                  fit: BoxFit.contain,
+                                ),
+                              ],
                             ),
                           ),
                         ),

@@ -5,6 +5,7 @@ import '../../core/utils/haptic_helper.dart';
 import '../../providers/akademik_provider.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../providers/keuangan_provider.dart';
+import '../../providers/murid_provider.dart';
 import '../../providers/presensi_provider.dart';
 
 class ChildSwitcherBar extends StatelessWidget {
@@ -90,6 +91,7 @@ class ChildSwitcherBar extends StatelessWidget {
                           anak.id,
                           force: true,
                         );
+                        context.read<MuridProvider>().fetchDetailAnak(anak.id);
                       }
                     },
                     borderRadius: BorderRadius.circular(16),

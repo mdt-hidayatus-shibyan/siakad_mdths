@@ -240,30 +240,36 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Column(
                       children: [
                         Center(
-                          child: Container(
-                            width: 100,
-                            height: 100,
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? colorScheme.surfaceContainerHigh
-                                  : colorScheme.primaryContainer.withValues(
-                                      alpha: 0.5,
-                                    ),
-                              borderRadius: BorderRadius.circular(24),
-                              border: Border.all(
-                                color: colorScheme.primary.withValues(
-                                  alpha: 0.2,
+                          child: SizedBox(
+                            width: 116,
+                            height: 116,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                Container(
+                                  width: 88,
+                                  height: 88,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(22),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: const Color(0xFF1B4A80)
+                                            .withValues(
+                                              alpha: isDark ? 0.35 : 0.2,
+                                            ),
+                                        blurRadius: 20,
+                                        offset: const Offset(0, 6),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                                width: 1.5,
-                              ),
-                            ),
-                            padding: const EdgeInsets.all(14),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(10),
-                              child: Image.asset(
-                                'assets/logo_mdt.png',
-                                fit: BoxFit.contain,
-                              ),
+                                Image.asset(
+                                  'assets/logo_app_wali_murid.png',
+                                  width: 116,
+                                  height: 116,
+                                  fit: BoxFit.contain,
+                                ),
+                              ],
                             ),
                           ),
                         ),
