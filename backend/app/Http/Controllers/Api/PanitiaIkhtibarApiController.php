@@ -68,7 +68,7 @@ class PanitiaIkhtibarApiController extends Controller
         }
 
         $isAdmin = method_exists($user, 'hasAnyRole') && $user->hasAnyRole(['administrator', 'staff']);
-        
+
         $panitia = null;
         if ($user->ustadz) {
             $panitia = PanitiaIkhtibar::with(['divisi', 'kegiatanIkhtibar'])
@@ -167,7 +167,7 @@ class PanitiaIkhtibarApiController extends Controller
                 'Ketua'           => 1,
                 'Wakil Ketua'     => 2,
                 'Sekretaris'      => 3,
-                'Wakil Sekretaris'=> 4,
+                'Wakil Sekretaris' => 4,
                 'Bendahara'       => 5,
                 'Wakil Bendahara' => 6,
                 'Administrator'   => 7,
@@ -267,7 +267,7 @@ class PanitiaIkhtibarApiController extends Controller
         $kegiatan = $this->getKegiatanIkhtibar($tahunId);
 
         // Ambil Tagihan Ikhtibar (Sasaran Wali Murid)
-        $masterTagihan = $kegiatan->pengaturan_tagihan_id 
+        $masterTagihan = $kegiatan->pengaturan_tagihan_id
             ? PengaturanTagihan::find($kegiatan->pengaturan_tagihan_id)
             : PengaturanTagihan::where('tahun_pelajaran_id', $tahunId)->where('sasaran', 'wali_murid')->first();
 
@@ -336,7 +336,7 @@ class PanitiaIkhtibarApiController extends Controller
         }
 
         $kegiatan = $this->getKegiatanIkhtibar($tahunId);
-        $masterTagihan = $kegiatan->pengaturan_tagihan_id 
+        $masterTagihan = $kegiatan->pengaturan_tagihan_id
             ? PengaturanTagihan::find($kegiatan->pengaturan_tagihan_id)
             : PengaturanTagihan::where('tahun_pelajaran_id', $tahunId)->where('sasaran', 'wali_murid')->first();
 
@@ -598,15 +598,15 @@ class PanitiaIkhtibarApiController extends Controller
                 $isVerified = true;
             }
 
-            $rekeningInfo = ($metodeSimpan === 'Potong Tabungan') 
-                ? "Tabungan Manual: {$request->nomor_tabungan} ({$request->nama_nasabah} - {$request->ruangan_nasabah})" 
+            $rekeningInfo = ($metodeSimpan === 'Potong Tabungan')
+                ? "Tabungan Manual: {$request->nomor_tabungan} ({$request->nama_nasabah} - {$request->ruangan_nasabah})"
                 : null;
 
             $namaPenyetor = $request->nama_penyetor ?? ($tagihan->waliMurid?->nama_kepala_keluarga ?? 'Wali Murid');
             $catatanTrx = $request->catatan ?: (
                 $metodeSimpan === 'Potong Tabungan'
-                    ? "Pelunasan Potong Tabungan Manual ({$request->nomor_tabungan} a.n. {$request->nama_nasabah}) untuk {$kegiatan->ikhtibar_ke}"
-                    : "Pembayaran Kasir {$metodeSimpan} untuk {$kegiatan->ikhtibar_ke} a.n. {$namaPenyetor}"
+                ? "Pelunasan Potong Tabungan Manual ({$request->nomor_tabungan} a.n. {$request->nama_nasabah}) untuk {$kegiatan->ikhtibar_ke}"
+                : "Pembayaran Kasir {$metodeSimpan} untuk {$kegiatan->ikhtibar_ke} a.n. {$namaPenyetor}"
             );
 
             // 1. Simpan Standar Kwitansi Master
@@ -739,7 +739,7 @@ class PanitiaIkhtibarApiController extends Controller
         }
 
         $kegiatan = $this->getKegiatanIkhtibar($tahunId);
-        $masterTagihan = $kegiatan->pengaturan_tagihan_id 
+        $masterTagihan = $kegiatan->pengaturan_tagihan_id
             ? PengaturanTagihan::find($kegiatan->pengaturan_tagihan_id)
             : PengaturanTagihan::where('tahun_pelajaran_id', $tahunId)->where('sasaran', 'wali_murid')->first();
 
@@ -890,7 +890,7 @@ class PanitiaIkhtibarApiController extends Controller
         $mapped = $riwayat->getCollection()->map(function ($r) use ($request) {
             return [
                 'id'                   => $r->id,
-                'tagihan_wali_murid_id'=> $r->tagihan_wali_murid_id,
+                'tagihan_wali_murid_id' => $r->tagihan_wali_murid_id,
                 'no_transaksi'         => $r->no_transaksi,
                 'nama_penyetor'        => $r->nama_penyetor ?? $r->waliMurid?->nama_kepala_keluarga,
                 'kampung'              => $r->waliMurid?->kampung?->nama_kampung ?? '-',
@@ -1149,18 +1149,26 @@ class PanitiaIkhtibarApiController extends Controller
             ], 422);
         }
 
-        $divisiId = $ctx['isDivisi'] ? $ctx['divisiId'] : $request->divisi_id;
-        $divisi = DivisiIkhtibar::findOrFail($divisiId);
+        $divisiId = $ctx['isBph'] ? $request->divisi_id : $ctx['divisiId'];
+        $divisi = $divisiId ? DivisiIkhtibar::find($divisiId) : null;
+        if (!$divisi) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pos / Divisi anggaran tidak ditemukan. Pastikan akun panitia Anda sudah terhubung ke divisi.'
+            ], 422);
+        }
 
         // Upload bukti nota jika ada
         $buktiPath = null;
         if ($request->hasFile('bukti_nota')) {
             $file = $request->file('bukti_nota');
-            $filename = 'SPJ_' . date('Ymd_His') . '_' . Str::random(6) . '.' . $file->getClientOriginalExtension();
+            $ext = $file->getClientOriginalExtension() ?: ($file->extension() ?: 'jpg');
+            $filename = 'SPJ_' . date('Ymd_His') . '_' . Str::random(6) . '.' . $ext;
             $buktiPath = $file->storeAs('ikhtibar/spj', $filename, 'public');
         }
 
-        $kodeSpj = PengeluaranIkhtibar::generateKodeSpj($divisi->kode_divisi);
+        $tahunNota = Carbon::parse($request->tanggal_nota)->format('Y');
+        $kodeSpj = PengeluaranIkhtibar::generateKodeSpj($divisi->kode_divisi, $tahunNota);
 
         // Belanja divisi tidak perlu verifikasi panitia, langsung valid/Disetujui
         $statusVerifikasi = 'Disetujui';
@@ -1249,7 +1257,8 @@ class PanitiaIkhtibarApiController extends Controller
                 Storage::disk('public')->delete($buktiPath);
             }
             $file = $request->file('bukti_nota');
-            $filename = 'SPJ_' . date('Ymd_His') . '_' . Str::random(6) . '.' . $file->getClientOriginalExtension();
+            $ext = $file->getClientOriginalExtension() ?: ($file->extension() ?: 'jpg');
+            $filename = 'SPJ_' . date('Ymd_His') . '_' . Str::random(6) . '.' . $ext;
             $buktiPath = $file->storeAs('ikhtibar/spj', $filename, 'public');
         }
 

@@ -300,6 +300,27 @@ class PanitiaIkhtibarRepository {
     return FormData.fromMap(formDataMap);
   }
 
+  String _extractDioError(DioException e, String fallback) {
+    final data = e.response?.data;
+    if (data is Map) {
+      final errors = data['errors'];
+      if (errors is Map && errors.isNotEmpty) {
+        final firstVal = errors.values.first;
+        if (firstVal is List && firstVal.isNotEmpty) {
+          return '${firstVal.first}';
+        }
+        return '$firstVal';
+      }
+      if (data['message'] != null && '${data['message']}'.trim().isNotEmpty) {
+        return '${data['message']}';
+      }
+    }
+    if (e.response?.statusCode == 413) {
+      return 'Ukuran file bukti nota terlalu besar. Gunakan foto lebih kecil.';
+    }
+    return '$fallback: ${e.message}';
+  }
+
   Future<Map<String, dynamic>> simpanSpj({
     int? divisiId,
     required String judulPengeluaran,
@@ -333,10 +354,7 @@ class PanitiaIkhtibarRepository {
         throw Exception(response.data['message'] ?? 'Gagal menyimpan SPJ');
       }
     } on DioException catch (e) {
-      if (e.response?.data != null && e.response?.data['message'] != null) {
-        throw Exception(e.response!.data['message']);
-      }
-      throw Exception('Gagal menyimpan SPJ: ${e.message}');
+      throw Exception(_extractDioError(e, 'Gagal menyimpan SPJ'));
     }
   }
 
@@ -374,10 +392,7 @@ class PanitiaIkhtibarRepository {
         throw Exception(response.data['message'] ?? 'Gagal memperbarui SPJ');
       }
     } on DioException catch (e) {
-      if (e.response?.data != null && e.response?.data['message'] != null) {
-        throw Exception(e.response!.data['message']);
-      }
-      throw Exception('Gagal memperbarui SPJ: ${e.message}');
+      throw Exception(_extractDioError(e, 'Gagal memperbarui SPJ'));
     }
   }
 
@@ -391,10 +406,7 @@ class PanitiaIkhtibarRepository {
         throw Exception(response.data['message'] ?? 'Gagal menghapus SPJ');
       }
     } on DioException catch (e) {
-      if (e.response?.data != null && e.response?.data['message'] != null) {
-        throw Exception(e.response!.data['message']);
-      }
-      throw Exception('Gagal menghapus SPJ: ${e.message}');
+      throw Exception(_extractDioError(e, 'Gagal menghapus SPJ'));
     }
   }
 }

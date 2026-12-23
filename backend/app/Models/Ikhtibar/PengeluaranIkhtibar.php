@@ -54,14 +54,34 @@ class PengeluaranIkhtibar extends Model
     }
 
     /**
-     * Generator Kode Transaksi SPJ
+     * Generator Kode Transaksi SPJ (aman terhadap penghapusan data / celah nomor urut)
      */
     public static function generateKodeSpj($kodeDivisi = 'BPH', $tahun = null): string
     {
         $tahun = $tahun ?? date('Y');
-        $cleanDiv = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $kodeDivisi));
-        $count = static::whereYear('tanggal_nota', $tahun)->count() + 1;
-        return sprintf('SPJ-IKH/%s/%s/%04d', $tahun, $cleanDiv, $count);
+        $cleanDiv = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $kodeDivisi)) ?: 'BPH';
+        $prefix = sprintf('SPJ-IKH/%s/%s/', $tahun, $cleanDiv);
+
+        $lastNumber = 0;
+        $existingCodes = static::where('kode_spj', 'like', "SPJ-IKH/{$tahun}/%")->pluck('kode_spj');
+        foreach ($existingCodes as $code) {
+            if (preg_match('/\/(\d+)$/', (string) $code, $matches)) {
+                $num = (int) $matches[1];
+                if ($num > $lastNumber) {
+                    $lastNumber = $num;
+                }
+            }
+        }
+
+        $next = max($lastNumber + 1, static::whereYear('tanggal_nota', $tahun)->count() + 1);
+        $kode = sprintf('%s%04d', $prefix, $next);
+
+        while (static::where('kode_spj', $kode)->exists()) {
+            $next++;
+            $kode = sprintf('%s%04d', $prefix, $next);
+        }
+
+        return $kode;
     }
 }
 
