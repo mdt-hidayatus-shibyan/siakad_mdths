@@ -30,7 +30,7 @@ class AppVersionConfig {
   // ---------------------------------------------------------------------------
   // 1. INFORMASI & NOMOR VERSI APLIKASI
   // ---------------------------------------------------------------------------
-  static const String appTitle = 'Wali - MDTHS';
+  static const String appTitle = 'Wali Murid - MDTHS';
   static const String appSubtitle = 'MDT Hidayatus Shibyan';
   static const String version = '2.0.0';
   static const String buildNumber = '2026.12.23';
