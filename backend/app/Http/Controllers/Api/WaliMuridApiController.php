@@ -673,7 +673,8 @@ class WaliMuridApiController extends Controller
         $nilais = NilaiUjian::with([
             'ujian.semester',
             'jadwalUjian.mataPelajaran',
-            'ruangan'
+            'ruangan',
+            'penginput.ustadz',
         ])
             ->where('murid_id', $murid->id)
             ->where('is_published', true)
@@ -702,6 +703,8 @@ class WaliMuridApiController extends Controller
                     'nilai_huruf'    => $huruf,
                     'is_lulus'       => $angka >= $kkm,
                     'catatan'        => $n->getCatatanGuru(),
+                    'catatan_khusus' => filled($n->catatan) ? trim((string) $n->catatan) : null,
+                    'diinput_oleh'   => $n->getNamaPenginput(),
                 ];
             });
 
@@ -945,6 +948,13 @@ class WaliMuridApiController extends Controller
             $pengesah = \App\Models\User::find($riwayatKenaikan->diputuskan_oleh);
             $namaPengesah = $pengesah ? $pengesah->name : 'Pimpinan / Kepala Madrasah';
 
+            $catatanKenaikanFallback = null;
+            if (!filled($riwayatKenaikan->catatan_wali_kelas)) {
+                $catatanKenaikanFallback = \App\Models\Ujian\CatatanKenaikan::where('murid_id', $murid->id)
+                    ->when($tahunId, fn($q) => $q->where('tahun_pelajaran_id', $tahunId))
+                    ->value('catatan');
+            }
+
             return response()->json([
                 'success' => true,
                 'data' => [
@@ -962,7 +972,7 @@ class WaliMuridApiController extends Controller
                     'status_keputusan'   => $riwayatKenaikan->status_keputusan, // Naik Kelas, Tinggal Kelas, Lulus
                     'no_sk'              => $riwayatKenaikan->no_sk ?? '-',
                     'nilai_akumulasi'    => (float) $riwayatKenaikan->nilai_akumulasi,
-                    'catatan_wali_kelas' => $riwayatKenaikan->catatan_wali_kelas ?: 'Selamat dan tingkatkan terus semangat belajar serta akhlakul karimah.',
+                    'catatan_wali_kelas' => $riwayatKenaikan->catatan_wali_kelas ?: ($catatanKenaikanFallback ?: 'Selamat dan tingkatkan terus semangat belajar serta akhlakul karimah.'),
                     'tanggal_disahkan'   => $riwayatKenaikan->updated_at ? Carbon::parse($riwayatKenaikan->updated_at)->format('d-m-Y') : Carbon::now()->format('d-m-Y'),
                     'tanggal_disahkan_formatted' => $riwayatKenaikan->updated_at ? Carbon::parse($riwayatKenaikan->updated_at)->locale('id')->isoFormat('D MMMM YYYY') : Carbon::now()->locale('id')->isoFormat('D MMMM YYYY'),
                     'diputuskan_oleh'    => $namaPengesah,

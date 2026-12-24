@@ -2127,4 +2127,216 @@ class PanitiaImniApiController extends Controller
             ]
         ], 200);
     }
+
+    /**
+     * Progres Input Nilai Ujian IMNI (Seluruh Ruangan & Mapel)
+     * GET /api/panitia-imni/nilai/progres
+     */
+    public function getProgresNilai(Request $request)
+    {
+        $tahunId = $this->getTahunId($request);
+        $user = $request->user();
+
+        if (!$this->checkPanitiaAccess($user, $tahunId)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki hak akses sebagai Panitia IMNI.',
+            ], 403);
+        }
+
+        $daftarRuangan = $this->getRuanganPesertaImni($tahunId);
+        $filterRuanganId = $request->filled('ruangan_id') ? (int) $request->ruangan_id : null;
+
+        $targetRuangans = $filterRuanganId
+            ? $daftarRuangan->filter(fn($r) => (int) $r['id'] === $filterRuanganId)->values()
+            : $daftarRuangan->values();
+
+        if ($targetRuangans->isEmpty()) {
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'daftar_ruangan' => $daftarRuangan,
+                    'summary' => [
+                        'total_ruangan' => 0,
+                        'total_mapel_slot' => 0,
+                        'total_selesai' => 0,
+                        'total_draf' => 0,
+                        'total_belum' => 0,
+                        'persentase_selesai' => 0,
+                        'persentase_nilai' => 0,
+                    ],
+                    'ruangans' => [],
+                ]
+            ], 200);
+        }
+
+        $imniUjians = Ujian::where('tahun_pelajaran_id', $tahunId)
+            ->where(fn($q) => $q->where('tipe_ujian', 'IMNI')->orWhere('nama_ujian', 'like', '%IMNI%'))
+            ->get()
+            ->keyBy('id');
+        $imniUjianIds = $imniUjians->keys()->toArray();
+
+        $levelIds = $targetRuangans->pluck('level_id')->filter()->unique()->values()->toArray();
+        $ruanganIds = $targetRuangans->pluck('id')->map(fn($v) => (int) $v)->toArray();
+
+        // Batch load semua jadwal ujian IMNI untuk level-level target
+        $allJadwals = JadwalUjian::with('mataPelajaran')
+            ->whereIn('ujian_id', $imniUjianIds)
+            ->when(!empty($levelIds), fn($q) => $q->whereIn('level_id', $levelIds))
+            ->orderBy('tanggal_ujian', 'asc')
+            ->orderBy('waktu_mulai', 'asc')
+            ->orderBy('id', 'asc')
+            ->get();
+
+        // Batch load jumlah peserta per ruangan (asal / ujian)
+        $allPesertas = PesertaImni::where('tahun_pelajaran_id', $tahunId)
+            ->where(function ($q) use ($ruanganIds) {
+                $q->whereIn('ruangan_asal_id', $ruanganIds)
+                    ->orWhereIn('ruangan_ujian_id', $ruanganIds);
+            })
+            ->get(['id', 'murid_id', 'ruangan_asal_id', 'ruangan_ujian_id']);
+
+        // Batch load semua nilai IMNI di ruangan-ruangan target
+        $allNilais = NilaiUjian::with(['penginput.ustadz'])
+            ->whereIn('ujian_id', $imniUjianIds)
+            ->whereIn('ruangan_id', $ruanganIds)
+            ->whereNotNull('nilai')
+            ->get();
+
+        $totalMapelSlot = 0;
+        $totalSelesai = 0;
+        $totalDraf = 0;
+        $totalBelum = 0;
+        $totalExpectedScores = 0;
+        $totalFilledScores = 0;
+
+        $ruanganItems = [];
+
+        foreach ($targetRuangans as $r) {
+            $rId = (int) $r['id'];
+            $lvlId = $r['level_id'] ? (int) $r['level_id'] : null;
+
+            $muridIdsRuangan = $allPesertas
+                ->filter(fn($p) => (int) $p->ruangan_asal_id === $rId || (int) $p->ruangan_ujian_id === $rId)
+                ->pluck('murid_id')
+                ->unique()
+                ->values();
+            $totalMurid = $muridIdsRuangan->count();
+
+            $jadwalsRuangan = $lvlId
+                ? $allJadwals->where('level_id', $lvlId)->values()
+                : $allJadwals->values();
+
+            $rSelesai = 0;
+            $rDraf = 0;
+            $rBelum = 0;
+            $rExpected = 0;
+            $rFilled = 0;
+            $mapelList = [];
+
+            foreach ($jadwalsRuangan as $j) {
+                $nilaiGroup = $allNilais->filter(
+                    fn($n) => (int) $n->ruangan_id === $rId && (int) $n->jadwal_ujian_id === (int) $j->id
+                );
+
+                $dinilaiCount = $nilaiGroup->count();
+                $publishedCount = $nilaiGroup->where('is_published', true)->count();
+                $isPublished = $publishedCount > 0;
+
+                $statusInput = 'Belum Diisi';
+                if ($isPublished) {
+                    $statusInput = 'Selesai';
+                    $rSelesai++;
+                } elseif ($dinilaiCount > 0) {
+                    $statusInput = ($dinilaiCount >= $totalMurid && $totalMurid > 0) ? 'Lengkap (Draf)' : 'Draf';
+                    $rDraf++;
+                } else {
+                    $rBelum++;
+                }
+
+                $latest = $nilaiGroup->sortByDesc('updated_at')->first();
+                $diinputOleh = $latest?->penginput?->ustadz?->nama_lengkap
+                    ?? $latest?->penginput?->name
+                    ?? null;
+                $terakhirDiubah = $latest?->updated_at
+                    ? Carbon::parse($latest->updated_at)->translatedFormat('d M Y, H:i')
+                    : null;
+
+                $persenMapel = $totalMurid > 0
+                    ? min(100, round(($dinilaiCount / $totalMurid) * 100, 1))
+                    : 0;
+
+                $rExpected += $totalMurid;
+                $rFilled += min($totalMurid, $dinilaiCount);
+
+                $ujianObj = $imniUjians->get($j->ujian_id);
+
+                $mapelList[] = [
+                    'jadwal_ujian_id' => $j->id,
+                    'ujian_id' => $j->ujian_id,
+                    'nama_ujian' => $ujianObj?->nama_ujian ?? 'Ujian IMNI',
+                    'nama_mapel' => $j->nama_mapel,
+                    'hari_tanggal_singkat' => $j->hari_tanggal_singkat ?? $j->hari_tanggal ?? '-',
+                    'waktu_mulai' => $j->jam_mulai_format,
+                    'waktu_selesai' => $j->jam_selesai_format,
+                    'total_murid' => $totalMurid,
+                    'jumlah_dinilai' => $dinilaiCount,
+                    'jumlah_publish' => $publishedCount,
+                    'persentase' => (float) $persenMapel,
+                    'status_input' => $statusInput,
+                    'is_published' => $isPublished,
+                    'diinput_oleh' => $diinputOleh,
+                    'terakhir_diubah' => $terakhirDiubah,
+                ];
+            }
+
+            $rTotalMapel = count($mapelList);
+            $rPersen = $rTotalMapel > 0 ? round(($rSelesai / $rTotalMapel) * 100, 1) : 0;
+            $rPersenNilai = $rExpected > 0 ? min(100, round(($rFilled / $rExpected) * 100, 1)) : 0;
+
+            $totalMapelSlot += $rTotalMapel;
+            $totalSelesai += $rSelesai;
+            $totalDraf += $rDraf;
+            $totalBelum += $rBelum;
+            $totalExpectedScores += $rExpected;
+            $totalFilledScores += $rFilled;
+
+            $ruanganItems[] = [
+                'ruangan_id' => $rId,
+                'nama_ruangan' => $r['nama_ruangan'],
+                'nama_level' => $r['nama_level'],
+                'kode_tingkat' => $r['kode_tingkat'],
+                'total_murid' => $totalMurid,
+                'total_mapel' => $rTotalMapel,
+                'mapel_selesai' => $rSelesai,
+                'mapel_draf' => $rDraf,
+                'mapel_belum' => $rBelum,
+                'persentase_selesai' => (float) $rPersen,
+                'persentase_nilai' => (float) $rPersenNilai,
+                'mapels' => $mapelList,
+            ];
+        }
+
+        $persenSelesaiGlobal = $totalMapelSlot > 0 ? round(($totalSelesai / $totalMapelSlot) * 100, 1) : 0;
+        $persenNilaiGlobal = $totalExpectedScores > 0
+            ? min(100, round(($totalFilledScores / $totalExpectedScores) * 100, 1))
+            : 0;
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'daftar_ruangan' => $daftarRuangan,
+                'summary' => [
+                    'total_ruangan' => count($ruanganItems),
+                    'total_mapel_slot' => $totalMapelSlot,
+                    'total_selesai' => $totalSelesai,
+                    'total_draf' => $totalDraf,
+                    'total_belum' => $totalBelum,
+                    'persentase_selesai' => (float) $persenSelesaiGlobal,
+                    'persentase_nilai' => (float) $persenNilaiGlobal,
+                ],
+                'ruangans' => $ruanganItems,
+            ]
+        ], 200);
+    }
 }

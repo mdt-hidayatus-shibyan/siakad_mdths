@@ -258,7 +258,8 @@ class NilaiUjianController extends Controller
         $muridsWithStatus = $this->nilaiUjianService->evaluasiSyaratAdmin($ujian, $ruangan, $murids);
 
         // Ambil nilai yang sudah tersimpan untuk jadwal_ujian_id ini
-        $queryNilai = NilaiUjian::where('ujian_id', $ujian->id)
+        $queryNilai = NilaiUjian::with('penginput.ustadz')
+            ->where('ujian_id', $ujian->id)
             ->where('ruangan_id', $ruangan->id);
 
         if ($jadwal) {
@@ -279,6 +280,8 @@ class NilaiUjianController extends Controller
                 'is_locked' => $m->is_locked ?? false,
                 'lock_reason' => $m->lock_reason ?? null,
                 'nilai' => $existing ? (float) $existing->nilai : null,
+                'catatan' => $existing ? $existing->catatan : null,
+                'diinput_oleh_nama' => $existing ? $existing->getNamaPenginput() : null,
                 'is_published' => $existing ? (bool) $existing->is_published : false,
             ];
         });
@@ -343,6 +346,7 @@ class NilaiUjianController extends Controller
             'jadwal_ujian_id' => 'required|exists:jadwal_ujians,id',
             'action' => 'required|in:draft,publish',
             'nilai' => 'required|array',
+            'catatan' => 'nullable|array',
         ]);
 
         if ($validator->fails()) {
@@ -380,6 +384,8 @@ class NilaiUjianController extends Controller
         $murids = $this->muridRuanganRepo->getMuridByRuanganAndTahun($ruangan->id, $tahunId, 'Aktif');
         $muridsEvaluated = $this->nilaiUjianService->evaluasiSyaratAdmin($ujian, $ruangan, $murids)->keyBy('id');
 
+        $catatanMap = is_array($request->catatan) ? $request->catatan : [];
+
         DB::beginTransaction();
         try {
             $tersimpanCount = 0;
@@ -391,6 +397,17 @@ class NilaiUjianController extends Controller
                         continue;
                     }
 
+                    $updatePayload = [
+                        'nilai' => (float) $score,
+                        'is_published' => $isPublished,
+                        'diinput_oleh' => $userId,
+                    ];
+
+                    if (array_key_exists($muridId, $catatanMap)) {
+                        $rawCatatan = trim((string) ($catatanMap[$muridId] ?? ''));
+                        $updatePayload['catatan'] = $rawCatatan !== '' ? mb_substr($rawCatatan, 0, 500) : null;
+                    }
+
                     NilaiUjian::updateOrCreate(
                         [
                             'ujian_id' => $ujianId,
@@ -398,11 +415,7 @@ class NilaiUjianController extends Controller
                             'jadwal_ujian_id' => $jadwalUjianId,
                             'murid_id' => $muridId,
                         ],
-                        [
-                            'nilai' => (float) $score,
-                            'is_published' => $isPublished,
-                            'diinput_oleh' => $userId,
-                        ]
+                        $updatePayload
                     );
                     $tersimpanCount++;
                 } else {

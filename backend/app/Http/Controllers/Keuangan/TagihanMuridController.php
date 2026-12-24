@@ -73,15 +73,17 @@ class TagihanMuridController extends Controller
 
                 // C. JIKA BIAYA JUGA SUDAH DIPILIH ...
                 if ($request->pengaturan_tagihan_id) {
-                    $jenisTagihanTerpilih = PengaturanTagihan::find($request->pengaturan_tagihan_id);
-                    $murids = $ruanganTerpilih->murids()
-                        ->orderBy('jenis_kelamin', 'asc')
-                        ->orderBy('nama_lengkap', 'asc')
-                        ->get();
-                    $tagihanExisting = TagihanMurid::whereIn('murid_id', $murids->pluck('id'))
-                        ->where('pengaturan_tagihan_id', $jenisTagihanTerpilih->id)
-                        ->get()
-                        ->groupBy('murid_id');
+                    $jenisTagihanTerpilih = $masterBiayas->firstWhere('id', (int) $request->pengaturan_tagihan_id);
+                    if ($jenisTagihanTerpilih) {
+                        $murids = $ruanganTerpilih->murids()
+                            ->orderBy('jenis_kelamin', 'asc')
+                            ->orderBy('nama_lengkap', 'asc')
+                            ->get();
+                        $tagihanExisting = TagihanMurid::whereIn('murid_id', $murids->pluck('id'))
+                            ->where('pengaturan_tagihan_id', $jenisTagihanTerpilih->id)
+                            ->get()
+                            ->groupBy('murid_id');
+                    }
                 }
             }
         }
@@ -159,6 +161,13 @@ class TagihanMuridController extends Controller
 
         $ruang = Ruangan::with('level', 'murids')->findOrFail($ruanganId);
         $biaya = PengaturanTagihan::findOrFail($pengaturanTagihanId);
+
+        if ($biaya->level_id !== null && (int) $biaya->level_id !== (int) $ruang->level_id) {
+            return redirect()->back()->with(
+                'error',
+                "Jenis tagihan '{$biaya->nama_tagihan}' tidak sesuai dengan level ruangan {$ruang->nama_ruangan}."
+            );
+        }
 
         $bulanHijriyah = BulanHijriyah::where('tahun_pelajaran_id', $biaya->tahun_pelajaran_id)->orderBy('urutan')->get();
 

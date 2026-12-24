@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 
 <head>
@@ -110,7 +110,7 @@
 
         $statusKeputusan = $riwayatKenaikan->status_keputusan ?? null;
         $levelTujuanNama = $riwayatKenaikan->nama_level_tujuan ?? null;
-        $catatanWali = $riwayatKenaikan->catatan_wali_kelas ?? null;
+        $catatanWali = $riwayatKenaikan->catatan_wali_kelas ?? ($data['catatan_wali_kelas'] ?? null);
     @endphp
 
     <!-- KOP SURAT -->
@@ -188,13 +188,25 @@
                         $huruf = 'C';
                         $catatan = 'Cukup, tingkatkan belajar.';
                     }
+                    $catatanKhusus = trim((string) ($nilai['catatan'] ?? ''));
+                    $namaUstadzInput = trim((string) ($nilai['nama_ustadz'] ?? ''));
                 @endphp
                 <tr>
                     <td class="text-center font-bold">{{ $index + 1 }}</td>
                     <td class="font-bold text-slate-800">{{ $nilai['mapel'] ?? '-' }}</td>
                     <td class="text-center font-black text-sm">{{ $angka }}</td>
                     <td class="text-center font-black text-sm">{{ $huruf }}</td>
-                    <td class="text-slate-500 text-[11px]">{{ $catatan }}</td>
+                    <td class="text-slate-600 text-[11px] leading-snug">
+                        <div>{{ $catatan }}</div>
+                        @if ($catatanKhusus !== '')
+                            <div class="mt-1 pt-1 border-t border-slate-200 text-slate-800 font-medium">
+                                <span class="font-bold">Catatan Khusus:</span> {{ $catatanKhusus }}
+                                @if ($namaUstadzInput !== '')
+                                    <span class="text-slate-500 italic">({{ $namaUstadzInput }})</span>
+                                @endif
+                            </div>
+                        @endif
+                    </td>
                 </tr>
             @empty
                 <tr>
@@ -331,7 +343,7 @@
 
                 @if ($catatanWali)
                     <p class="mt-3 text-[11px] text-slate-800 font-bold bg-slate-50 p-2 border border-slate-200">
-                        <i class="bi bi-chat-quote-fill mr-1 text-slate-400"></i> Catatan: {{ $catatanWali }}
+                        <i class="bi bi-chat-quote-fill mr-1 text-slate-400"></i> Catatan Khusus Wali Ruangan: {{ $catatanWali }}
                     </p>
                 @endif
             @else

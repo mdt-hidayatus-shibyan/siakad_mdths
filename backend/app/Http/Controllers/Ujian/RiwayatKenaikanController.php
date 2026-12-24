@@ -13,6 +13,7 @@ use App\Models\PresensiKegiatanMurid;
 use App\Models\PresensiMurid;
 use App\Models\Ruangan;
 use App\Models\TahunPelajaran;
+use App\Models\Ujian\CatatanKenaikan;
 use App\Models\Ujian\NilaiUjian;
 use App\Models\Ujian\RiwayatKenaikan;
 use App\Models\Ujian\Ujian;
@@ -110,6 +111,11 @@ class RiwayatKenaikanController extends Controller
                     ->where('ruangan_id', $ruanganTerpilih->id)
                     ->get();
 
+                $catatanKenaikanMap = CatatanKenaikan::where('tahun_pelajaran_id', $tahunPelajaranId)
+                    ->whereIn('murid_id', $muridIds)
+                    ->get()
+                    ->keyBy('murid_id');
+
                 foreach ($ruanganTerpilih->murids as $murid) {
                     $nilaiMurid = $semuaNilaiKamar->where('murid_id', $murid->id);
 
@@ -194,6 +200,10 @@ class RiwayatKenaikanController extends Controller
 
                     $riwayatExisting = RiwayatKenaikan::where('tahun_pelajaran_id', $tahunPelajaranId)
                         ->where('murid_id', $murid->id)->first();
+                    $catatanDraft = $catatanKenaikanMap->get($murid->id);
+                    $catatanWaliTampil = ($riwayatExisting && filled($riwayatExisting->catatan_wali_kelas))
+                        ? $riwayatExisting->catatan_wali_kelas
+                        : ($catatanDraft?->catatan ?? '');
 
                     $keputusanFinal = $riwayatExisting ? $riwayatExisting->status_keputusan : $rekomendasi;
 
@@ -217,7 +227,7 @@ class RiwayatKenaikanController extends Controller
                         'rekomendasi' => $rekomendasi,
                         'keputusan_final' => $keputusanFinal,
                         'level_tujuan_id' => $levelTujuanId,
-                        'catatan' => $riwayatExisting ? $riwayatExisting->catatan_wali_kelas : '',
+                        'catatan' => $catatanWaliTampil,
                         'sudah_dikunci' => $riwayatExisting ? true : false,
                         'detail' => "Sem 1 (Ujian: " . round($rataUjian1, 1) . ", Hadir: " . round($nilaiHadir1, 1) . ", Lgg: " . round($poinPelanggaran1, 1) . ") | Sem 2 (Ujian: " . round($rataUjian2, 1) . ", Hadir: " . round($nilaiHadir2, 1) . ", Lgg: " . round($poinPelanggaran2, 1) . ")",
                         'detail_sem1' => [
@@ -294,6 +304,8 @@ class RiwayatKenaikanController extends Controller
 
                 $levelTujuan = ($status === 'Lulus') ? null : ($request->level_tujuan[$muridId] ?? null);
 
+                $catatanInput = trim((string) ($request->catatan[$muridId] ?? ''));
+
                 // 1. Simpan ke Master Riwayat
                 RiwayatKenaikan::updateOrCreate(
                     [
@@ -306,10 +318,30 @@ class RiwayatKenaikanController extends Controller
                         'no_sk' => $no_sk,
                         'nilai_akumulasi' => $request->nilai_akumulasi[$muridId] ?? 0,
                         'status_keputusan' => $status,
-                        'catatan_wali_kelas' => $request->catatan[$muridId] ?? null,
+                        'catatan_wali_kelas' => $catatanInput !== '' ? $catatanInput : null,
                         'diputuskan_oleh' => Auth::id(),
                     ]
                 );
+
+                // Sinkronkan juga ke tabel catatan_kenaikans
+                if ($catatanInput !== '') {
+                    CatatanKenaikan::updateOrCreate(
+                        [
+                            'tahun_pelajaran_id' => $request->tahun_pelajaran_id,
+                            'murid_id' => $muridId,
+                        ],
+                        [
+                            'ruangan_id' => $request->ruangan_asal_id,
+                            'catatan' => $catatanInput,
+                            'ustadz_id' => Auth::user()?->ustadz?->id,
+                            'diinput_oleh' => Auth::id(),
+                        ]
+                    );
+                } else {
+                    CatatanKenaikan::where('tahun_pelajaran_id', $request->tahun_pelajaran_id)
+                        ->where('murid_id', $muridId)
+                        ->delete();
+                }
 
                 // 2. OTOMATISASI PENERBITAN E-DOCUMENT (SK & IJAZAH)
                 // Layanan ini hanya akan membuat arsip jika syarat terpenuhi (Lulus & Kelas Akhir)

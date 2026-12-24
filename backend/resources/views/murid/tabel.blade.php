@@ -195,7 +195,7 @@
                     <div class="flex items-center justify-center gap-1">
                         <a href="{{ route('kartu-pelajar.cetak-single', $murid->id) }}" target="_blank"
                             class="w-7 h-7 inline-flex items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 transition-all border border-emerald-500/20 shadow-2xs outline-none"
-                            title="Cetak Kartu Santri & QR Login Wali">
+                            title="Cetak Kartu Pelajar">
                             <i class="bi bi-person-badge text-[12px]"></i>
                         </a>
                         @can('update murid')

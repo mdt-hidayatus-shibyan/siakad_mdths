@@ -249,108 +249,77 @@
             <!-- SISI BELAKANG (BACK)                           -->
             <!-- ============================================== -->
             <div class="id-card flex flex-col justify-between relative bg-white border border-zinc-200">
+                <i class="bi bi-shield-check watermark"></i>
 
                 <!-- Header Stripe Belakang -->
                 <div
-                    class="h-[7mm] bg-gradient-to-r from-emerald-800 to-emerald-700 flex items-center justify-between px-3 text-white">
+                    class="relative z-10 h-[7mm] bg-gradient-to-r from-emerald-800 to-emerald-700 flex items-center justify-between px-3.5 text-white">
                     <span class="text-[6.5px] font-black tracking-widest uppercase flex items-center gap-1">
-                        <i class="bi bi-qr-code-scan text-[8px]"></i> Akses Aplikasi Wali & Ketentuan
+                        <i class="bi bi-shield-check text-[8px]"></i> Ketentuan & Pengesahan Kartu
                     </span>
                     <span class="text-[5.5px] font-bold text-emerald-100 uppercase tracking-wider">
-                        MDT Hidayatus Shibyan
+                        {{ getSetting('app_name') ?? 'MDT Hidayatus Shibyan' }}
                     </span>
                 </div>
 
-                <!-- Konten 2 Kolom -->
-                <div class="px-3 pt-1.5 pb-1 flex gap-2.5 items-start flex-1">
+                <!-- Konten Ketentuan & TTD Pengasuh -->
+                <div class="relative z-10 px-4 pt-2 pb-1.5 flex flex-col justify-between flex-1">
 
-                    <!-- KOLOM 1: QR CODE LOGIN WALI MURID (UTAMA) -->
-                    <div
-                        class="w-[30mm] shrink-0 flex flex-col items-center justify-between border border-emerald-500/30 rounded-md p-1.5 bg-emerald-50/50 shadow-2xs">
-                        <div
-                            class="text-[5.5px] font-black text-emerald-800 uppercase tracking-wider text-center mb-1 leading-none">
-                            <i class="bi bi-phone-fill text-[6px]"></i> QR Login Wali
-                        </div>
-
-                        <!-- QR Code Container -->
-                        <div
-                            class="border border-emerald-600/30 p-1 bg-white rounded shadow-sm flex items-center justify-center [&>svg]:w-[18mm] [&>svg]:h-[18mm]">
-                            @if ($murid->qr_login_payload)
-                                {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(68)->margin(0)->generate($murid->qr_login_payload) !!}
-                            @else
-                                <div
-                                    class="w-[18mm] h-[18mm] bg-zinc-100 flex items-center justify-center text-[4px] text-zinc-400">
-                                    QR KOSONG</div>
-                            @endif
-                        </div>
-
-                        <div class="text-center mt-1 w-full leading-none">
-                            <span class="text-[4.5px] font-extrabold text-zinc-700 block tracking-tight">
-                                No. Reg: <b
-                                    class="text-emerald-700 font-black">{{ $murid->waliMurid->no_registrasi ?? '-' }}</b>
-                            </span>
-                            <span class="text-[3.8px] font-medium text-zinc-500 block mt-0.5 leading-tight">
-                                Scan di App Android Wali Murid
-                            </span>
-                        </div>
+                    <div>
+                        <h4
+                            class="text-[7px] font-black text-emerald-800 uppercase tracking-wider mb-1.5 flex items-center gap-1">
+                            <i class="bi bi-card-checklist text-[7.5px]"></i> Tata Tertib & Ketentuan Kartu Pelajar
+                        </h4>
+                        <ol
+                            class="list-decimal pl-3 text-[5.5px] font-medium text-zinc-600 space-y-1 leading-snug text-justify">
+                            <li>Kartu ini adalah identitas resmi murid aktif {{ getSetting('app_name') ?? 'MDT Hidayatus Shibyan' }}.</li>
+                            <li>Kartu wajib dijaga dengan baik dan ditunjukkan saat dibutuhkan untuk keperluan administrasi madrasah.</li>
+                            <li>Kartu ini bersifat pribadi dan tidak diperkenankan dipindahtangankan kepada pihak lain.</li>
+                            <li>Apabila kartu hilang atau rusak, harap segera menghubungi sekretariat madrasah.</li>
+                        </ol>
                     </div>
 
-                    <!-- KOLOM 2: KETENTUAN & TTD PENGASUH -->
-                    <div class="flex-1 flex flex-col justify-between h-full pt-0.5">
-
-                        <div>
-                            <h4
-                                class="text-[6.5px] font-black text-emerald-800 uppercase tracking-wider mb-1 flex items-center gap-1">
-                                <i class="bi bi-shield-lock-fill text-[6px]"></i> Ketentuan Kartu & Akun
-                            </h4>
-                            <ol
-                                class="list-decimal pl-2.5 text-[4.5px] font-medium text-zinc-600 space-y-[1px] leading-tight text-justify pr-1">
-                                <li>Kartu ini adalah identitas resmi santri & akses portal digital wali murid.</li>
-                                <li>Scan QR Code untuk login otomatis ke aplikasi seluler monitoring santri.</li>
-                                <li>Jaga kerahasiaan QR Code ini dari pihak yang tidak berkepentingan.</li>
-                                <li>Bila kartu hilang, segera hubungi sekretariat madrasah.</li>
-                            </ol>
-                        </div>
-
-                        <!-- TTD Pengasuh & Kontak -->
-                        <div class="flex justify-between items-end border-t border-zinc-200/80 pt-1 mt-1">
-                            <div class="text-[4px] font-medium text-zinc-500 space-y-0.5 leading-tight">
-                                <div class="flex items-center gap-1 text-emerald-800 font-bold">
-                                    <i class="bi bi-whatsapp"></i> {{ getSetting('app_phone', '0812-3456-7890') }}
-                                </div>
-                                <div class="flex items-center gap-1">
-                                    <i class="bi bi-globe"></i>
-                                    {{ getSetting('app_email', 'mdthidayatusshibyan.sch.id') }}
-                                </div>
+                    <!-- Kontak Madrasah & TTD Pengasuh -->
+                    <div class="flex justify-between items-end border-t border-zinc-200/80 pt-1.5 mt-1.5">
+                        <div class="text-[5px] font-medium text-zinc-500 space-y-0.5 leading-tight max-w-[48mm]">
+                            <div class="text-[5.5px] font-black text-zinc-700 uppercase tracking-wide">
+                                Sekretariat Madrasah
                             </div>
-
-                            <!-- TTD Pengasuh -->
-                            <div class="text-center w-[22mm] shrink-0">
-                                <p class="text-[4.5px] font-bold text-zinc-500 leading-tight">Pengasuh,</p>
-                                <div
-                                    class="my-0.5 border border-zinc-300 p-0.5 bg-white rounded-xs shadow-2xs inline-flex items-center justify-center [&>svg]:w-[7mm] [&>svg]:h-[7mm]">
-                                    @if (!empty($pengasuh?->id))
-                                        {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(28)->margin(0)->generate(
-                                                \Illuminate\Support\Facades\URL::signedRoute('profil.publik', ['tipe' => 'pengurus', 'id' => $pengasuh->id]),
-                                            ) !!}
-                                    @else
-                                        <span class="text-[3px] text-zinc-300">TTE</span>
-                                    @endif
-                                </div>
-                                <p
-                                    class="font-black text-[5px] text-zinc-800 border-b border-zinc-300 pb-0.2 truncate leading-tight">
-                                    {{ $pengasuh?->anggota?->nama_lengkap ?? 'Pengasuh MDT' }}
-                                </p>
+                            <div class="flex items-center gap-1 text-emerald-800 font-bold">
+                                <i class="bi bi-whatsapp"></i> {{ getSetting('app_phone', '0812-3456-7890') }}
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <i class="bi bi-envelope"></i>
+                                {{ getSetting('app_email', 'mdthidayatusshibyan.sch.id') }}
                             </div>
                         </div>
 
+                        <!-- TTD Pengasuh -->
+                        <div class="text-center w-[26mm] shrink-0">
+                            <p class="text-[5px] font-bold text-zinc-500 leading-tight">Pengasuh,</p>
+                            <div
+                                class="my-0.5 border border-zinc-300 p-0.5 bg-white rounded-xs shadow-2xs inline-flex items-center justify-center [&>svg]:w-[8mm] [&>svg]:h-[8mm]">
+                                @if (!empty($pengasuh?->id))
+                                    {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(32)->margin(0)->generate(
+                                            \Illuminate\Support\Facades\URL::signedRoute('profil.publik', ['tipe' => 'pengurus', 'id' => $pengasuh->id]),
+                                        ) !!}
+                                @else
+                                    <span class="text-[3.5px] text-zinc-300">TTE</span>
+                                @endif
+                            </div>
+                            <p
+                                class="font-black text-[5.5px] text-zinc-800 border-b border-zinc-300 pb-0.2 truncate leading-tight">
+                                {{ $pengasuh?->anggota?->nama_lengkap ?? 'Pengasuh MDT' }}
+                            </p>
+                        </div>
                     </div>
+
                 </div>
 
                 <!-- Footer Stripe -->
                 <div
-                    class="h-[2mm] bg-zinc-100 border-t border-zinc-200 flex items-center justify-between px-3 text-[4px] text-zinc-400">
-                    <span>Dokumen Sah MDT Hidayatus Shibyan</span>
+                    class="relative z-10 h-[2.5mm] bg-zinc-100 border-t border-zinc-200 flex items-center justify-between px-3.5 text-[4.5px] text-zinc-400">
+                    <span>Dokumen Sah {{ getSetting('app_name') ?? 'MDT Hidayatus Shibyan' }}</span>
                     <span>Tahun Pelajaran Aktif</span>
                 </div>
             </div>

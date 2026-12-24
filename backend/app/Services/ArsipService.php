@@ -10,6 +10,7 @@ use App\Models\PelanggaranMurid;
 use App\Models\PresensiKegiatanMurid;
 use App\Models\PresensiMurid;
 use App\Models\Semester;
+use App\Models\Ujian\CatatanKenaikan;
 use App\Models\Ujian\NilaiUjian;
 use App\Models\Ujian\RiwayatKenaikan;
 use App\Models\Ujian\Ujian;
@@ -34,7 +35,7 @@ class ArsipService
             $ruangan_id = $ruangan->id ?? null;
 
             // 2. AMBIL NILAI (Wajib Publish)
-            $nilaiMapel = NilaiUjian::with('jadwalUjian.mataPelajaran')
+            $nilaiMapel = NilaiUjian::with(['jadwalUjian.mataPelajaran', 'penginput.ustadz'])
                 ->where('ujian_id', $ujian->id)
                 ->where('murid_id', $murid->id)
                 ->where('is_published', true)
@@ -144,14 +145,40 @@ class ArsipService
     private function susunJsonRapor($ujian, $murid, $ruangan, $nilaiMapel, $peringkat, $absensi, $riwayatKenaikan, $pejabat)
     {
         $matriksNilai = [];
+        $catatanPengajar = [];
         $total = 0;
         foreach ($nilaiMapel as $n) {
+            $namaMapel = $n->jadwalUjian->mata_pelajaran_id ? ($n->jadwalUjian->mataPelajaran->nama_mapel ?? '-') : $n->jadwalUjian->nama_mata_pelajaran_custom;
+            $catatanKhusus = filled($n->catatan) ? trim((string) $n->catatan) : null;
+            $namaPenginput = $n->getNamaPenginput();
+
             $matriksNilai[] = [
-                'mapel' => $n->jadwalUjian->mata_pelajaran_id ? ($n->jadwalUjian->mataPelajaran->nama_mapel ?? '-') : $n->jadwalUjian->nama_mata_pelajaran_custom,
-                'nilai' => $n->nilai
+                'mapel' => $namaMapel,
+                'nilai' => $n->nilai,
+                'catatan' => $catatanKhusus,
+                'nama_ustadz' => $namaPenginput,
             ];
+
+            if ($catatanKhusus !== null) {
+                $catatanPengajar[] = [
+                    'mapel' => $namaMapel,
+                    'catatan' => $catatanKhusus,
+                    'nama_ustadz' => $namaPenginput,
+                ];
+            }
+
             $total += $n->nilai;
         }
+
+        $catatanKenaikanFallback = null;
+        if (!$riwayatKenaikan || !filled($riwayatKenaikan->catatan_wali_kelas)) {
+            $catatanKenaikanFallback = CatatanKenaikan::where('murid_id', $murid->id)
+                ->where('tahun_pelajaran_id', $ujian->tahun_pelajaran_id)
+                ->value('catatan');
+        }
+        $catatanWaliKelas = ($riwayatKenaikan && filled($riwayatKenaikan->catatan_wali_kelas))
+            ? $riwayatKenaikan->catatan_wali_kelas
+            : ($catatanKenaikanFallback ?: null);
 
         return [
             'nomor_dokumen' => 'RAPOR/MDT-HS/' . now()->format('Y/m') . '/' . $murid->nism,
@@ -168,9 +195,11 @@ class ArsipService
             'riwayat_kenaikan' => $riwayatKenaikan ? [
                 // Menggunakan fallback (??) jika nama kolomnya beda (status_keputusan ATAU status_kenaikan)
                 'status_keputusan'   => $riwayatKenaikan->status_keputusan ?? $riwayatKenaikan->status_kenaikan ?? null,
-                'catatan_wali_kelas' => $riwayatKenaikan->catatan_wali_kelas ?? null,
+                'catatan_wali_kelas' => $catatanWaliKelas,
                 'nama_level_tujuan'  => $riwayatKenaikan->levelTujuan->nama_level ?? null,
             ] : null,
+            'catatan_pengajar' => $catatanPengajar,
+            'catatan_wali_kelas' => $catatanWaliKelas,
 
             'nism' => $murid->nism ?? '-',
             'nama_murid' => $murid->nama_lengkap,

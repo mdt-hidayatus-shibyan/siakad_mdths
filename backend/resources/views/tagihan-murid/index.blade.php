@@ -47,7 +47,7 @@
                         class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-400">
                         <i class="bi bi-door-open-fill text-xs"></i>
                     </div>
-                    <select name="ruangan_id" onchange="document.getElementById('formFilterMatriks').submit()"
+                    <select name="ruangan_id" onchange="const f=document.getElementById('formFilterMatriks'); const pt=f.querySelector('select[name=pengaturan_tagihan_id]'); if(pt){pt.value='';} f.submit();"
                         class="m3-input-glass w-full !pl-9 !pr-8 text-xs font-bold cursor-pointer appearance-none">
                         <option value="" class="text-zinc-500">-- Silakan Pilih Ruangan --</option>
                         @foreach ($daftarRuangan as $r)

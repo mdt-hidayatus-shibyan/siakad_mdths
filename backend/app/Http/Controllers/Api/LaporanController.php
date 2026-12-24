@@ -13,6 +13,7 @@ use App\Models\PresensiUstadz;
 use App\Models\Ruangan;
 use App\Models\Semester;
 use App\Models\TahunPelajaran;
+use App\Models\Ujian\CatatanKenaikan;
 use App\Models\Ujian\JadwalUjian;
 use App\Models\Ujian\NilaiUjian;
 use App\Models\Ujian\RiwayatKenaikan;
@@ -1214,6 +1215,11 @@ class LaporanController extends Controller
             ->get()
             ->keyBy('murid_id');
 
+        $catatanExisting = CatatanKenaikan::where('tahun_pelajaran_id', $tahunId)
+            ->whereIn('murid_id', $muridIds)
+            ->get()
+            ->keyBy('murid_id');
+
         $dataMurid = [];
         $countNaik = 0;
         $countTinggal = 0;
@@ -1274,7 +1280,11 @@ class LaporanController extends Controller
             }
 
             $riwayat = $riwayatExisting->get($murid->id);
+            $catatanDraft = $catatanExisting->get($murid->id);
             $keputusanFinal = $riwayat ? $riwayat->status_keputusan : $rekomendasi;
+            $catatanTampil = ($riwayat && filled($riwayat->catatan_wali_kelas))
+                ? $riwayat->catatan_wali_kelas
+                : ($catatanDraft?->catatan ?? '');
 
             if ($keputusanFinal === 'Naik Kelas') {
                 $countNaik++;
@@ -1297,7 +1307,7 @@ class LaporanController extends Controller
                 'rekomendasi' => $rekomendasi,
                 'keputusan_final' => $keputusanFinal,
                 'level_tujuan_nama' => $keputusanFinal === 'Naik Kelas' ? ($levelNaik->nama_level ?? '-') : ($keputusanFinal === 'Lulus' ? 'Alumni (Lulus)' : ($ruangan->level->nama_level ?? '-')),
-                'catatan' => $riwayat ? ($riwayat->catatan_wali_kelas ?? '') : '',
+                'catatan' => $catatanTampil,
                 'sudah_dikunci' => (bool)$riwayat,
                 'detail_perhitungan' => [
                     'bobot_ujian' => (int)($bobotUjian * 100),
@@ -1334,6 +1344,10 @@ class LaporanController extends Controller
             'is_active' => (bool)$t->is_active,
         ]);
 
+        $user = $request->user();
+        $isWaliRuangan = ($ustadzId !== null && (int) $ruangan->ustadz_id === (int) $ustadzId);
+        $isAdminOrStaff = $user && method_exists($user, 'hasAnyRole') && $user->hasAnyRole(['administrator', 'staff', 'admin']);
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -1341,7 +1355,8 @@ class LaporanController extends Controller
                 'nama_ruangan' => $ruangan->nama_ruangan,
                 'level_nama' => $ruangan->level->nama_level ?? '-',
                 'is_kelas_akhir' => $isKelasAkhir,
-                'is_wali_ruangan' => $ruangan->ustadz_id == $ustadzId,
+                'is_wali_ruangan' => $isWaliRuangan,
+                'can_edit_catatan' => $isWaliRuangan || $isAdminOrStaff,
                 'wali_ruangan_nama' => $ruangan->ustadz->nama_lengkap ?? ($ruangan->ustadz->nama ?? '-'),
                 'tahun_pelajaran_id' => $tahunId,
                 'tahun_pelajaran' => $tahunAktif->nama_lengkap ?? ($tahunAktif->nama_masehi ?? 'Tahun Aktif'),
@@ -1365,5 +1380,96 @@ class LaporanController extends Controller
                 'data_kenaikan' => $dataMurid,
             ]
         ], 200);
+    }
+
+    /**
+     * Simpan Catatan Khusus Wali Ruangan untuk Kenaikan Kelas Murid
+     */
+    public function simpanCatatanKenaikan(Request $request)
+    {
+        $validated = $request->validate([
+            'ruangan_id' => 'required|exists:ruangans,id',
+            'murid_id' => 'required|exists:murids,id',
+            'tahun_pelajaran_id' => 'nullable|exists:tahun_pelajarans,id',
+            'catatan' => 'nullable|string|max:1000',
+        ]);
+
+        $user = $request->user();
+        $ruangan = Ruangan::findOrFail($validated['ruangan_id']);
+        $tahunId = !empty($validated['tahun_pelajaran_id'])
+            ? (int) $validated['tahun_pelajaran_id']
+            : ($ruangan->tahun_pelajaran_id ?: TahunPelajaran::where('is_active', true)->value('id'));
+
+        $ustadzId = $user?->ustadz?->id;
+        $isWaliRuangan = ($ustadzId !== null && (int) $ruangan->ustadz_id === (int) $ustadzId);
+        $isAdminOrStaff = $user && method_exists($user, 'hasAnyRole') && $user->hasAnyRole(['administrator', 'staff', 'admin']);
+
+        if (!$isWaliRuangan && !$isAdminOrStaff) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya Wali Ruangan yang dapat menambahkan catatan khusus kenaikan kelas.',
+            ], 403);
+        }
+
+        $muridsDiRuangan = $this->muridRuanganRepo->getMuridByRuanganAndTahun($ruangan->id, $tahunId, 'Aktif');
+        if (!$muridsDiRuangan->contains('id', (int) $validated['murid_id'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Murid tidak terdaftar aktif di ruangan ini pada tahun pelajaran tersebut.',
+            ], 422);
+        }
+
+        $catatanText = trim((string) ($validated['catatan'] ?? ''));
+
+        DB::beginTransaction();
+        try {
+            if ($catatanText === '') {
+                CatatanKenaikan::where('tahun_pelajaran_id', $tahunId)
+                    ->where('murid_id', (int) $validated['murid_id'])
+                    ->delete();
+            } else {
+                CatatanKenaikan::updateOrCreate(
+                    [
+                        'tahun_pelajaran_id' => $tahunId,
+                        'murid_id' => (int) $validated['murid_id'],
+                    ],
+                    [
+                        'ruangan_id' => $ruangan->id,
+                        'catatan' => $catatanText,
+                        'ustadz_id' => $ustadzId,
+                        'diinput_oleh' => $user->id,
+                    ]
+                );
+            }
+
+            // Jika keputusan kenaikan sudah dikunci/disimpan di riwayat_kenaikans, sinkronkan catatannya
+            $riwayat = RiwayatKenaikan::where('tahun_pelajaran_id', $tahunId)
+                ->where('murid_id', (int) $validated['murid_id'])
+                ->first();
+            if ($riwayat) {
+                $riwayat->update([
+                    'catatan_wali_kelas' => $catatanText !== '' ? $catatanText : null,
+                ]);
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => $catatanText !== ''
+                    ? 'Catatan khusus kenaikan kelas berhasil disimpan.'
+                    : 'Catatan khusus kenaikan kelas berhasil dihapus.',
+                'data' => [
+                    'murid_id' => (int) $validated['murid_id'],
+                    'catatan' => $catatanText,
+                ],
+            ], 200);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menyimpan catatan kenaikan kelas: ' . $e->getMessage(),
+            ], 500);
+        }
     }
 }

@@ -18,6 +18,7 @@ class NilaiUjian extends Model
         'ruangan_id',
         'jadwal_ujian_id',
         'nilai',
+        'catatan',
         'diinput_oleh',
         'is_published'
     ];
@@ -82,6 +83,18 @@ class NilaiUjian extends Model
     //     if ($this->nilai >= 75) return 'text-amber-500';
     //     return 'text-rose-600';
     // }
+
+    public function getNamaPenginput(): ?string
+    {
+        if (!$this->penginput) {
+            return null;
+        }
+
+        return $this->penginput->ustadz?->nama_lengkap
+            ?? $this->penginput->ustadz?->nama
+            ?? $this->penginput->name
+            ?? null;
+    }
 
     /**
      * Mendapatkan Catatan/Deskripsi Guru yang dinamis

@@ -170,6 +170,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1', 'check_mobile_maintenance']
             Route::get('/laporan/presensi-ustadz', [LaporanController::class, 'getLaporanPresensiUstadz']);
             Route::get('/laporan/ujian', [LaporanController::class, 'getLaporanUjian']);
             Route::get('/laporan/kenaikan-kelas', [LaporanController::class, 'getLaporanKenaikanKelas']);
+            Route::post('/laporan/kenaikan-kelas/catatan', [LaporanController::class, 'simpanCatatanKenaikan']);
 
             // Tabungan Pribadi Murid & Ustadz
             Route::get('/tabungan/ustadz/rekening', [TabunganApiController::class, 'getRingkasanUstadz']);
@@ -202,6 +203,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1', 'check_mobile_maintenance']
                 Route::get('/nilai/data', [PanitiaImniApiController::class, 'getNilaiData']);
                 Route::post('/nilai/simpan', [PanitiaImniApiController::class, 'simpanNilai']);
                 Route::get('/nilai/leger', [PanitiaImniApiController::class, 'getLegerNilai']);
+                Route::get('/nilai/progres', [PanitiaImniApiController::class, 'getProgresNilai']);
             });
 
             Route::prefix('panitia-ikhtibar')->group(function () {

@@ -10,7 +10,7 @@
                 Cetak Kartu Pelajar
             </h2>
             <p class="text-xs font-bold text-zinc-500 dark:text-zinc-400 mt-0.5 uppercase tracking-wider">
-                Generate ID Card murid berstandar CR80 dengan QR Code terverifikasi
+                Generate ID Card murid berstandar CR80
             </p>
         </div>
 

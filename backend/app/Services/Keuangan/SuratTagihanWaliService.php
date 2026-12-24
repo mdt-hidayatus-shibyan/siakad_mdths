@@ -216,6 +216,18 @@ class SuratTagihanWaliService
                 $sppBuffer = collect();
 
                 foreach ($anakTagihanMurid as $tm) {
+                    // Abaikan tagihan yang pengaturan level-nya tidak cocok dengan level ruangan anak/tagihan
+                    $ptLevelId = $tm->pengaturanTagihan?->level_id;
+                    if ($ptLevelId !== null) {
+                        $activeLevelId = $ruanganAnak?->level_id ?? $tm->ruangan?->level_id;
+                        if ($activeLevelId !== null && (int) $ptLevelId !== (int) $activeLevelId) {
+                            continue;
+                        }
+                        if ($tm->ruangan?->level_id !== null && (int) $ptLevelId !== (int) $tm->ruangan->level_id) {
+                            continue;
+                        }
+                    }
+
                     $sisa = (int) max(0, (float) $tm->nominal_tagihan);
                     if ($sisa <= 0) {
                         continue;
