@@ -6,6 +6,8 @@ class NilaiMapelItem {
   final String nilaiHuruf;
   final bool isLulus;
   final String catatan;
+  final String? catatanKhusus;
+  final String? diinputOleh;
 
   NilaiMapelItem({
     required this.id,
@@ -15,9 +17,13 @@ class NilaiMapelItem {
     required this.nilaiHuruf,
     required this.isLulus,
     required this.catatan,
+    this.catatanKhusus,
+    this.diinputOleh,
   });
 
   factory NilaiMapelItem.fromJson(Map<String, dynamic> json) {
+    final rawKhusus = json['catatan_khusus']?.toString().trim();
+    final rawPenginput = json['diinput_oleh']?.toString().trim();
     return NilaiMapelItem(
       id: json['id'] is int ? json['id'] : int.tryParse('${json['id']}') ?? 0,
       mapel: json['mapel']?.toString() ?? 'Mata Pelajaran',
@@ -30,6 +36,12 @@ class NilaiMapelItem {
       nilaiHuruf: json['nilai_huruf']?.toString() ?? 'C',
       isLulus: json['is_lulus'] == true || json['is_lulus'] == 1,
       catatan: json['catatan']?.toString() ?? '-',
+      catatanKhusus: (rawKhusus != null && rawKhusus.isNotEmpty)
+          ? rawKhusus
+          : null,
+      diinputOleh: (rawPenginput != null && rawPenginput.isNotEmpty)
+          ? rawPenginput
+          : null,
     );
   }
 }

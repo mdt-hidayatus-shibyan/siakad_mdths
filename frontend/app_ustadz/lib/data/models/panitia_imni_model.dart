@@ -859,3 +859,171 @@ class LegerImniDataResponse {
     );
   }
 }
+
+class ProgresNilaiImniSummary {
+  final int totalRuangan;
+  final int totalMapelSlot;
+  final int totalSelesai;
+  final int totalDraf;
+  final int totalBelum;
+  final double persentaseSelesai;
+  final double persentaseNilai;
+
+  ProgresNilaiImniSummary({
+    required this.totalRuangan,
+    required this.totalMapelSlot,
+    required this.totalSelesai,
+    required this.totalDraf,
+    required this.totalBelum,
+    required this.persentaseSelesai,
+    required this.persentaseNilai,
+  });
+
+  factory ProgresNilaiImniSummary.fromJson(Map<String, dynamic> json) {
+    return ProgresNilaiImniSummary(
+      totalRuangan: json['total_ruangan'] ?? 0,
+      totalMapelSlot: json['total_mapel_slot'] ?? 0,
+      totalSelesai: json['total_selesai'] ?? 0,
+      totalDraf: json['total_draf'] ?? 0,
+      totalBelum: json['total_belum'] ?? 0,
+      persentaseSelesai:
+          (json['persentase_selesai'] as num?)?.toDouble() ?? 0.0,
+      persentaseNilai: (json['persentase_nilai'] as num?)?.toDouble() ?? 0.0,
+    );
+  }
+}
+
+class ProgresMapelImniItem {
+  final int jadwalUjianId;
+  final int ujianId;
+  final String namaUjian;
+  final String namaMapel;
+  final String hariTanggalSingkat;
+  final String? waktuMulai;
+  final String? waktuSelesai;
+  final int totalMurid;
+  final int jumlahDinilai;
+  final int jumlahPublish;
+  final double persentase;
+  final String statusInput;
+  final bool isPublished;
+  final String? diinputOleh;
+  final String? terakhirDiubah;
+
+  ProgresMapelImniItem({
+    required this.jadwalUjianId,
+    required this.ujianId,
+    required this.namaUjian,
+    required this.namaMapel,
+    required this.hariTanggalSingkat,
+    this.waktuMulai,
+    this.waktuSelesai,
+    required this.totalMurid,
+    required this.jumlahDinilai,
+    required this.jumlahPublish,
+    required this.persentase,
+    required this.statusInput,
+    required this.isPublished,
+    this.diinputOleh,
+    this.terakhirDiubah,
+  });
+
+  factory ProgresMapelImniItem.fromJson(Map<String, dynamic> json) {
+    return ProgresMapelImniItem(
+      jadwalUjianId: json['jadwal_ujian_id'] ?? 0,
+      ujianId: json['ujian_id'] ?? 0,
+      namaUjian: json['nama_ujian']?.toString() ?? 'Ujian IMNI',
+      namaMapel: json['nama_mapel']?.toString() ?? '-',
+      hariTanggalSingkat: json['hari_tanggal_singkat']?.toString() ?? '-',
+      waktuMulai: json['waktu_mulai']?.toString(),
+      waktuSelesai: json['waktu_selesai']?.toString(),
+      totalMurid: json['total_murid'] ?? 0,
+      jumlahDinilai: json['jumlah_dinilai'] ?? 0,
+      jumlahPublish: json['jumlah_publish'] ?? 0,
+      persentase: (json['persentase'] as num?)?.toDouble() ?? 0.0,
+      statusInput: json['status_input']?.toString() ?? 'Belum Diisi',
+      isPublished: json['is_published'] == true || json['is_published'] == 1,
+      diinputOleh: json['diinput_oleh']?.toString(),
+      terakhirDiubah: json['terakhir_diubah']?.toString(),
+    );
+  }
+}
+
+class ProgresRuanganImniItem {
+  final int ruanganId;
+  final String namaRuangan;
+  final String namaLevel;
+  final String kodeTingkat;
+  final int totalMurid;
+  final int totalMapel;
+  final int mapelSelesai;
+  final int mapelDraf;
+  final int mapelBelum;
+  final double persentaseSelesai;
+  final double persentaseNilai;
+  final List<ProgresMapelImniItem> mapels;
+
+  ProgresRuanganImniItem({
+    required this.ruanganId,
+    required this.namaRuangan,
+    required this.namaLevel,
+    required this.kodeTingkat,
+    required this.totalMurid,
+    required this.totalMapel,
+    required this.mapelSelesai,
+    required this.mapelDraf,
+    required this.mapelBelum,
+    required this.persentaseSelesai,
+    required this.persentaseNilai,
+    required this.mapels,
+  });
+
+  factory ProgresRuanganImniItem.fromJson(Map<String, dynamic> json) {
+    final rawMapels = json['mapels'] as List? ?? [];
+    return ProgresRuanganImniItem(
+      ruanganId: json['ruangan_id'] ?? 0,
+      namaRuangan: json['nama_ruangan']?.toString() ?? '-',
+      namaLevel: json['nama_level']?.toString() ?? '-',
+      kodeTingkat: json['kode_tingkat']?.toString() ?? '-',
+      totalMurid: json['total_murid'] ?? 0,
+      totalMapel: json['total_mapel'] ?? 0,
+      mapelSelesai: json['mapel_selesai'] ?? 0,
+      mapelDraf: json['mapel_draf'] ?? 0,
+      mapelBelum: json['mapel_belum'] ?? 0,
+      persentaseSelesai:
+          (json['persentase_selesai'] as num?)?.toDouble() ?? 0.0,
+      persentaseNilai: (json['persentase_nilai'] as num?)?.toDouble() ?? 0.0,
+      mapels: rawMapels
+          .map((e) => ProgresMapelImniItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class ProgresNilaiImniResponse {
+  final List<RuanganOptionItem> daftarRuangan;
+  final ProgresNilaiImniSummary summary;
+  final List<ProgresRuanganImniItem> ruangans;
+
+  ProgresNilaiImniResponse({
+    this.daftarRuangan = const [],
+    required this.summary,
+    required this.ruangans,
+  });
+
+  factory ProgresNilaiImniResponse.fromJson(Map<String, dynamic> json) {
+    final rawRuanganOpts = json['daftar_ruangan'] as List? ?? [];
+    final rawRuangans = json['ruangans'] as List? ?? [];
+    return ProgresNilaiImniResponse(
+      daftarRuangan: rawRuanganOpts
+          .map((e) => RuanganOptionItem.fromJson(e))
+          .toList(),
+      summary: ProgresNilaiImniSummary.fromJson(json['summary'] ?? {}),
+      ruangans: rawRuangans
+          .map(
+            (e) => ProgresRuanganImniItem.fromJson(e as Map<String, dynamic>),
+          )
+          .toList(),
+    );
+  }
+}

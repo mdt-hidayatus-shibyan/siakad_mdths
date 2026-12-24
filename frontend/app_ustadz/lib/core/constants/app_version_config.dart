@@ -41,8 +41,8 @@ class AppVersionConfig {
   // ---------------------------------------------------------------------------
   static const String appTitle = 'Ustadz - MDTHS';
   static const String appSubtitle = 'MDT Hidayatus Shibyan';
-  static const String version = '3.7.0';
-  static const String buildNumber = '2026.12.14';
+  static const String version = '3.7.1';
+  static const String buildNumber = '2026.12.15';
   static const String releaseDate = 'Desember 2026';
   static const String statusBadge = 'Versi Stabil';
   static const bool isLatest = true;
@@ -56,28 +56,30 @@ class AppVersionConfig {
   /// Ubah / tambahkan fitur baru di sini:
   static const List<ChangelogEntry> newFeatures = [
     ChangelogEntry(
-      title: 'Input Nilai Ujian IMNI',
+      title: 'Progres Input Nilai Ujian IMNI',
       description:
-          'Fitur baru untuk input nilai ujian IMNI bagi murid yang mengikuti ujian IMNI di madrasah.',
+          'Fitur ini memungkinkan guru untuk memantau progres input nilai ujian IMNI secara real-time, sehingga memudahkan pengawasan dan evaluasi hasil ujian.',
     ),
     ChangelogEntry(
-      title: 'Default Seleksi Agenda Ujian',
-      description: 'Default Pilihan opsi Ujian Aktif',
-    ),
-    ChangelogEntry(
-      title: 'Keterangan Tunggakan Tagihan pada Syarat Ujian',
-      description: 'Informasi Tunggakan Tagihan pada Syarat Ujian',
-    ),
-    ChangelogEntry(
-      title: 'Edit dan Hapus SPJ Dana Ikhtibar',
+      title: 'Catatan Khusus Ustadz',
       description:
-          'Fitur untuk mengedit dan menghapus SPJ Dana Ikhtibar yang telah dibuat sebelumnya.',
+          'Fitur ini memungkinkan ustadz untuk menambahkan catatan khusus terkait murid, yang dapat digunakan untuk evaluasi dan tindak lanjut pembelajaran.',
+    ),
+    ChangelogEntry(
+      title: 'Catatan Wali Ruangan',
+      description:
+          'Fitur ini memungkinkan Wali Ruangan untuk menambahkan catatan khusus terkait murid, yang dapat digunakan untuk evaluasi dan tindak lanjut pembelajaran.',
     ),
   ];
 
   /// 🛠️ DAFTAR PERBAIKAN & PENINGKATAN SISTEM
   /// Ubah / tambahkan perbaikan bug atau peningkatan sistem di sini:
   static const List<ChangelogEntry> improvements = [
+    ChangelogEntry(
+      title: 'Mode Perbaikan Sistem',
+      description:
+          'Aplikasi terkunci sementara untuk perbaikan sistem, sehingga pengguna tidak dapat mengakses aplikasi selama proses pemeliharaan berlangsung.',
+    ),
     ChangelogEntry(
       title: 'Perbaikan Sistem',
       description:

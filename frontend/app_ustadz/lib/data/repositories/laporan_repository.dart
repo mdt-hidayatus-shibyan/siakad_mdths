@@ -180,6 +180,39 @@ class LaporanRepository {
     }
   }
 
+  /// Simpan catatan khusus wali ruangan saat kenaikan kelas
+  Future<String> simpanCatatanKenaikan({
+    required int ruanganId,
+    required int muridId,
+    int? tahunPelajaranId,
+    required String catatan,
+  }) async {
+    try {
+      final response = await _client.dio.post(
+        ApiConstants.laporanKenaikanCatatan,
+        data: {
+          'ruangan_id': ruanganId,
+          'murid_id': muridId,
+          if (tahunPelajaranId != null) 'tahun_pelajaran_id': tahunPelajaranId,
+          'catatan': catatan,
+        },
+      );
+
+      if (response.statusCode == 200 && response.data['success'] == true) {
+        return response.data['data']?['catatan']?.toString() ?? catatan.trim();
+      } else {
+        throw Exception(
+          response.data['message'] ?? 'Gagal menyimpan catatan kenaikan kelas',
+        );
+      }
+    } on DioException catch (e) {
+      if (e.response?.data != null && e.response?.data['message'] != null) {
+        throw Exception(e.response!.data['message']);
+      }
+      throw Exception('Gagal menyimpan catatan kenaikan kelas: ${e.message}');
+    }
+  }
+
   /// Mengambil data laporan ujian & leger kelas (khusus kelas binaan / pengampu)
   Future<LaporanUjianData> getLaporanUjian({
     int? ruanganId,

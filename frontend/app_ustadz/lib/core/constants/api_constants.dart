@@ -2,7 +2,6 @@ class ApiConstants {
   ApiConstants._();
 
   // Backend API URL
-  // static const String defaultBaseUrl = 'http://10.187.187.1:8000/api';
   // static const String defaultBaseUrl = 'http://127.0.0.1:8000/api';
   static const String defaultBaseUrl =
       'https://mdt-hidayatus-shibyan.sch.id/api';
@@ -100,6 +99,8 @@ class ApiConstants {
   static const String laporanPelanggaranMurid = '/laporan/pelanggaran-murid';
   static const String laporanUjian = '/laporan/ujian';
   static const String laporanKenaikanKelas = '/laporan/kenaikan-kelas';
+  static const String laporanKenaikanCatatan =
+      '/laporan/kenaikan-kelas/catatan';
 
   // Bantuan & Hubungi Admin
   static const String bantuanKontak = '/bantuan/kontak';
@@ -143,6 +144,7 @@ class ApiConstants {
   static const String panitiaImniNilaiData = '/panitia-imni/nilai/data';
   static const String panitiaImniNilaiSimpan = '/panitia-imni/nilai/simpan';
   static const String panitiaImniNilaiLeger = '/panitia-imni/nilai/leger';
+  static const String panitiaImniNilaiProgres = '/panitia-imni/nilai/progres';
 
   // Kepanitiaan Ikhtibar
   static const String panitiaIkhtibarProfileStatus =

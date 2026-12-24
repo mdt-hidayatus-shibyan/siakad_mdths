@@ -344,6 +344,142 @@ class _FormNilaiScreenState extends State<FormNilaiScreen> {
     );
   }
 
+  void _showCatatanDialog(MuridNilaiItem murid, bool isReadOnly) {
+    HapticHelper.light();
+    final catatanCtrl = TextEditingController(text: murid.catatan ?? '');
+    final provider = context.read<NilaiProvider>();
+    final primaryColor = Theme.of(context).colorScheme.primary;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: primaryColor.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                Icons.sticky_note_2_rounded,
+                color: primaryColor,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isReadOnly
+                        ? 'Catatan Khusus Pengajar'
+                        : 'Catatan Khusus Ustadz',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    murid.nama,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: isDark ? Colors.white60 : Colors.black54,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              isReadOnly
+                  ? 'Catatan khusus yang tercatat untuk mata pelajaran ${widget.mapelName}:'
+                  : 'Opsional. Catatan ini akan tampil di rapor murid beserta nama ustadz penginput setelah nilai disimpan.',
+              style: TextStyle(
+                fontSize: 11.5,
+                color: isDark ? Colors.white60 : Colors.black54,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: catatanCtrl,
+              readOnly: isReadOnly,
+              maxLines: 4,
+              maxLength: 500,
+              textCapitalization: TextCapitalization.sentences,
+              style: const TextStyle(fontSize: 13),
+              decoration: InputDecoration(
+                hintText: isReadOnly
+                    ? 'Tidak ada catatan khusus.'
+                    : 'Contoh: Hafalan sangat baik, perlu lebih teliti pada harakat...',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                contentPadding: const EdgeInsets.all(12),
+              ),
+            ),
+            if (murid.diinputOlehNama != null &&
+                murid.diinputOlehNama!.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  'Penginput terakhir: ${murid.diinputOlehNama}',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontStyle: FontStyle.italic,
+                    color: isDark ? Colors.white54 : Colors.black45,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        actions: [
+          if (!isReadOnly && (murid.catatan?.isNotEmpty ?? false))
+            TextButton(
+              onPressed: () {
+                provider.updateCatatan(murid.muridId, null);
+                Navigator.pop(ctx);
+              },
+              child: const Text(
+                'Hapus',
+                style: TextStyle(color: AppColors.roseDanger),
+              ),
+            ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(isReadOnly ? 'Tutup' : 'Batal'),
+          ),
+          if (!isReadOnly)
+            ElevatedButton(
+              onPressed: () {
+                provider.updateCatatan(murid.muridId, catatanCtrl.text);
+                Navigator.pop(ctx);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primaryColor,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text('Terapkan'),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -436,6 +572,7 @@ class _FormNilaiScreenState extends State<FormNilaiScreen> {
                         isReadOnly: isReadOnly,
                         onDispensasi: () => _showDispensasiDialog(murid),
                         onBatalDispensasi: () => _showBatalDispensasiDialog(murid),
+                        onCatatanTap: () => _showCatatanDialog(murid, isReadOnly),
                         onScoreChanged: (score) {
                           nilai.updateScore(murid.muridId, score);
                         },
@@ -519,6 +656,7 @@ class _MuridNilaiCard extends StatefulWidget {
   final bool isReadOnly;
   final VoidCallback onDispensasi;
   final VoidCallback onBatalDispensasi;
+  final VoidCallback onCatatanTap;
   final ValueChanged<double?> onScoreChanged;
 
   const _MuridNilaiCard({
@@ -530,6 +668,7 @@ class _MuridNilaiCard extends StatefulWidget {
     this.isReadOnly = false,
     required this.onDispensasi,
     required this.onBatalDispensasi,
+    required this.onCatatanTap,
     required this.onScoreChanged,
   });
 
@@ -582,13 +721,18 @@ class _MuridNilaiCardState extends State<_MuridNilaiCard> {
   Widget build(BuildContext context) {
     final murid = widget.murid;
     final isDark = widget.isDark;
+    final primaryColor = Theme.of(context).colorScheme.primary;
     final isFieldEnabled = !murid.isLocked && !widget.isReadOnly;
+    final hasCatatan = murid.catatan != null && murid.catatan!.trim().isNotEmpty;
 
     return GlassCard(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Row(
+            children: [
           // Avatar nomor urut
           Container(
             width: 36,
@@ -871,6 +1015,81 @@ class _MuridNilaiCardState extends State<_MuridNilaiCard> {
               },
             ),
           ),
+            ],
+          ),
+          if (!murid.isLocked && (hasCatatan || !widget.isReadOnly)) ...[
+            const SizedBox(height: 8),
+            InkWell(
+              onTap: widget.onCatatanTap,
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: hasCatatan
+                      ? primaryColor.withValues(alpha: isDark ? 0.14 : 0.08)
+                      : (isDark
+                            ? Colors.white.withValues(alpha: 0.04)
+                            : Colors.black.withValues(alpha: 0.03)),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: hasCatatan
+                        ? primaryColor.withValues(alpha: 0.35)
+                        : (isDark ? Colors.white12 : Colors.black12),
+                  ),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      hasCatatan
+                          ? Icons.sticky_note_2_rounded
+                          : Icons.note_add_outlined,
+                      size: 14,
+                      color: hasCatatan
+                          ? primaryColor
+                          : (isDark ? Colors.white54 : Colors.black45),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        hasCatatan
+                            ? murid.catatan!.trim()
+                            : 'Tambah catatan khusus ustadz (opsional)...',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: hasCatatan
+                              ? FontWeight.w600
+                              : FontWeight.normal,
+                          fontStyle: hasCatatan
+                              ? FontStyle.normal
+                              : FontStyle.italic,
+                          color: hasCatatan
+                              ? (isDark ? Colors.white : Colors.black87)
+                              : (isDark ? Colors.white54 : Colors.black45),
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (!widget.isReadOnly) ...[
+                      const SizedBox(width: 6),
+                      Icon(
+                        hasCatatan ? Icons.edit_rounded : Icons.add_rounded,
+                        size: 13,
+                        color: hasCatatan
+                            ? primaryColor
+                            : (isDark ? Colors.white38 : Colors.black38),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

@@ -905,6 +905,26 @@ class MuridKenaikanItem {
     this.detailPerhitungan,
   });
 
+  MuridKenaikanItem copyWith({String? catatan}) {
+    return MuridKenaikanItem(
+      muridId: muridId,
+      nama: nama,
+      nism: nism,
+      jenisKelamin: jenisKelamin,
+      foto: foto,
+      wali: wali,
+      skorSem1: skorSem1,
+      skorSem2: skorSem2,
+      nilaiAkumulasi: nilaiAkumulasi,
+      rekomendasi: rekomendasi,
+      keputusanFinal: keputusanFinal,
+      levelTujuanNama: levelTujuanNama,
+      catatan: catatan ?? this.catatan,
+      sudahDikunci: sudahDikunci,
+      detailPerhitungan: detailPerhitungan,
+    );
+  }
+
   factory MuridKenaikanItem.fromJson(Map<String, dynamic> json) {
     return MuridKenaikanItem(
       muridId: json['murid_id'] ?? 0,
@@ -964,6 +984,7 @@ class LaporanKenaikanKelasData {
   final String levelNama;
   final bool isKelasAkhir;
   final bool isWaliRuangan;
+  final bool canEditCatatan;
   final String waliRuanganNama;
   final int tahunPelajaranId;
   final String tahunPelajaran;
@@ -983,6 +1004,7 @@ class LaporanKenaikanKelasData {
     required this.levelNama,
     this.isKelasAkhir = false,
     this.isWaliRuangan = true,
+    this.canEditCatatan = false,
     required this.waliRuanganNama,
     required this.tahunPelajaranId,
     required this.tahunPelajaran,
@@ -997,10 +1019,35 @@ class LaporanKenaikanKelasData {
     required this.dataKenaikan,
   });
 
+  LaporanKenaikanKelasData copyWith({List<MuridKenaikanItem>? dataKenaikan}) {
+    return LaporanKenaikanKelasData(
+      ruanganId: ruanganId,
+      namaRuangan: namaRuangan,
+      levelNama: levelNama,
+      isKelasAkhir: isKelasAkhir,
+      isWaliRuangan: isWaliRuangan,
+      canEditCatatan: canEditCatatan,
+      waliRuanganNama: waliRuanganNama,
+      tahunPelajaranId: tahunPelajaranId,
+      tahunPelajaran: tahunPelajaran,
+      tahunList: tahunList,
+      totalMurid: totalMurid,
+      totalNaikKelas: totalNaikKelas,
+      totalLulus: totalLulus,
+      totalTinggalKelas: totalTinggalKelas,
+      kkm: kkm,
+      ruanganList: ruanganList,
+      bobotKonfigurasi: bobotKonfigurasi,
+      dataKenaikan: dataKenaikan ?? this.dataKenaikan,
+    );
+  }
+
   factory LaporanKenaikanKelasData.fromJson(Map<String, dynamic> json) {
     final tList = json['tahun_list'] as List? ?? [];
     final rList = json['ruangan_list'] as List? ?? [];
     final kList = json['data_kenaikan'] as List? ?? [];
+    final isWali =
+        json['is_wali_ruangan'] == true || json['is_wali_ruangan'] == 1;
 
     return LaporanKenaikanKelasData(
       ruanganId: json['ruangan_id'] ?? 0,
@@ -1008,8 +1055,10 @@ class LaporanKenaikanKelasData {
       levelNama: json['level_nama'] ?? '-',
       isKelasAkhir:
           json['is_kelas_akhir'] == true || json['is_kelas_akhir'] == 1,
-      isWaliRuangan:
-          json['is_wali_ruangan'] == true || json['is_wali_ruangan'] == 1,
+      isWaliRuangan: isWali,
+      canEditCatatan: json.containsKey('can_edit_catatan')
+          ? (json['can_edit_catatan'] == true || json['can_edit_catatan'] == 1)
+          : isWali,
       waliRuanganNama: json['wali_ruangan_nama'] ?? '-',
       tahunPelajaranId: json['tahun_pelajaran_id'] ?? 0,
       tahunPelajaran: json['tahun_pelajaran'] ?? '',

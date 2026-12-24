@@ -23,6 +23,7 @@ class LaporanProvider extends ChangeNotifier {
   // State Kenaikan Kelas & Kelulusan
   LaporanKenaikanKelasData? _kenaikanKelasData;
   bool _isLoadingKenaikanKelas = false;
+  bool _isSavingCatatanKenaikan = false;
   String? _errorKenaikanKelas;
 
   // State Laporan Ujian
@@ -48,6 +49,7 @@ class LaporanProvider extends ChangeNotifier {
   // Getters Kenaikan Kelas & Kelulusan
   LaporanKenaikanKelasData? get kenaikanKelasData => _kenaikanKelasData;
   bool get isLoadingKenaikanKelas => _isLoadingKenaikanKelas;
+  bool get isSavingCatatanKenaikan => _isSavingCatatanKenaikan;
   String? get errorKenaikanKelas => _errorKenaikanKelas;
 
   // Getters Laporan Ujian
@@ -164,6 +166,46 @@ class LaporanProvider extends ChangeNotifier {
       _errorKenaikanKelas = e.toString().replaceAll('Exception: ', '');
     } finally {
       _isLoadingKenaikanKelas = false;
+      notifyListeners();
+    }
+  }
+
+  /// Simpan Catatan Khusus Wali Ruangan untuk Kenaikan Kelas
+  Future<bool> simpanCatatanKenaikan({
+    required int ruanganId,
+    required int muridId,
+    int? tahunPelajaranId,
+    required String catatan,
+  }) async {
+    _isSavingCatatanKenaikan = true;
+    _errorKenaikanKelas = null;
+    notifyListeners();
+
+    try {
+      final savedCatatan = await _repo.simpanCatatanKenaikan(
+        ruanganId: ruanganId,
+        muridId: muridId,
+        tahunPelajaranId: tahunPelajaranId,
+        catatan: catatan,
+      );
+
+      if (_kenaikanKelasData != null) {
+        final updatedList = _kenaikanKelasData!.dataKenaikan.map((item) {
+          if (item.muridId == muridId) {
+            return item.copyWith(catatan: savedCatatan);
+          }
+          return item;
+        }).toList();
+        _kenaikanKelasData = _kenaikanKelasData!.copyWith(
+          dataKenaikan: updatedList,
+        );
+      }
+      return true;
+    } catch (e) {
+      _errorKenaikanKelas = e.toString().replaceAll('Exception: ', '');
+      return false;
+    } finally {
+      _isSavingCatatanKenaikan = false;
       notifyListeners();
     }
   }

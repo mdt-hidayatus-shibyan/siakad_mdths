@@ -98,6 +98,7 @@ class NilaiRepository {
     int? jadwalUjianId,
     required String action, // draft / publish
     required Map<String, double> nilaiMap,
+    Map<String, String?>? catatanMap,
   }) async {
     try {
       final data = <String, dynamic>{
@@ -106,6 +107,9 @@ class NilaiRepository {
         'action': action,
         'nilai': nilaiMap,
       };
+      if (catatanMap != null && catatanMap.isNotEmpty) {
+        data['catatan'] = catatanMap;
+      }
       if (jadwalUjianId != null) {
         data['jadwal_ujian_id'] = jadwalUjianId;
       }

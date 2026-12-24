@@ -157,6 +157,18 @@ class NilaiProvider extends ChangeNotifier {
     }
   }
 
+  void updateCatatan(int muridId, String? catatan, {bool notify = true}) {
+    final index = _muridNilaiList.indexWhere((m) => m.muridId == muridId);
+    if (index != -1) {
+      final trimmed = catatan?.trim();
+      _muridNilaiList[index].catatan =
+          (trimmed != null && trimmed.isNotEmpty) ? trimmed : null;
+      if (notify) {
+        notifyListeners();
+      }
+    }
+  }
+
   Future<bool> simpanNilai({
     required int ruanganId,
     required int ujianId,
@@ -173,9 +185,11 @@ class NilaiProvider extends ChangeNotifier {
     notifyListeners();
 
     final Map<String, double> scores = {};
+    final Map<String, String?> catatanMap = {};
     for (var m in _muridNilaiList) {
       if (m.nilai != null && !m.isLocked) {
         scores[m.muridId.toString()] = m.nilai!;
+        catatanMap[m.muridId.toString()] = m.catatan;
       }
     }
 
@@ -186,6 +200,7 @@ class NilaiProvider extends ChangeNotifier {
         jadwalUjianId: jadwalUjianId,
         action: action,
         nilaiMap: scores,
+        catatanMap: catatanMap,
       );
       if (success) {
         HapticHelper.confirmSuccess();

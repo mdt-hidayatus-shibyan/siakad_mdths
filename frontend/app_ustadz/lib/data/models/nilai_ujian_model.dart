@@ -181,6 +181,8 @@ class MuridNilaiItem {
   final bool isLocked;
   final String? lockReason;
   double? nilai;
+  String? catatan;
+  final String? diinputOlehNama;
   final bool isPublished;
 
   MuridNilaiItem({
@@ -191,6 +193,8 @@ class MuridNilaiItem {
     required this.isLocked,
     this.lockReason,
     this.nilai,
+    this.catatan,
+    this.diinputOlehNama,
     required this.isPublished,
   });
 
@@ -203,6 +207,8 @@ class MuridNilaiItem {
       isLocked: json['is_locked'] ?? false,
       lockReason: json['lock_reason'],
       nilai: json['nilai'] != null ? (json['nilai'] as num).toDouble() : null,
+      catatan: json['catatan']?.toString(),
+      diinputOlehNama: json['diinput_oleh_nama']?.toString(),
       isPublished: json['is_published'] ?? false,
     );
   }

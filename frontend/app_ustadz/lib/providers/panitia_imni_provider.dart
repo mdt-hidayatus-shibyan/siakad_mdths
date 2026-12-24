@@ -655,6 +655,10 @@ class PanitiaImniProvider extends ChangeNotifier {
   int? _legerRuanganId;
   bool _isLoadingLeger = false;
 
+  ProgresNilaiImniResponse? _progresData;
+  int? _progresRuanganId;
+  bool _isLoadingProgres = false;
+
   NilaiImniDataResponse? get nilaiData => _nilaiData;
   int? get nilaiRuanganId => _nilaiRuanganId;
   int? get nilaiJadwalId => _nilaiJadwalId;
@@ -674,6 +678,14 @@ class PanitiaImniProvider extends ChangeNotifier {
           ? _legerData!.daftarRuangan
           : nilaiDaftarRuangan;
   bool get isLoadingLeger => _isLoadingLeger;
+
+  ProgresNilaiImniResponse? get progresData => _progresData;
+  int? get progresRuanganId => _progresRuanganId;
+  List<RuanganOptionItem> get progresDaftarRuangan =>
+      (_progresData?.daftarRuangan.isNotEmpty == true)
+          ? _progresData!.daftarRuangan
+          : nilaiDaftarRuangan;
+  bool get isLoadingProgres => _isLoadingProgres;
 
   Future<void> fetchNilaiData({
     int? tahunId,
@@ -802,5 +814,37 @@ class PanitiaImniProvider extends ChangeNotifier {
   void selectLegerRuangan(int? ruanganId) {
     _legerRuanganId = ruanganId;
     fetchLegerData(ruanganId: ruanganId);
+  }
+
+  Future<void> fetchProgresData({
+    int? tahunId,
+    int? ruanganId,
+    bool clearRuangan = false,
+  }) async {
+    _isLoadingProgres = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final rId = clearRuangan ? null : (ruanganId ?? _progresRuanganId);
+      _progresData = await _repo.getProgresNilai(
+        tahunId: tahunId,
+        ruanganId: rId,
+      );
+      _progresRuanganId = rId;
+    } catch (e) {
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+    } finally {
+      _isLoadingProgres = false;
+      notifyListeners();
+    }
+  }
+
+  void selectProgresRuangan(int? ruanganId) {
+    _progresRuanganId = ruanganId;
+    fetchProgresData(
+      ruanganId: ruanganId,
+      clearRuangan: ruanganId == null,
+    );
   }
 }

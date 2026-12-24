@@ -495,4 +495,34 @@ class PanitiaImniRepository {
       throw Exception('Gagal memuat leger nilai IMNI: ${e.message}');
     }
   }
+
+  Future<ProgresNilaiImniResponse> getProgresNilai({
+    int? tahunId,
+    int? ruanganId,
+  }) async {
+    try {
+      final queryParams = <String, dynamic>{};
+      if (tahunId != null) queryParams['tahun_id'] = tahunId;
+      if (ruanganId != null) queryParams['ruangan_id'] = ruanganId;
+
+      final response = await _client.dio.get(
+        ApiConstants.panitiaImniNilaiProgres,
+        queryParameters: queryParams,
+      );
+
+      if (response.statusCode == 200 && response.data['success'] == true) {
+        return ProgresNilaiImniResponse.fromJson(response.data['data']);
+      } else {
+        throw Exception(
+          response.data['message'] ?? 'Gagal memuat progres input nilai IMNI',
+        );
+      }
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      if (data is Map && data['message'] != null) {
+        throw Exception('${data['message']}');
+      }
+      throw Exception('Gagal memuat progres input nilai IMNI: ${e.message}');
+    }
+  }
 }

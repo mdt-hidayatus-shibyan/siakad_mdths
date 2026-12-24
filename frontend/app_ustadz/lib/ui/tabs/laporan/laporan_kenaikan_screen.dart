@@ -53,7 +53,7 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primary = isDark ? AppColors.primaryDark : AppColors.primaryLight;
+    final primary = Theme.of(context).colorScheme.primary;
     final provider = context.watch<LaporanProvider>();
     final data = provider.kenaikanKelasData;
     final isLoading = provider.isLoadingKenaikanKelas;
@@ -188,6 +188,7 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
                     isDark: isDark,
                     primary: primary,
                     index: index + 1,
+                    data: data,
                     murid: murid,
                     kkm: data.kkm,
                     isKelasAkhir: data.isKelasAkhir,
@@ -580,10 +581,13 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
     required bool isDark,
     required Color primary,
     required int index,
+    required LaporanKenaikanKelasData data,
     required MuridKenaikanItem murid,
     required double kkm,
     required bool isKelasAkhir,
   }) {
+    final canEditCatatan = data.canEditCatatan || data.isWaliRuangan;
+    final hasCatatan = murid.catatan.trim().isNotEmpty;
     final isNaik =
         murid.keputusanFinal == 'Naik Kelas' || murid.keputusanFinal == 'Lulus';
     final statusColor = isNaik
@@ -873,9 +877,61 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
                 ),
               ],
             ),
+            // Catatan Khusus Wali Ruangan (Jika Ada)
+            if (hasCatatan) ...[
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: primary.withValues(alpha: isDark ? 0.14 : 0.08),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: primary.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.sticky_note_2_rounded,
+                      size: 14,
+                      color: primary,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Catatan Wali Ruangan',
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.bold,
+                              color: primary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            murid.catatan.trim(),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: isDark ? Colors.white : Colors.black87,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 10),
 
-            // Baris Bawah: Level Tujuan, Status Kunci & Detail Button
+            // Baris Bawah: Level Tujuan, Status Kunci, Catatan & Detail Button
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -925,7 +981,57 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
+
+                if (canEditCatatan) ...[
+                  InkWell(
+                    onTap: () {
+                      HapticHelper.light();
+                      _showCatatanKenaikanSheet(
+                        context: context,
+                        isDark: isDark,
+                        primary: primary,
+                        data: data,
+                        murid: murid,
+                      );
+                    },
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.amberAccent.withValues(
+                          alpha: isDark ? 0.2 : 0.12,
+                        ),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            hasCatatan
+                                ? Icons.edit_note_rounded
+                                : Icons.note_add_outlined,
+                            size: 13,
+                            color: AppColors.amberAccent,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            hasCatatan ? 'Edit Catatan' : 'Catatan',
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.amberAccent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
 
                 // Tombol Detail Rincian
                 InkWell(
@@ -952,7 +1058,7 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'Detail Rumus',
+                          'Detail',
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.bold,
@@ -974,6 +1080,248 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  void _showCatatanKenaikanSheet({
+    required BuildContext context,
+    required bool isDark,
+    required Color primary,
+    required LaporanKenaikanKelasData data,
+    required MuridKenaikanItem murid,
+  }) {
+    final controller = TextEditingController(text: murid.catatan);
+    final messenger = ScaffoldMessenger.of(context);
+    final laporanProvider = context.read<LaporanProvider>();
+    bool isSavingLocal = false;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (sheetCtx, setSheetState) {
+            final bottomInset = MediaQuery.of(sheetCtx).viewInsets.bottom;
+            return Container(
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.surfaceContainerDark : Colors.white,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(24),
+                ),
+              ),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                14,
+                20,
+                20 + bottomInset + MediaQuery.of(sheetCtx).padding.bottom,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: isDark ? Colors.white24 : Colors.black12,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(9),
+                        decoration: BoxDecoration(
+                          color: primary.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.sticky_note_2_rounded,
+                          color: primary,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Catatan Khusus Kenaikan Kelas',
+                              style: TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.bold,
+                                color: isDark ? Colors.white : Colors.black87,
+                              ),
+                            ),
+                            Text(
+                              '${murid.nama} • ${murid.keputusanFinal}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: isDark
+                                    ? const Color(0xFF94A3B8)
+                                    : const Color(0xFF64748B),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Catatan dari Wali Ruangan ini akan ikut ditampilkan pada keputusan kenaikan kelas dan rapor murid.',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: isDark ? Colors.white60 : Colors.black54,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: controller,
+                    maxLines: 4,
+                    maxLength: 1000,
+                    textCapitalization: TextCapitalization.sentences,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: isDark ? Colors.white : Colors.black87,
+                    ),
+                    decoration: InputDecoration(
+                      hintText:
+                          'Tulis catatan khusus untuk murid/wali murid saat kenaikan kelas...',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      contentPadding: const EdgeInsets.all(12),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      if (murid.catatan.trim().isNotEmpty) ...[
+                        OutlinedButton(
+                          onPressed: isSavingLocal
+                              ? null
+                              : () async {
+                                  setSheetState(() => isSavingLocal = true);
+                                  final ok = await laporanProvider
+                                      .simpanCatatanKenaikan(
+                                        ruanganId: data.ruanganId,
+                                        muridId: murid.muridId,
+                                        tahunPelajaranId: data.tahunPelajaranId,
+                                        catatan: '',
+                                      );
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                  if (!mounted) return;
+                                  messenger.showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        ok
+                                            ? 'Catatan kenaikan kelas berhasil dihapus.'
+                                            : (laporanProvider
+                                                      .errorKenaikanKelas ??
+                                                  'Gagal menghapus catatan.'),
+                                      ),
+                                      backgroundColor: ok
+                                          ? AppColors.amberAccent
+                                          : AppColors.roseDanger,
+                                      behavior: SnackBarBehavior.floating,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                  );
+                                },
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.roseDanger,
+                            side: BorderSide(
+                              color: AppColors.roseDanger.withValues(
+                                alpha: 0.5,
+                              ),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                          ),
+                          child: const Text('Hapus'),
+                        ),
+                        const SizedBox(width: 10),
+                      ],
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: isSavingLocal
+                              ? null
+                              : () async {
+                                  setSheetState(() => isSavingLocal = true);
+                                  final ok = await laporanProvider
+                                      .simpanCatatanKenaikan(
+                                        ruanganId: data.ruanganId,
+                                        muridId: murid.muridId,
+                                        tahunPelajaranId: data.tahunPelajaranId,
+                                        catatan: controller.text.trim(),
+                                      );
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                  if (!mounted) return;
+                                  messenger.showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        ok
+                                            ? 'Catatan khusus kenaikan kelas berhasil disimpan.'
+                                            : (laporanProvider
+                                                      .errorKenaikanKelas ??
+                                                  'Gagal menyimpan catatan.'),
+                                      ),
+                                      backgroundColor: ok
+                                          ? AppColors.hadirTextLight
+                                          : AppColors.roseDanger,
+                                      behavior: SnackBarBehavior.floating,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                  );
+                                },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: primary,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                          ),
+                          child: isSavingLocal
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text(
+                                  'Simpan Catatan',
+                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
