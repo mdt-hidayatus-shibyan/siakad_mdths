@@ -547,7 +547,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // -- Persyaratan Ujian --
     Route::prefix('persyaratan-ujian')->name('persyaratan-ujian.')->group(function () {
         Route::get('/', [PersyaratanUjianController::class, 'index'])->name('index');
+        Route::get('/belum-terpenuhi', [PersyaratanUjianController::class, 'belumTerpenuhi'])->name('belum-terpenuhi');
         Route::post('/dispensasi', [PersyaratanUjianController::class, 'beriDispensasi'])->name('dispensasi');
+        Route::post('/dispensasi-masal', [PersyaratanUjianController::class, 'beriDispensasiMasal'])->name('dispensasi-masal');
         Route::post('/tandai-tidak-ikut', [PersyaratanUjianController::class, 'tandaiTidakIkut'])->name('tandai-tidak-ikut');
         Route::post('/batalkan-tidak-ikut', [PersyaratanUjianController::class, 'batalkanTidakIkut'])->name('batalkan-tidak-ikut');
     });

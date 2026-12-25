@@ -11,6 +11,21 @@
             <p class="text-[13px] font-semibold text-zinc-500 dark:text-zinc-400 mt-0.5 transition-colors duration-300">
                 Verifikasi kelayakan, status kepesertaan, dan dispensasi administrasi murid sebelum ujian.
             </p>
+            @if (auth()->user()?->hasAnyRole(['administrator', 'staff']))
+                <div
+                    class="mt-3 inline-flex gap-1.5 p-1 h-10 bg-zinc-100/80 dark:bg-zinc-900/80 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs">
+                    <a href="{{ route('persyaratan-ujian.index', ['tahun_id' => $tahunPelajaranId]) }}"
+                        class="bg-primary dark:bg-primary-dark text-white dark:text-zinc-900 shadow-2xs h-full px-3.5 rounded-lg text-xs font-black transition-all duration-200 whitespace-nowrap flex items-center gap-1.5">
+                        <i class="bi bi-door-open text-sm"></i>
+                        <span>Per Ruangan</span>
+                    </a>
+                    <a href="{{ route('persyaratan-ujian.belum-terpenuhi', ['tahun_id' => $tahunPelajaranId, 'ujian_id' => $selectedUjianId ?? request('ujian_id')]) }}"
+                        class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50 h-full px-3.5 rounded-lg text-xs font-black transition-all duration-200 whitespace-nowrap flex items-center gap-1.5">
+                        <i class="bi bi-lock-fill text-xs text-rose-500"></i>
+                        <span>Belum Terpenuhi &amp; Dispensasi Masal</span>
+                    </a>
+                </div>
+            @endif
         </div>
 
         <!-- Area Form Pencarian Toolbar -->

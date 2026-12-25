@@ -208,6 +208,27 @@
             color: #475569;
         }
 
+        .kop-anak-list {
+            margin-top: 5px;
+            padding-top: 4px;
+            border-top: 1px dashed #cbd5e1;
+            max-width: 270px;
+            margin-left: auto;
+            white-space: normal;
+            text-align: right;
+            line-height: 1.35;
+        }
+
+        .kop-anak-item {
+            font-size: 9px;
+            color: #1e293b;
+        }
+
+        .kop-anak-ruangan {
+            font-weight: 700;
+            color: #0f766e;
+        }
+
         /* Info Section (Penerima & Detail Surat) */
         .info-section {
             display: flex;
@@ -537,6 +558,16 @@
                             <h1>SURAT PEMBERITAHUAN SISA TAGIHAN</h1>
                             <p>No. Surat: <strong>{{ $nomorLengkap }}</strong></p>
                             <p>Tanggal Cetak: {{ $tanggalFormatted }}</p>
+                            @if ($item['daftar_anak']->isNotEmpty())
+                                <div class="kop-anak-list">
+                                    @foreach ($item['daftar_anak'] as $anak)
+                                        <div class="kop-anak-item">
+                                            <strong>{{ strtoupper($anak['nama_lengkap']) }}</strong>
+                                            <span class="kop-anak-ruangan">({{ $anak['ruangan'] }})</span>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
                         </div>
                     </div>
 
