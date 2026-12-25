@@ -19,10 +19,12 @@ class AkademikProvider extends ChangeNotifier {
   RekapPelanggaranAnakModel? _rekapPelanggaran;
   DokumenGroupModel? _dokumen;
   int? _loadedAnakId;
+  int? _loadingAnakId;
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   RekapNilaiAnakModel? get rekapNilai => _rekapNilai;
+  int? get loadedAnakId => _loadedAnakId;
   List<UjianRaporItem> get daftarUjian => _rekapNilai?.daftarUjian ?? [];
   JadwalDetailAnakModel? get jadwalDetail => _jadwalDetail;
   List<JadwalItemModel> get jadwalList => _jadwalDetail?.jadwalMingguan ?? [];
@@ -41,8 +43,12 @@ class AkademikProvider extends ChangeNotifier {
         _dokumen != null) {
       return;
     }
+    if (!force && _isLoading && _loadingAnakId == anakId) {
+      return;
+    }
 
     _isLoading = true;
+    _loadingAnakId = anakId;
     _errorMessage = null;
     notifyListeners();
 
@@ -65,6 +71,7 @@ class AkademikProvider extends ChangeNotifier {
       _errorMessage = 'Gagal memuat data akademik: $e';
     } finally {
       _isLoading = false;
+      _loadingAnakId = null;
       notifyListeners();
     }
   }
@@ -78,6 +85,7 @@ class AkademikProvider extends ChangeNotifier {
     _rekapPelanggaran = null;
     _dokumen = null;
     _loadedAnakId = null;
+    _loadingAnakId = null;
     notifyListeners();
   }
 }

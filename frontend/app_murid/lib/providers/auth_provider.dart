@@ -87,11 +87,39 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Aktivasi Mandiri Step 2: Selesaikan Pembuatan Akun & Auto-Login
+  /// Aktivasi Mandiri Step 2: Kirim Kode OTP ke Email
+  Future<Map<String, dynamic>?> registerSendOtp({
+    required String registrationToken,
+    required String email,
+    String? username,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final data = await _authRepo.registerSendOtp(
+        registrationToken: registrationToken,
+        email: email,
+        username: username,
+      );
+      _isLoading = false;
+      notifyListeners();
+      return data;
+    } catch (e) {
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      _isLoading = false;
+      notifyListeners();
+      return null;
+    }
+  }
+
+  /// Aktivasi Mandiri Step 3: Verifikasi OTP Email, Selesaikan Pembuatan Akun & Auto-Login
   Future<bool> registerComplete({
     required String registrationToken,
     required String username,
     required String email,
+    required String otpCode,
     String? noHp,
     required String password,
     required String passwordConfirmation,
@@ -107,6 +135,7 @@ class AuthProvider extends ChangeNotifier {
         registrationToken: registrationToken,
         username: username,
         email: email,
+        otpCode: otpCode,
         noHp: noHp,
         password: password,
         passwordConfirmation: passwordConfirmation,

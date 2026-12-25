@@ -14,11 +14,13 @@ import '../../widgets/segmented_tab_bar.dart';
 class TagihanTab extends StatefulWidget {
   final int initialTabIndex;
   final bool isFullScreen;
+  final bool isActive;
 
   const TagihanTab({
     super.key,
     this.initialTabIndex = 0,
     this.isFullScreen = false,
+    this.isActive = true,
   });
 
   @override
@@ -28,6 +30,7 @@ class TagihanTab extends StatefulWidget {
 class _TagihanTabState extends State<TagihanTab>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  int? _lastRequestedAnakId;
 
   @override
   void initState() {
@@ -44,12 +47,28 @@ class _TagihanTabState extends State<TagihanTab>
     });
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final dashboard = context.read<DashboardProvider>();
-      final selectedAnak = dashboard.selectedAnak;
-      if (selectedAnak != null) {
-        context.read<KeuanganProvider>().fetchAllKeuangan(selectedAnak.id);
-      }
+      if (!mounted) return;
+      _ensureLoadedForCurrentChild();
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant TagihanTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _ensureLoadedForCurrentChild();
+      });
+    }
+  }
+
+  void _ensureLoadedForCurrentChild() {
+    if (!widget.isActive) return;
+    final selectedAnak = context.read<DashboardProvider>().selectedAnak;
+    if (selectedAnak == null) return;
+    _lastRequestedAnakId = selectedAnak.id;
+    context.read<KeuanganProvider>().fetchAllKeuangan(selectedAnak.id);
   }
 
   @override
@@ -66,6 +85,7 @@ class _TagihanTabState extends State<TagihanTab>
     final keuangan = context.watch<KeuanganProvider>();
 
     if (selectedAnak == null) {
+      _lastRequestedAnakId = null;
       return Scaffold(
         backgroundColor: isDark
             ? AppColors.surfaceDark
@@ -76,12 +96,28 @@ class _TagihanTabState extends State<TagihanTab>
                 subtitleText: 'Monitoring SPP & Biaya Pendidikan',
               )
             : null,
-        body: const EmptyStateView(
-          icon: Icons.family_restroom_rounded,
-          title: 'Pilih Murid Terlebih Dahulu',
-          description: 'Silakan pilih profil anak pada menu Beranda.',
-        ),
+        body: dashboard.isLoading
+            ? Center(
+                child: CircularProgressIndicator(
+                  color: isDark
+                      ? AppColors.primaryDark
+                      : AppColors.primaryLight,
+                ),
+              )
+            : const EmptyStateView(
+                icon: Icons.family_restroom_rounded,
+                title: 'Pilih Murid Terlebih Dahulu',
+                description: 'Silakan pilih profil anak pada menu Beranda.',
+              ),
       );
+    }
+
+    if (widget.isActive && _lastRequestedAnakId != selectedAnak.id) {
+      _lastRequestedAnakId = selectedAnak.id;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        context.read<KeuanganProvider>().fetchAllKeuangan(selectedAnak.id);
+      });
     }
 
     return Scaffold(

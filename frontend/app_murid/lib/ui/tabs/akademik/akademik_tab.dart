@@ -16,7 +16,9 @@ import '../../widgets/segmented_tab_bar.dart';
 import 'rincian_nilai_ujian_screen.dart';
 
 class AkademikTab extends StatefulWidget {
-  const AkademikTab({super.key});
+  final bool isActive;
+
+  const AkademikTab({super.key, this.isActive = true});
 
   @override
   State<AkademikTab> createState() => _AkademikTabState();
@@ -25,6 +27,7 @@ class AkademikTab extends StatefulWidget {
 class _AkademikTabState extends State<AkademikTab>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  int? _lastRequestedAnakId;
 
   @override
   void initState() {
@@ -37,11 +40,28 @@ class _AkademikTabState extends State<AkademikTab>
     });
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final selectedAnak = context.read<DashboardProvider>().selectedAnak;
-      if (selectedAnak != null) {
-        context.read<AkademikProvider>().fetchAkademik(selectedAnak.id);
-      }
+      if (!mounted) return;
+      _ensureLoadedForCurrentChild();
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant AkademikTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _ensureLoadedForCurrentChild();
+      });
+    }
+  }
+
+  void _ensureLoadedForCurrentChild() {
+    if (!widget.isActive) return;
+    final selectedAnak = context.read<DashboardProvider>().selectedAnak;
+    if (selectedAnak == null) return;
+    _lastRequestedAnakId = selectedAnak.id;
+    context.read<AkademikProvider>().fetchAkademik(selectedAnak.id);
   }
 
   @override
@@ -85,13 +105,30 @@ class _AkademikTabState extends State<AkademikTab>
     final akademik = context.watch<AkademikProvider>();
 
     if (selectedAnak == null) {
-      return const Scaffold(
-        body: EmptyStateView(
-          icon: Icons.family_restroom_rounded,
-          title: 'Pilih Murid Terlebih Dahulu',
-          description: 'Silakan pilih profil anak pada menu Beranda.',
-        ),
+      _lastRequestedAnakId = null;
+      return Scaffold(
+        body: dashboard.isLoading
+            ? Center(
+                child: CircularProgressIndicator(
+                  color: isDark
+                      ? AppColors.primaryDark
+                      : AppColors.primaryLight,
+                ),
+              )
+            : const EmptyStateView(
+                icon: Icons.family_restroom_rounded,
+                title: 'Pilih Murid Terlebih Dahulu',
+                description: 'Silakan pilih profil anak pada menu Beranda.',
+              ),
       );
+    }
+
+    if (widget.isActive && _lastRequestedAnakId != selectedAnak.id) {
+      _lastRequestedAnakId = selectedAnak.id;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        context.read<AkademikProvider>().fetchAkademik(selectedAnak.id);
+      });
     }
 
     return Scaffold(
@@ -435,7 +472,9 @@ class _AkademikTabState extends State<AkademikTab>
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${ujian.semester} • Ruangan: ${ujian.ruangan} • ${ujian.totalMapel} Mapel',
+                            ujian.mapelPublished < ujian.totalMapel
+                                ? '${ujian.semester} • Ruangan: ${ujian.ruangan} • ${ujian.mapelPublished}/${ujian.totalMapel} Terbit'
+                                : '${ujian.semester} • Ruangan: ${ujian.ruangan} • ${ujian.totalMapel} Mapel',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -491,7 +530,7 @@ class _AkademikTabState extends State<AkademikTab>
                     Expanded(
                       child: _buildMiniStat(
                         'Rata-rata',
-                        ujian.rataRata.toStringAsFixed(2),
+                        ujian.formattedRataRata,
                         const Color(0xFF10B981),
                         isDark,
                       ),

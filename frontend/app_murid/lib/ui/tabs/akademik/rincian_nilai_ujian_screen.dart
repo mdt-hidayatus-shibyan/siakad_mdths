@@ -19,7 +19,9 @@ class RincianNilaiUjianScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final jumlahTuntas = ujian.daftarNilai.where((n) => n.isLulus).length;
+    final jumlahTuntas = ujian.daftarNilai
+        .where((n) => n.isPublished && n.isLulus)
+        .length;
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
@@ -111,7 +113,9 @@ class RincianNilaiUjianScreen extends StatelessWidget {
                         icon: Icons.functions_rounded,
                         title: 'Total Nilai',
                         value: ujian.formattedTotalNilai,
-                        subtitle: '${ujian.totalMapel} Mapel',
+                        subtitle: ujian.mapelPublished < ujian.totalMapel
+                            ? '${ujian.mapelPublished}/${ujian.totalMapel} Terbit'
+                            : '${ujian.totalMapel} Mapel',
                         color: isDark ? Colors.white : Colors.black87,
                         accentColor: isDark
                             ? AppColors.primaryDark
@@ -124,8 +128,10 @@ class RincianNilaiUjianScreen extends StatelessWidget {
                       child: _buildStatCard(
                         icon: Icons.insights_rounded,
                         title: 'Rata-rata',
-                        value: ujian.rataRata.toStringAsFixed(2),
-                        subtitle: '$jumlahTuntas/${ujian.totalMapel} Tuntas',
+                        value: ujian.formattedRataRata,
+                        subtitle: ujian.hasPublishedNilai
+                            ? '$jumlahTuntas/${ujian.mapelPublished} Tuntas'
+                            : 'Menunggu nilai',
                         color: const Color(0xFF10B981),
                         accentColor: const Color(0xFF10B981),
                         isDark: isDark,
@@ -136,11 +142,16 @@ class RincianNilaiUjianScreen extends StatelessWidget {
                       child: _buildStatCard(
                         icon: Icons.emoji_events_rounded,
                         title: 'Ranking',
-                        value: ujian.ranking != null && ujian.ranking! > 0
+                        value:
+                            ujian.hasPublishedNilai &&
+                                ujian.ranking != null &&
+                                ujian.ranking! > 0
                             ? '#${ujian.ranking}'
                             : '-',
                         subtitle:
-                            ujian.totalMurid != null && ujian.totalMurid! > 0
+                            ujian.hasPublishedNilai &&
+                                ujian.totalMurid != null &&
+                                ujian.totalMurid! > 0
                             ? 'dari ${ujian.totalMurid} murid'
                             : 'Kelas ${ujian.ruangan}',
                         color: const Color(0xFFD97706),
@@ -325,49 +336,106 @@ class RincianNilaiUjianScreen extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 10),
-                          Row(
-                            children: [
-                              Text(
-                                n.nilaiAngka == n.nilaiAngka.roundToDouble()
-                                    ? '${n.nilaiAngka.toInt()}'
-                                    : n.nilaiAngka.toStringAsFixed(1),
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w900,
-                                  color: n.isLulus
-                                      ? (isDark ? Colors.white : Colors.black87)
-                                      : AppColors.roseDanger,
+                          if (n.isPublished)
+                            Row(
+                              children: [
+                                Text(
+                                  n.nilaiAngka == n.nilaiAngka.roundToDouble()
+                                      ? '${n.nilaiAngka.toInt()}'
+                                      : n.nilaiAngka.toStringAsFixed(1),
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w900,
+                                    color: n.isLulus
+                                        ? (isDark
+                                              ? Colors.white
+                                              : Colors.black87)
+                                        : AppColors.roseDanger,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              Container(
-                                width: 30,
-                                height: 30,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: n.isLulus
-                                      ? const Color(
-                                          0xFF10B981,
-                                        ).withValues(alpha: 0.15)
-                                      : AppColors.roseDanger.withValues(
-                                          alpha: 0.15,
-                                        ),
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    n.nilaiHuruf,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w900,
-                                      color: n.isLulus
-                                          ? const Color(0xFF10B981)
-                                          : AppColors.roseDanger,
+                                const SizedBox(width: 8),
+                                Container(
+                                  width: 30,
+                                  height: 30,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: n.isLulus
+                                        ? const Color(
+                                            0xFF10B981,
+                                          ).withValues(alpha: 0.15)
+                                        : AppColors.roseDanger.withValues(
+                                            alpha: 0.15,
+                                          ),
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      n.nilaiHuruf,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w900,
+                                        color: n.isLulus
+                                            ? const Color(0xFF10B981)
+                                            : AppColors.roseDanger,
+                                      ),
                                     ),
                                   ),
                                 ),
+                              ],
+                            )
+                          else if (n.isDraft)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
                               ),
-                            ],
-                          ),
+                              decoration: BoxDecoration(
+                                color: AppColors.amberAccent.withValues(
+                                  alpha: 0.15,
+                                ),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: AppColors.amberAccent.withValues(
+                                    alpha: 0.35,
+                                  ),
+                                ),
+                              ),
+                              child: const Text(
+                                'Draft',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFFD97706),
+                                ),
+                              ),
+                            )
+                          else
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? Colors.white.withValues(alpha: 0.08)
+                                    : const Color(0xFFF1F5F9),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: isDark
+                                      ? Colors.white.withValues(alpha: 0.14)
+                                      : const Color(0xFFCBD5E1),
+                                ),
+                              ),
+                              child: Text(
+                                'Belum Diinput',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  color: isDark
+                                      ? Colors.white70
+                                      : const Color(0xFF64748B),
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     );

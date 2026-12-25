@@ -144,7 +144,7 @@ class _SplashScreenState extends State<SplashScreen>
                 ),
                 const SizedBox(height: 24),
                 Text(
-                  'Wali - MDTHS',
+                  'Wali Murid - MDTHS',
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w900,

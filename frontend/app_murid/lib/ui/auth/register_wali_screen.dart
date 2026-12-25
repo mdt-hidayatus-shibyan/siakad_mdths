@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
@@ -22,6 +24,7 @@ class RegisterWaliScreen extends StatefulWidget {
 class _RegisterWaliScreenState extends State<RegisterWaliScreen> {
   final _step1FormKey = GlobalKey<FormState>();
   final _step2FormKey = GlobalKey<FormState>();
+  final _step3FormKey = GlobalKey<FormState>();
 
   final _identifierController = TextEditingController();
   final _verifValueController = TextEditingController();
@@ -31,17 +34,22 @@ class _RegisterWaliScreenState extends State<RegisterWaliScreen> {
   final _noHpController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  final _otpController = TextEditingController();
 
-  int _currentStep = 1; // 1: Verifikasi Identitas, 2: Buat Kredensial
+  int _currentStep = 1; // 1: Verifikasi Identitas, 2: Buat Akun, 3: OTP Email
   String _verificationType = 'no_hp_4'; // 'no_hp_4' | 'tanggal_lahir'
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
 
   String? _registrationToken;
   Map<String, dynamic>? _verifiedWali;
+  String? _otpMaskedEmail;
+  int _resendCountdown = 0;
+  Timer? _resendTimer;
 
   @override
   void dispose() {
+    _resendTimer?.cancel();
     _identifierController.dispose();
     _verifValueController.dispose();
     _usernameController.dispose();
@@ -49,22 +57,54 @@ class _RegisterWaliScreenState extends State<RegisterWaliScreen> {
     _noHpController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
+    _otpController.dispose();
     super.dispose();
+  }
+
+  void _startResendCountdown([int seconds = 60]) {
+    _resendTimer?.cancel();
+    setState(() => _resendCountdown = seconds);
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_resendCountdown > 1) {
+        setState(() => _resendCountdown--);
+      } else {
+        timer.cancel();
+        setState(() => _resendCountdown = 0);
+      }
+    });
   }
 
   Future<void> _pickBirthDate() async {
     HapticHelper.light();
     final now = DateTime.now();
+    DateTime initialDate = DateTime(now.year - 10, 1, 1);
+    final currentText = _verifValueController.text.trim();
+    final match = RegExp(r'^(\d{2})-(\d{2})-(\d{4})$').firstMatch(currentText);
+    if (match != null) {
+      final parsed = DateTime.tryParse(
+        '${match.group(3)}-${match.group(2)}-${match.group(1)}',
+      );
+      if (parsed != null &&
+          !parsed.isBefore(DateTime(1995, 1, 1)) &&
+          !parsed.isAfter(now)) {
+        initialDate = parsed;
+      }
+    }
+
     final picked = await showDatePicker(
       context: context,
-      initialDate: DateTime(now.year - 10, 1, 1),
+      initialDate: initialDate,
       firstDate: DateTime(1995, 1, 1),
       lastDate: now,
       helpText: 'Pilih Tanggal Lahir Salah Satu Anak',
     );
     if (picked != null) {
       setState(() {
-        _verifValueController.text = DateHelper.toYmd(picked);
+        _verifValueController.text = DateHelper.toDmy(picked);
       });
     }
   }
@@ -90,8 +130,7 @@ class _RegisterWaliScreenState extends State<RegisterWaliScreen> {
       setState(() {
         _registrationToken = data['registration_token'].toString();
         _verifiedWali = waliMap;
-        _usernameController.text =
-            data['suggested_username']?.toString() ?? '';
+        _usernameController.text = data['suggested_username']?.toString() ?? '';
         _noHpController.text = waliMap['no_hp']?.toString() ?? '';
         _currentStep = 2;
       });
@@ -112,8 +151,118 @@ class _RegisterWaliScreenState extends State<RegisterWaliScreen> {
     }
   }
 
-  Future<void> _handleStep2Complete() async {
+  Future<void> _handleStep2SendOtp() async {
     if (!_step2FormKey.currentState!.validate()) return;
+    if (_registrationToken == null || _registrationToken!.isEmpty) return;
+
+    HapticHelper.medium();
+    final auth = context.read<AuthProvider>();
+    final result = await auth.registerSendOtp(
+      registrationToken: _registrationToken!,
+      email: _emailController.text.trim(),
+      username: _usernameController.text.trim(),
+    );
+
+    if (!mounted) return;
+    if (result != null) {
+      HapticHelper.confirmSuccess();
+      final cooldown = (result['resend_cooldown_seconds'] is num)
+          ? (result['resend_cooldown_seconds'] as num).toInt()
+          : 60;
+      setState(() {
+        _otpMaskedEmail =
+            result['email_masked']?.toString() ?? _emailController.text.trim();
+        _otpController.clear();
+        _currentStep = 3;
+      });
+      _startResendCountdown(cooldown);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result['message']?.toString() ??
+                'Kode OTP telah dikirim ke email Anda.',
+          ),
+          backgroundColor: AppColors.hadirTextLight,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      );
+    } else {
+      HapticHelper.warning();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            auth.errorMessage ?? 'Gagal mengirimkan kode OTP ke email.',
+          ),
+          backgroundColor: AppColors.roseDanger,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleResendOtp() async {
+    if (_resendCountdown > 0) return;
+    if (_registrationToken == null || _registrationToken!.isEmpty) return;
+
+    HapticHelper.light();
+    final auth = context.read<AuthProvider>();
+    final result = await auth.registerSendOtp(
+      registrationToken: _registrationToken!,
+      email: _emailController.text.trim(),
+      username: _usernameController.text.trim(),
+    );
+
+    if (!mounted) return;
+    if (result != null) {
+      HapticHelper.confirmSuccess();
+      final cooldown = (result['resend_cooldown_seconds'] is num)
+          ? (result['resend_cooldown_seconds'] as num).toInt()
+          : 60;
+      setState(() {
+        _otpMaskedEmail =
+            result['email_masked']?.toString() ?? _emailController.text.trim();
+      });
+      _startResendCountdown(cooldown);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result['message']?.toString() ??
+                'Kode OTP baru telah dikirim ke email Anda.',
+          ),
+          backgroundColor: AppColors.hadirTextLight,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      );
+    } else {
+      HapticHelper.warning();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            auth.errorMessage ?? 'Gagal mengirim ulang kode OTP.',
+          ),
+          backgroundColor: AppColors.roseDanger,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleStep3Complete() async {
+    if (!_step3FormKey.currentState!.validate()) return;
     if (_registrationToken == null || _registrationToken!.isEmpty) return;
 
     HapticHelper.medium();
@@ -126,6 +275,7 @@ class _RegisterWaliScreenState extends State<RegisterWaliScreen> {
       registrationToken: _registrationToken!,
       username: _usernameController.text.trim(),
       email: _emailController.text.trim(),
+      otpCode: _otpController.text.trim(),
       noHp: _noHpController.text.trim(),
       password: _passwordController.text,
       passwordConfirmation: _confirmPasswordController.text,
@@ -133,11 +283,12 @@ class _RegisterWaliScreenState extends State<RegisterWaliScreen> {
 
     if (!mounted) return;
     if (success) {
+      _resendTimer?.cancel();
       HapticHelper.confirmSuccess();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text(
-            'Akun Wali Murid berhasil diaktifkan! Selamat datang.',
+            'Email terverifikasi! Akun Wali Murid berhasil diaktifkan.',
           ),
           backgroundColor: AppColors.hadirTextLight,
           behavior: SnackBarBehavior.floating,
@@ -168,7 +319,7 @@ class _RegisterWaliScreenState extends State<RegisterWaliScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            auth.errorMessage ?? 'Gagal menyelesaikan aktivasi akun.',
+            auth.errorMessage ?? 'Gagal memverifikasi kode OTP.',
           ),
           backgroundColor: AppColors.roseDanger,
           behavior: SnackBarBehavior.floating,
@@ -198,7 +349,7 @@ class _RegisterWaliScreenState extends State<RegisterWaliScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Step Indicator Pill
+              // Step Indicator Pill (3 Langkah)
               M3StaggeredFadeSlide(
                 index: 0,
                 child: Row(
@@ -206,18 +357,28 @@ class _RegisterWaliScreenState extends State<RegisterWaliScreen> {
                     Expanded(
                       child: _buildStepChip(
                         stepNumber: 1,
-                        label: 'Verifikasi Data',
+                        label: 'Verifikasi',
                         active: _currentStep == 1,
                         completed: _currentStep > 1,
                         colorScheme: colorScheme,
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: _buildStepChip(
                         stepNumber: 2,
                         label: 'Buat Akun',
                         active: _currentStep == 2,
+                        completed: _currentStep > 2,
+                        colorScheme: colorScheme,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildStepChip(
+                        stepNumber: 3,
+                        label: 'OTP Email',
+                        active: _currentStep == 3,
                         completed: false,
                         colorScheme: colorScheme,
                       ),
@@ -231,7 +392,9 @@ class _RegisterWaliScreenState extends State<RegisterWaliScreen> {
                 duration: AppMotion.durationMedium1,
                 child: _currentStep == 1
                     ? _buildStep1Form(auth, colorScheme, isDark)
-                    : _buildStep2Form(auth, colorScheme, isDark),
+                    : _currentStep == 2
+                    ? _buildStep2Form(auth, colorScheme, isDark)
+                    : _buildStep3OtpForm(auth, colorScheme, isDark),
               ),
             ],
           ),
@@ -249,7 +412,7 @@ class _RegisterWaliScreenState extends State<RegisterWaliScreen> {
   }) {
     final isHighlighted = active || completed;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
       decoration: BoxDecoration(
         color: isHighlighted
             ? colorScheme.primary.withValues(alpha: 0.14)
@@ -265,8 +428,8 @@ class _RegisterWaliScreenState extends State<RegisterWaliScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 22,
-            height: 22,
+            width: 20,
+            height: 20,
             decoration: BoxDecoration(
               color: isHighlighted
                   ? colorScheme.primary
@@ -277,13 +440,13 @@ class _RegisterWaliScreenState extends State<RegisterWaliScreen> {
               child: completed
                   ? const Icon(
                       Icons.check_rounded,
-                      size: 14,
+                      size: 13,
                       color: Colors.white,
                     )
                   : Text(
                       '$stepNumber',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 10.5,
                         fontWeight: FontWeight.w800,
                         color: isHighlighted
                             ? Colors.white
@@ -292,14 +455,14 @@ class _RegisterWaliScreenState extends State<RegisterWaliScreen> {
                     ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           Flexible(
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: isHighlighted
                     ? colorScheme.primary
@@ -432,7 +595,7 @@ class _RegisterWaliScreenState extends State<RegisterWaliScreen> {
                 onTap: _pickBirthDate,
                 decoration: InputDecoration(
                   labelText: 'Tanggal Lahir Salah Satu Anak',
-                  hintText: 'YYYY-MM-DD',
+                  hintText: 'DD-MM-YYYY',
                   prefixIcon: const Icon(Icons.cake_outlined),
                   suffixIcon: IconButton(
                     icon: const Icon(Icons.calendar_month_rounded),
@@ -573,12 +736,12 @@ class _RegisterWaliScreenState extends State<RegisterWaliScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Buat Kredensial Akun',
+                  'Buat Akun',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Username, email aktif, dan kata sandi ini akan digunakan untuk masuk ke aplikasi Wali - MDTHS.',
+                  'Pastikan email yang dimasukkan aktif. Kami akan mengirimkan kode OTP 6-digit ke email Anda untuk verifikasi sebelum akun diaktifkan.',
                   style: TextStyle(
                     fontSize: 12,
                     height: 1.4,
@@ -611,13 +774,14 @@ class _RegisterWaliScreenState extends State<RegisterWaliScreen> {
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   decoration: const InputDecoration(
-                    labelText: 'Email Aktif (Untuk Lupa Kata Sandi)',
+                    labelText: 'Email Aktif (Untuk Verifikasi OTP)',
                     hintText: 'contoh@gmail.com',
                     prefixIcon: Icon(Icons.email_outlined),
                   ),
                   validator: (val) {
                     final trimmed = (val ?? '').trim();
-                    if (trimmed.isEmpty || !trimmed.contains('@')) {
+                    if (trimmed.isEmpty ||
+                        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(trimmed)) {
                       return 'Masukkan alamat email yang valid';
                     }
                     return null;
@@ -693,11 +857,11 @@ class _RegisterWaliScreenState extends State<RegisterWaliScreen> {
                   width: double.infinity,
                   height: 52,
                   child: M3ScaleOnPress(
-                    onTap: auth.isLoading ? null : _handleStep2Complete,
+                    onTap: auth.isLoading ? null : _handleStep2SendOtp,
                     pressedScale: 0.96,
                     borderRadius: BorderRadius.circular(12),
                     child: FilledButton(
-                      onPressed: auth.isLoading ? null : _handleStep2Complete,
+                      onPressed: auth.isLoading ? null : _handleStep2SendOtp,
                       child: auth.isLoading
                           ? SizedBox(
                               width: 22,
@@ -712,10 +876,245 @@ class _RegisterWaliScreenState extends State<RegisterWaliScreen> {
                           : const Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.check_circle_outline_rounded, size: 19),
+                                Text(
+                                  'Lanjut & Kirim Kode OTP',
+                                  style: TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                SizedBox(width: 8),
+                                Icon(Icons.send_rounded, size: 18),
+                              ],
+                            ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Center(
+                  child: TextButton(
+                    onPressed: auth.isLoading
+                        ? null
+                        : () {
+                            HapticHelper.light();
+                            setState(() => _currentStep = 1);
+                          },
+                    child: const Text(
+                      'Ulangi Verifikasi Identitas',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStep3OtpForm(
+    AuthProvider auth,
+    ColorScheme colorScheme,
+    bool isDark,
+  ) {
+    final targetEmail = _otpMaskedEmail ?? _emailController.text.trim();
+
+    return Column(
+      key: const ValueKey('step_3'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GlassCard(
+          padding: const EdgeInsets.all(20),
+          borderRadius: 24,
+          enablePressAnimation: false,
+          child: Form(
+            key: _step3FormKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: colorScheme.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Icon(
+                      Icons.mark_email_read_rounded,
+                      size: 32,
+                      color: colorScheme.primary,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Verifikasi Kode OTP Email',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Masukkan 6 digit kode verifikasi yang telah dikirimkan ke alamat email:',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.45,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  targetEmail,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                TextFormField(
+                  controller: _otpController,
+                  keyboardType: TextInputType.number,
+                  textAlign: TextAlign.center,
+                  maxLength: 6,
+                  autofillHints: const [AutofillHints.oneTimeCode],
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 10,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Kode OTP (6 Digit)',
+                    hintText: '••••••',
+                    counterText: '',
+                    prefixIcon: Icon(Icons.pin_outlined),
+                  ),
+                  validator: (val) {
+                    final digits = (val ?? '').trim();
+                    if (digits.length != 6) {
+                      return 'Masukkan 6 digit kode OTP dari email Anda';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Belum menerima kode?',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    if (_resendCountdown > 0)
+                      Text(
+                        'Kirim ulang (${_resendCountdown}d)',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: colorScheme.onSurfaceVariant.withValues(
+                            alpha: 0.75,
+                          ),
+                        ),
+                      )
+                    else
+                      TextButton(
+                        onPressed: auth.isLoading ? null : _handleResendOtp,
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          minimumSize: const Size(0, 32),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: const Text(
+                          'Kirim Ulang OTP',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: colorScheme.outlineVariant.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.info_outline_rounded,
+                        size: 18,
+                        color: colorScheme.primary,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Kode OTP berlaku selama 15 menit. Periksa juga folder Spam/Junk jika email belum masuk di kotak masuk.',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            height: 1.4,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: M3ScaleOnPress(
+                    onTap: auth.isLoading ? null : _handleStep3Complete,
+                    pressedScale: 0.96,
+                    borderRadius: BorderRadius.circular(12),
+                    child: FilledButton(
+                      onPressed: auth.isLoading ? null : _handleStep3Complete,
+                      child: auth.isLoading
+                          ? SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: isDark
+                                    ? AppColors.onPrimaryDark
+                                    : Colors.white,
+                              ),
+                            )
+                          : const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.check_circle_outline_rounded,
+                                  size: 19,
+                                ),
                                 SizedBox(width: 8),
                                 Text(
-                                  'Aktifkan & Masuk',
+                                  'Verifikasi & Aktifkan Akun',
                                   style: TextStyle(
                                     fontSize: 14.5,
                                     fontWeight: FontWeight.w800,
@@ -733,11 +1132,17 @@ class _RegisterWaliScreenState extends State<RegisterWaliScreen> {
                         ? null
                         : () {
                             HapticHelper.light();
-                            setState(() => _currentStep = 1);
+                            setState(() {
+                              _otpController.clear();
+                              _currentStep = 2;
+                            });
                           },
                     child: const Text(
-                      'Ulangi Verifikasi Identitas',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                      'Ubah Email atau Data Akun',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),

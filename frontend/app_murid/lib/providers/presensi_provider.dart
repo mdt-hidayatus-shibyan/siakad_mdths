@@ -10,12 +10,14 @@ class PresensiProvider extends ChangeNotifier {
   String? _errorMessage;
   RekapPresensiAnakModel? _rekapPresensi;
   int? _loadedAnakId;
+  int? _loadingAnakId;
   DateTime _selectedDate = DateTime.now();
   bool _isFilterSemua = false;
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   RekapPresensiAnakModel? get rekapPresensi => _rekapPresensi;
+  int? get loadedAnakId => _loadedAnakId;
   List<RiwayatPresensiItem> get riwayat => _rekapPresensi?.riwayat ?? [];
   DateTime get selectedDate => _selectedDate;
   bool get isFilterSemua => _isFilterSemua;
@@ -32,14 +34,15 @@ class PresensiProvider extends ChangeNotifier {
   }
 
   Future<void> fetchPresensi(int anakId, {bool force = false}) async {
-    if (!force &&
-        _loadedAnakId == anakId &&
-        _rekapPresensi != null &&
-        !_isFilterSemua) {
+    if (!force && _loadedAnakId == anakId && _rekapPresensi != null) {
+      return;
+    }
+    if (!force && _isLoading && _loadingAnakId == anakId) {
       return;
     }
 
     _isLoading = true;
+    _loadingAnakId = anakId;
     _errorMessage = null;
     notifyListeners();
 
@@ -52,6 +55,7 @@ class PresensiProvider extends ChangeNotifier {
       _errorMessage = 'Gagal memuat presensi: $e';
     } finally {
       _isLoading = false;
+      _loadingAnakId = null;
       notifyListeners();
     }
   }
@@ -61,6 +65,7 @@ class PresensiProvider extends ChangeNotifier {
     _errorMessage = null;
     _rekapPresensi = null;
     _loadedAnakId = null;
+    _loadingAnakId = null;
     _selectedDate = DateTime.now();
     _isFilterSemua = false;
     notifyListeners();

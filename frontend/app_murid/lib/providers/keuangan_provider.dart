@@ -70,10 +70,13 @@ class KeuanganProvider extends ChangeNotifier {
 
   Future<void> fetchTagihan(int anakId, {bool force = false}) async {
     if (!force && _rekapTagihanMap.containsKey(anakId)) {
-      _loadedAnakId = anakId;
-      notifyListeners();
+      if (_loadedAnakId != anakId) {
+        _loadedAnakId = anakId;
+        notifyListeners();
+      }
       return;
     }
+    if (!force && _isLoading && _loadedAnakId == anakId) return;
 
     _isLoading = true;
     _loadedAnakId = anakId;
@@ -94,7 +97,7 @@ class KeuanganProvider extends ChangeNotifier {
   }
 
   Future<void> fetchTagihanWali({bool force = false}) async {
-    if (!force && _rekapTagihanWali != null) {
+    if (!force && (_rekapTagihanWali != null || _isLoadingTagihanWali)) {
       return;
     }
 
@@ -127,10 +130,13 @@ class KeuanganProvider extends ChangeNotifier {
         _selectedTabunganBulan == bulan &&
         (effectiveTabunganId == null ||
             _tabunganDataMap[anakId]?.rekening?.id == effectiveTabunganId)) {
-      _loadedAnakId = anakId;
-      notifyListeners();
+      if (_loadedAnakId != anakId) {
+        _loadedAnakId = anakId;
+        notifyListeners();
+      }
       return;
     }
+    if (!force && _isLoadingTabungan && _loadedAnakId == anakId) return;
 
     _isLoadingTabungan = true;
     _loadedAnakId = anakId;
@@ -162,10 +168,13 @@ class KeuanganProvider extends ChangeNotifier {
 
   Future<void> fetchKoperasi(int anakId, {bool force = false}) async {
     if (!force && _koperasiDataMap.containsKey(anakId)) {
-      _loadedAnakId = anakId;
-      notifyListeners();
+      if (_loadedAnakId != anakId) {
+        _loadedAnakId = anakId;
+        notifyListeners();
+      }
       return;
     }
+    if (!force && _isLoadingKoperasi && _loadedAnakId == anakId) return;
 
     _isLoadingKoperasi = true;
     _loadedAnakId = anakId;
@@ -186,10 +195,13 @@ class KeuanganProvider extends ChangeNotifier {
 
   Future<void> fetchKasRuangan(int anakId, {bool force = false}) async {
     if (!force && _kasRuanganDataMap.containsKey(anakId)) {
-      _loadedAnakId = anakId;
-      notifyListeners();
+      if (_loadedAnakId != anakId) {
+        _loadedAnakId = anakId;
+        notifyListeners();
+      }
       return;
     }
+    if (!force && _isLoadingKasRuangan && _loadedAnakId == anakId) return;
 
     _isLoadingKasRuangan = true;
     _loadedAnakId = anakId;

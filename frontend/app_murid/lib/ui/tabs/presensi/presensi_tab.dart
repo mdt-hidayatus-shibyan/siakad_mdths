@@ -11,22 +11,43 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/glass_card.dart';
 
 class PresensiTab extends StatefulWidget {
-  const PresensiTab({super.key});
+  final bool isActive;
+
+  const PresensiTab({super.key, this.isActive = true});
 
   @override
   State<PresensiTab> createState() => _PresensiTabState();
 }
 
 class _PresensiTabState extends State<PresensiTab> {
+  int? _lastRequestedAnakId;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final selectedAnak = context.read<DashboardProvider>().selectedAnak;
-      if (selectedAnak != null) {
-        context.read<PresensiProvider>().fetchPresensi(selectedAnak.id);
-      }
+      if (!mounted) return;
+      _ensureLoadedForCurrentChild();
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant PresensiTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _ensureLoadedForCurrentChild();
+      });
+    }
+  }
+
+  void _ensureLoadedForCurrentChild() {
+    if (!widget.isActive) return;
+    final selectedAnak = context.read<DashboardProvider>().selectedAnak;
+    if (selectedAnak == null) return;
+    _lastRequestedAnakId = selectedAnak.id;
+    context.read<PresensiProvider>().fetchPresensi(selectedAnak.id);
   }
 
   void _shiftDate(int days) {
@@ -65,13 +86,30 @@ class _PresensiTabState extends State<PresensiTab> {
     final presensi = context.watch<PresensiProvider>();
 
     if (selectedAnak == null) {
-      return const Scaffold(
-        body: EmptyStateView(
-          icon: Icons.family_restroom_rounded,
-          title: 'Pilih Murid Terlebih Dahulu',
-          description: 'Silakan pilih profil anak pada menu Beranda.',
-        ),
+      _lastRequestedAnakId = null;
+      return Scaffold(
+        body: dashboard.isLoading
+            ? Center(
+                child: CircularProgressIndicator(
+                  color: isDark
+                      ? AppColors.primaryDark
+                      : AppColors.primaryLight,
+                ),
+              )
+            : const EmptyStateView(
+                icon: Icons.family_restroom_rounded,
+                title: 'Pilih Murid Terlebih Dahulu',
+                description: 'Silakan pilih profil anak pada menu Beranda.',
+              ),
       );
+    }
+
+    if (widget.isActive && _lastRequestedAnakId != selectedAnak.id) {
+      _lastRequestedAnakId = selectedAnak.id;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        context.read<PresensiProvider>().fetchPresensi(selectedAnak.id);
+      });
     }
 
     final rekap = presensi.rekapPresensi;
@@ -90,7 +128,7 @@ class _PresensiTabState extends State<PresensiTab> {
             const ChildSwitcherBar(),
 
             Expanded(
-              child: presensi.isLoading
+              child: presensi.isLoading && rekap == null
                   ? Center(
                       child: CircularProgressIndicator(
                         color: isDark
@@ -303,28 +341,109 @@ class _PresensiTabState extends State<PresensiTab> {
 
                           const SizedBox(height: 16),
 
-                          Text(
-                            presensi.isFilterSemua
-                                ? 'SEMUA RIWAYAT PRESENSI'
-                                : 'PRESENSI TANGGAL ${DateHelper.formatIndonesian(presensi.selectedDate).toUpperCase()}',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.8,
-                              color: isDark ? Colors.white60 : Colors.black54,
-                            ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  presensi.isFilterSemua
+                                      ? 'SEMUA RIWAYAT PRESENSI'
+                                      : 'PRESENSI TANGGAL ${DateHelper.formatIndonesian(presensi.selectedDate).toUpperCase()}',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.8,
+                                    color: isDark
+                                        ? Colors.white60
+                                        : Colors.black54,
+                                  ),
+                                ),
+                              ),
+                              if (presensi.isLoading)
+                                SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: isDark
+                                        ? AppColors.primaryDark
+                                        : AppColors.primaryLight,
+                                  ),
+                                ),
+                            ],
                           ),
                           const SizedBox(height: 8),
 
-                          if (presensi.riwayat.isEmpty)
+                          AnimatedOpacity(
+                            duration: const Duration(milliseconds: 160),
+                            opacity: presensi.isLoading ? 0.45 : 1.0,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (presensi.riwayat.isEmpty &&
+                                    rekap?.isLibur == true)
+                            GlassCard(
+                              padding: const EdgeInsets.all(18),
+                              borderRadius: 20,
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 44,
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.amberAccent.withValues(
+                                        alpha: 0.15,
+                                      ),
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    child: const Icon(
+                                      Icons.beach_access_rounded,
+                                      color: AppColors.amberAccent,
+                                      size: 22,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Hari Libur / Tidak Ada KBM',
+                                          style: TextStyle(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: isDark
+                                                ? Colors.white
+                                                : Colors.black87,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          rekap?.keteranganLibur ??
+                                              'Libur rutin mingguan / kalender madrasah.',
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w500,
+                                            color: isDark
+                                                ? Colors.white60
+                                                : Colors.black54,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          else if (presensi.riwayat.isEmpty)
                             EmptyStateView(
                               icon: Icons.event_busy_rounded,
                               title: presensi.isFilterSemua
                                   ? 'Belum Ada Riwayat Presensi'
-                                  : 'Tidak Ada Presensi',
+                                  : 'Tidak Ada Jadwal Presensi',
                               description: presensi.isFilterSemua
                                   ? 'Catatan presensi murid akan muncul di sini.'
-                                  : 'Tidak ada catatan presensi pada ${DateHelper.formatIndonesian(presensi.selectedDate)}.',
+                                  : 'Tidak ada jadwal pelajaran atau catatan presensi pada ${DateHelper.formatIndonesian(presensi.selectedDate)}.',
                               actionLabel: !presensi.isFilterSemua
                                   ? 'Pilih Tanggal Lain'
                                   : null,
@@ -334,74 +453,206 @@ class _PresensiTabState extends State<PresensiTab> {
                             )
                           else
                             ...presensi.riwayat.map((p) {
+                              final subInfoParts = <String>[
+                                if (p.jamKe != null && p.jamKe!.isNotEmpty)
+                                  p.jamKe!,
+                                if (p.ustadz != null && p.ustadz!.isNotEmpty)
+                                  p.ustadz!,
+                              ];
+                              final subtitleLine = subInfoParts.isNotEmpty
+                                  ? subInfoParts.join(' • ')
+                                  : '${p.hari}, ${p.tanggal}';
+                              final waktuLine =
+                                  (p.waktu != null && p.waktu!.isNotEmpty)
+                                  ? p.waktu!
+                                  : null;
+
                               return Padding(
                                 padding: const EdgeInsets.only(bottom: 8),
                                 child: GlassCard(
                                   padding: const EdgeInsets.all(14),
                                   borderRadius: 18,
                                   child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Row(
-                                        children: [
-                                          Container(
-                                            width: 36,
-                                            height: 36,
-                                            decoration: BoxDecoration(
-                                              color: isDark
-                                                  ? Colors.white.withValues(
-                                                      alpha: 0.05,
-                                                    )
-                                                  : Colors.black.withValues(
-                                                      alpha: 0.03,
-                                                    ),
-                                              borderRadius:
-                                                  BorderRadius.circular(12),
-                                            ),
-                                            child: Icon(
-                                              Icons.menu_book_rounded,
-                                              size: 18,
-                                              color: isDark
-                                                  ? AppColors.primaryDark
-                                                  : AppColors.primaryLight,
-                                            ),
+                                      Container(
+                                        width: 38,
+                                        height: 38,
+                                        decoration: BoxDecoration(
+                                          color: p.isKegiatan
+                                              ? const Color(
+                                                  0xFF6366F1,
+                                                ).withValues(alpha: 0.14)
+                                              : p.isUjian
+                                              ? AppColors.amberAccent
+                                                    .withValues(alpha: 0.14)
+                                              : !p.isTerinput
+                                              ? (isDark
+                                                    ? Colors.white.withValues(
+                                                        alpha: 0.06,
+                                                      )
+                                                    : Colors.black.withValues(
+                                                        alpha: 0.04,
+                                                      ))
+                                              : (isDark
+                                                        ? AppColors.primaryDark
+                                                        : AppColors
+                                                              .primaryLight)
+                                                    .withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
                                           ),
-                                          const SizedBox(width: 12),
-                                          Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                p.mapel,
-                                                style: TextStyle(
-                                                  fontSize: 13,
-                                                  fontWeight: FontWeight.w800,
-                                                  color: isDark
-                                                      ? Colors.white
-                                                      : Colors.black87,
+                                        ),
+                                        child: Icon(
+                                          p.isKegiatan
+                                              ? ((p.jamKe ?? '').contains(
+                                                      'Harian',
+                                                    )
+                                                    ? Icons
+                                                          .event_available_rounded
+                                                    : Icons.celebration_rounded)
+                                              : p.isUjian
+                                              ? Icons.assignment_outlined
+                                              : !p.isTerinput
+                                              ? Icons.schedule_rounded
+                                              : Icons.menu_book_rounded,
+                                          size: 18,
+                                          color: p.isKegiatan
+                                              ? const Color(0xFF6366F1)
+                                              : p.isUjian
+                                              ? AppColors.amberAccent
+                                              : !p.isTerinput
+                                              ? (isDark
+                                                    ? Colors.white54
+                                                    : Colors.black45)
+                                              : (isDark
+                                                    ? AppColors.primaryDark
+                                                    : AppColors.primaryLight),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            if (p.isKegiatan || p.isUjian) ...[
+                                              Container(
+                                                margin: const EdgeInsets.only(
+                                                  bottom: 3,
+                                                ),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 6,
+                                                      vertical: 1.5,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color:
+                                                      (p.isKegiatan
+                                                              ? const Color(
+                                                                  0xFF6366F1,
+                                                                )
+                                                              : AppColors
+                                                                    .amberAccent)
+                                                          .withValues(
+                                                            alpha: 0.15,
+                                                          ),
+                                                  borderRadius:
+                                                      BorderRadius.circular(6),
+                                                ),
+                                                child: Text(
+                                                  p.isKegiatan
+                                                      ? ((p.kategoriKegiatan !=
+                                                                    null &&
+                                                                p.kategoriKegiatan!
+                                                                    .trim()
+                                                                    .isNotEmpty)
+                                                            ? p.kategoriKegiatan!
+                                                            : 'Kegiatan')
+                                                      : 'Ujian',
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontSize: 9,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: p.isKegiatan
+                                                        ? const Color(
+                                                            0xFF6366F1,
+                                                          )
+                                                        : AppColors.amberAccent,
+                                                  ),
                                                 ),
                                               ),
+                                            ],
+                                            Text(
+                                              p.mapel,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w800,
+                                                color: isDark
+                                                    ? Colors.white
+                                                    : Colors.black87,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              subtitleLine,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w500,
+                                                color: isDark
+                                                    ? Colors.white54
+                                                    : Colors.black54,
+                                              ),
+                                            ),
+                                            if (waktuLine != null) ...[
+                                              const SizedBox(height: 1),
                                               Text(
-                                                '${p.hari}, ${p.tanggal}',
+                                                waktuLine,
                                                 style: TextStyle(
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.w500,
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: isDark
+                                                      ? Colors.white38
+                                                      : Colors.black45,
+                                                ),
+                                              ),
+                                            ],
+                                            if (p.keterangan != null &&
+                                                p.keterangan!
+                                                    .trim()
+                                                    .isNotEmpty) ...[
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                p.keterangan!,
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontSize: 10.5,
+                                                  fontStyle: FontStyle.italic,
                                                   color: isDark
                                                       ? Colors.white54
                                                       : Colors.black54,
                                                 ),
                                               ),
                                             ],
-                                          ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
+                                      const SizedBox(width: 10),
                                       _buildStatusBadge(p.status, isDark),
                                     ],
                                   ),
                                 ),
                               );
                             }),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -449,8 +700,10 @@ class _PresensiTabState extends State<PresensiTab> {
   }
 
   Widget _buildStatusBadge(String status, bool isDark) {
-    Color bg = Colors.grey.withValues(alpha: 0.15);
-    Color text = Colors.grey;
+    Color bg = isDark
+        ? Colors.white.withValues(alpha: 0.08)
+        : Colors.black.withValues(alpha: 0.06);
+    Color text = isDark ? Colors.white60 : Colors.black54;
 
     if (status == 'Hadir') {
       bg = const Color(0xFF10B981).withValues(alpha: 0.15);
@@ -464,19 +717,37 @@ class _PresensiTabState extends State<PresensiTab> {
     } else if (status == 'Alpha') {
       bg = AppColors.roseDanger.withValues(alpha: 0.15);
       text = AppColors.roseDanger;
+    } else if (status == 'Dispensasi') {
+      bg = const Color(0xFF8B5CF6).withValues(alpha: 0.15);
+      text = const Color(0xFF8B5CF6);
+    } else if (status == 'Bebas KBM') {
+      bg = AppColors.amberAccent.withValues(alpha: 0.14);
+      text = const Color(0xFFD97706);
+    } else if (status == 'Belum Diinput') {
+      bg = isDark
+          ? Colors.white.withValues(alpha: 0.09)
+          : const Color(0xFFF1F5F9);
+      text = isDark ? Colors.white70 : const Color(0xFF64748B);
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(10),
+        border: status == 'Belum Diinput'
+            ? Border.all(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.14)
+                    : const Color(0xFFCBD5E1),
+              )
+            : null,
       ),
       child: Text(
         status,
         style: TextStyle(
           fontSize: 10,
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w800,
           color: text,
         ),
       ),

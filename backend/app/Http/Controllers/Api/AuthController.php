@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\SendOtpRegisterWaliMail;
 use App\Mail\SendOtpResetPasswordMail;
 use App\Models\Murid;
 use App\Models\Ruangan;
@@ -364,7 +365,7 @@ class AuthController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Data verifikasi keamanan tidak cocok. Pastikan Tanggal Lahir salah satu anak (YYYY-MM-DD) atau 4 digit terakhir No. HP terdaftar sudah benar.',
+                'message' => 'Data verifikasi keamanan tidak cocok. Pastikan Tanggal Lahir salah satu anak (DD-MM-YYYY) atau 4 digit terakhir No. HP terdaftar sudah benar.',
             ], 422);
         }
 
@@ -397,7 +398,126 @@ class AuthController extends Controller
     }
 
     /**
-     * Aktivasi / Daftar Mandiri Akun Wali Murid — Langkah 2: Simpan Kredensial & Auto-Login
+     * Aktivasi / Daftar Mandiri Akun Wali Murid — Langkah 2: Kirim Kode OTP ke Email
+     */
+    public function registerWaliSendOtp(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'registration_token' => 'required|string',
+            'email'              => 'required|email|max:150|unique:users,email',
+            'username'           => 'nullable|string|min:4|max:50|alpha_dash|unique:users,username',
+        ], [
+            'registration_token.required' => 'Token verifikasi tidak ditemukan. Silakan ulangi proses verifikasi.',
+            'email.required'              => 'Alamat email wajib diisi.',
+            'email.email'                 => 'Format alamat email tidak valid.',
+            'email.unique'                => 'Alamat email ini sudah digunakan oleh akun lain.',
+            'username.min'                => 'Username minimal 4 karakter.',
+            'username.alpha_dash'         => 'Username hanya boleh berisi huruf, angka, tanda strip (-), atau garis bawah (_).',
+            'username.unique'             => 'Username ini sudah digunakan oleh akun lain.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first(),
+                'errors'  => $validator->errors(),
+            ], 422);
+        }
+
+        $token = trim((string) $request->input('registration_token'));
+        $cacheKey = 'wali_register:' . $token;
+        $cached = Cache::get($cacheKey);
+
+        if (!$cached || empty($cached['wali_murid_id'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Sesi verifikasi aktivasi akun telah kadaluarsa. Silakan ulangi langkah verifikasi identitas.',
+            ], 400);
+        }
+
+        $wali = WaliMurid::find((int) $cached['wali_murid_id']);
+        if (!$wali || !$wali->is_active) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Data keluarga Wali Murid tidak ditemukan atau sedang nonaktif.',
+            ], 404);
+        }
+
+        if ($wali->user_id !== null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun untuk keluarga ini sudah terdaftar. Silakan langsung masuk.',
+            ], 409);
+        }
+
+        $normalizedEmail = strtolower(trim((string) $request->input('email')));
+        $otpCacheKey = 'wali_register_otp:' . $token;
+        $existingOtp = Cache::get($otpCacheKey);
+
+        // Cegah spam kirim ulang terlalu cepat untuk alamat email yang sama
+        if (
+            is_array($existingOtp)
+            && ($existingOtp['email'] ?? '') === $normalizedEmail
+            && !empty($existingOtp['sent_at'])
+        ) {
+            $elapsed = Carbon::now()->timestamp - (int) $existingOtp['sent_at'];
+            $cooldownSeconds = 45;
+            if ($elapsed < $cooldownSeconds) {
+                $remaining = $cooldownSeconds - $elapsed;
+                return response()->json([
+                    'success' => false,
+                    'message' => "Mohon tunggu {$remaining} detik sebelum mengirim ulang kode OTP.",
+                ], 429);
+            }
+        }
+
+        $otp = (string) random_int(100000, 999999);
+        $expiredMinutes = 15;
+
+        try {
+            Mail::to($normalizedEmail)->send(
+                new SendOtpRegisterWaliMail($wali->nama_kepala_keluarga, $otp, $expiredMinutes)
+            );
+        } catch (\Throwable $e) {
+            Log::error('Gagal mengirim email OTP aktivasi akun wali ke ' . $normalizedEmail . ': ' . $e->getMessage());
+            return response()->json([
+                'success'      => false,
+                'message'      => 'Gagal mengirimkan email kode OTP. Pastikan alamat email aktif dan koneksi internet stabil, atau hubungi admin madrasah.',
+                'error_detail' => config('app.debug') ? $e->getMessage() : null,
+            ], 500);
+        }
+
+        // Perpanjang sesi registrasi & simpan hash OTP untuk verifikasi di langkah akhir
+        Cache::put($cacheKey, $cached, now()->addMinutes($expiredMinutes));
+        Cache::put($otpCacheKey, [
+            'email'      => $normalizedEmail,
+            'otp_hash'   => Hash::make($otp),
+            'sent_at'    => Carbon::now()->timestamp,
+            'expires_at' => Carbon::now()->addMinutes($expiredMinutes)->timestamp,
+            'attempts'   => 0,
+        ], now()->addMinutes($expiredMinutes));
+
+        $parts = explode('@', $normalizedEmail);
+        $namePart = $parts[0] ?? '';
+        $maskedName = strlen($namePart) > 2
+            ? substr($namePart, 0, 2) . str_repeat('*', max(2, strlen($namePart) - 2))
+            : substr($namePart, 0, 1) . '***';
+        $maskedEmail = $maskedName . '@' . ($parts[1] ?? '');
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kode verifikasi OTP 6-digit telah dikirim ke email ' . $maskedEmail . '. Silakan periksa kotak masuk atau folder spam Anda.',
+            'data'    => [
+                'email'                   => $normalizedEmail,
+                'email_masked'            => $maskedEmail,
+                'expired_in_minutes'      => $expiredMinutes,
+                'resend_cooldown_seconds' => 60,
+            ],
+        ], 200);
+    }
+
+    /**
+     * Aktivasi / Daftar Mandiri Akun Wali Murid — Langkah 3: Verifikasi OTP Email, Simpan Kredensial & Auto-Login
      */
     public function registerWaliComplete(Request $request)
     {
@@ -405,6 +525,7 @@ class AuthController extends Controller
             'registration_token' => 'required|string',
             'username'           => 'required|string|min:4|max:50|alpha_dash|unique:users,username',
             'email'              => 'required|email|max:150|unique:users,email',
+            'otp_code'           => 'required|digits:6',
             'no_hp'              => 'nullable|string|max:20',
             'password'           => 'required|string|min:6|confirmed',
         ], [
@@ -413,9 +534,11 @@ class AuthController extends Controller
             'username.min'                => 'Username minimal 4 karakter.',
             'username.alpha_dash'         => 'Username hanya boleh berisi huruf, angka, tanda strip (-), atau garis bawah (_).',
             'username.unique'             => 'Username ini sudah digunakan oleh akun lain.',
-            'email.required'              => 'Alamat email wajib diisi (digunakan untuk Lupa Kata Sandi).',
+            'email.required'              => 'Alamat email wajib diisi (digunakan untuk verifikasi & Lupa Kata Sandi).',
             'email.email'                 => 'Format alamat email tidak valid.',
             'email.unique'                => 'Alamat email ini sudah digunakan oleh akun lain.',
+            'otp_code.required'           => 'Kode OTP verifikasi email wajib diisi.',
+            'otp_code.digits'             => 'Kode OTP harus terdiri dari 6 digit angka.',
             'password.required'           => 'Kata sandi wajib diisi.',
             'password.min'                => 'Kata sandi minimal 6 karakter.',
             'password.confirmed'          => 'Konfirmasi kata sandi tidak cocok.',
@@ -429,7 +552,8 @@ class AuthController extends Controller
             ], 422);
         }
 
-        $cacheKey = 'wali_register:' . trim((string) $request->input('registration_token'));
+        $token = trim((string) $request->input('registration_token'));
+        $cacheKey = 'wali_register:' . $token;
         $cached = Cache::get($cacheKey);
 
         if (!$cached || empty($cached['wali_murid_id'])) {
@@ -439,10 +563,55 @@ class AuthController extends Controller
             ], 400);
         }
 
+        // Validasi Kode OTP Email
+        $normalizedEmail = strtolower(trim((string) $request->input('email')));
+        $otpCacheKey = 'wali_register_otp:' . $token;
+        $otpData = Cache::get($otpCacheKey);
+
+        if (!is_array($otpData) || empty($otpData['otp_hash']) || Carbon::now()->timestamp > (int) ($otpData['expires_at'] ?? 0)) {
+            Cache::forget($otpCacheKey);
+            return response()->json([
+                'success' => false,
+                'message' => 'Kode OTP belum dikirim atau sudah kadaluarsa. Silakan kirim ulang kode OTP ke email Anda.',
+            ], 422);
+        }
+
+        if (($otpData['email'] ?? '') !== $normalizedEmail) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Alamat email berubah dan tidak sesuai dengan tujuan pengiriman OTP. Silakan kirim ulang kode OTP.',
+            ], 422);
+        }
+
+        $attempts = (int) ($otpData['attempts'] ?? 0);
+        if ($attempts >= 5) {
+            Cache::forget($otpCacheKey);
+            return response()->json([
+                'success' => false,
+                'message' => 'Terlalu banyak percobaan kode OTP yang salah. Silakan kirim ulang kode OTP baru.',
+            ], 422);
+        }
+
+        if (!Hash::check(trim((string) $request->input('otp_code')), (string) $otpData['otp_hash'])) {
+            $otpData['attempts'] = $attempts + 1;
+            $remainingTtlSeconds = max(60, (int) $otpData['expires_at'] - Carbon::now()->timestamp);
+            Cache::put($otpCacheKey, $otpData, now()->addSeconds($remainingTtlSeconds));
+
+            $sisaPercobaan = max(0, 5 - $otpData['attempts']);
+            $pesanSisa = $sisaPercobaan > 0
+                ? " Sisa percobaan: {$sisaPercobaan} kali."
+                : ' Silakan kirim ulang kode OTP baru.';
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Kode OTP tidak cocok. Pastikan 6 digit angka dari email sudah benar.' . $pesanSisa,
+            ], 422);
+        }
+
         $waliId = (int) $cached['wali_murid_id'];
 
         try {
-            $user = DB::transaction(function () use ($request, $waliId) {
+            $user = DB::transaction(function () use ($request, $waliId, $normalizedEmail) {
                 $wali = WaliMurid::where('id', $waliId)->lockForUpdate()->first();
 
                 if (!$wali || !$wali->is_active) {
@@ -462,13 +631,14 @@ class AuthController extends Controller
                 $newUser = User::create([
                     'name'         => $wali->nama_kepala_keluarga,
                     'username'     => trim((string) $request->username),
-                    'email'        => trim((string) $request->email),
+                    'email'        => $normalizedEmail,
                     'password'     => Hash::make($request->password),
                     'is_active'    => true,
                     'last_seen_at' => Carbon::now(),
                     'is_login'     => true,
                     'is_logout'    => false,
                 ]);
+                $newUser->forceFill(['email_verified_at' => Carbon::now()])->save();
 
                 $role = Role::firstOrCreate(['name' => 'wali-murid', 'guard_name' => 'web']);
                 $newUser->assignRole($role);
@@ -486,6 +656,7 @@ class AuthController extends Controller
         }
 
         Cache::forget($cacheKey);
+        Cache::forget($otpCacheKey);
 
         $user->load(['ustadz', 'waliMurid.kampung', 'waliMurid.murids']);
         $tahunAktif = TahunPelajaran::where('is_active', true)->first();

@@ -19,6 +19,7 @@ class ApiConstants {
   static const String verifyOtp = '/verify-otp';
   static const String resetPassword = '/reset-password';
   static const String waliRegisterVerify = '/wali/register/verify';
+  static const String waliRegisterSendOtp = '/wali/register/send-otp';
   static const String waliRegisterComplete = '/wali/register/complete';
 
   // Monitoring Wali & Murid (/wali/*)

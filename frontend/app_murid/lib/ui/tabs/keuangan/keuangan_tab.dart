@@ -9,11 +9,16 @@ export 'kas_ruangan_screen.dart';
 /// Legacy alias for [TagihanTab] for backward compatibility
 class KeuanganTab extends StatelessWidget {
   final int initialTabIndex;
+  final bool isActive;
 
-  const KeuanganTab({super.key, this.initialTabIndex = 0});
+  const KeuanganTab({
+    super.key,
+    this.initialTabIndex = 0,
+    this.isActive = true,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return TagihanTab(initialTabIndex: initialTabIndex);
+    return TagihanTab(initialTabIndex: initialTabIndex, isActive: isActive);
   }
 }

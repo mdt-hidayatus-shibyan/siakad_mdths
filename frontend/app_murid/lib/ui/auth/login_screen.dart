@@ -288,7 +288,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Monitoring Murid & Wali Madrasah',
+                          'Monitoring Murid',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 13,

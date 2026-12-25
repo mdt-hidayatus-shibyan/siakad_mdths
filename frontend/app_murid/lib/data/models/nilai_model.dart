@@ -5,6 +5,8 @@ class NilaiMapelItem {
   final double nilaiAngka;
   final String nilaiHuruf;
   final bool isLulus;
+  final String statusNilai; // 'published' | 'draft' | 'belum_diinput'
+  final bool isPublished;
   final String catatan;
   final String? catatanKhusus;
   final String? diinputOleh;
@@ -16,25 +18,40 @@ class NilaiMapelItem {
     required this.nilaiAngka,
     required this.nilaiHuruf,
     required this.isLulus,
+    this.statusNilai = 'published',
+    this.isPublished = true,
     required this.catatan,
     this.catatanKhusus,
     this.diinputOleh,
   });
 
+  bool get isDraft => statusNilai == 'draft';
+  bool get isBelumDiinput => statusNilai == 'belum_diinput';
+
   factory NilaiMapelItem.fromJson(Map<String, dynamic> json) {
     final rawKhusus = json['catatan_khusus']?.toString().trim();
     final rawPenginput = json['diinput_oleh']?.toString().trim();
+    final rawStatus = json['status_nilai']?.toString().trim();
+    final published = json['is_published'] is bool
+        ? json['is_published'] as bool
+        : (rawStatus == null || rawStatus == 'published');
+    final statusNilai = (rawStatus != null && rawStatus.isNotEmpty)
+        ? rawStatus
+        : (published ? 'published' : 'belum_diinput');
+
     return NilaiMapelItem(
       id: json['id'] is int ? json['id'] : int.tryParse('${json['id']}') ?? 0,
       mapel: json['mapel']?.toString() ?? 'Mata Pelajaran',
       kkm: json['kkm'] is int
           ? json['kkm']
-          : int.tryParse('${json['kkm']}') ?? 65,
+          : int.tryParse('${json['kkm']}') ?? 55,
       nilaiAngka: json['nilai_angka'] != null
           ? double.tryParse('${json['nilai_angka']}') ?? 0.0
           : 0.0,
-      nilaiHuruf: json['nilai_huruf']?.toString() ?? 'C',
-      isLulus: json['is_lulus'] == true || json['is_lulus'] == 1,
+      nilaiHuruf: json['nilai_huruf']?.toString() ?? '-',
+      isLulus: published && (json['is_lulus'] == true || json['is_lulus'] == 1),
+      statusNilai: statusNilai,
+      isPublished: published,
       catatan: json['catatan']?.toString() ?? '-',
       catatanKhusus: (rawKhusus != null && rawKhusus.isNotEmpty)
           ? rawKhusus
@@ -53,6 +70,9 @@ class UjianRaporItem {
   final String semester;
   final String ruangan;
   final int totalMapel;
+  final int mapelPublished;
+  final int mapelDraft;
+  final int mapelBelumDiinput;
   final double totalNilai;
   final double rataRata;
   final int? ranking;
@@ -66,6 +86,9 @@ class UjianRaporItem {
     required this.semester,
     required this.ruangan,
     required this.totalMapel,
+    required this.mapelPublished,
+    required this.mapelDraft,
+    required this.mapelBelumDiinput,
     required this.totalNilai,
     required this.rataRata,
     this.ranking,
@@ -73,12 +96,20 @@ class UjianRaporItem {
     required this.daftarNilai,
   });
 
-  String get formattedTotalNilai => totalNilai == totalNilai.roundToDouble()
-      ? '${totalNilai.toInt()}'
-      : totalNilai.toStringAsFixed(2);
+  bool get hasPublishedNilai => mapelPublished > 0;
+
+  String get formattedTotalNilai {
+    if (!hasPublishedNilai) return '-';
+    return totalNilai == totalNilai.roundToDouble()
+        ? '${totalNilai.toInt()}'
+        : totalNilai.toStringAsFixed(2);
+  }
+
+  String get formattedRataRata =>
+      hasPublishedNilai ? rataRata.toStringAsFixed(2) : '-';
 
   String get formattedRanking {
-    if (ranking == null || ranking! <= 0) return '-';
+    if (!hasPublishedNilai || ranking == null || ranking! <= 0) return '-';
     if (totalMurid != null && totalMurid! > 0) {
       return '#$ranking / $totalMurid';
     }
@@ -87,8 +118,23 @@ class UjianRaporItem {
 
   factory UjianRaporItem.fromJson(Map<String, dynamic> json) {
     final rawNilai = json['daftar_nilai'] as List<dynamic>? ?? [];
+    final parsedNilai = rawNilai
+        .map((e) => NilaiMapelItem.fromJson(e as Map<String, dynamic>))
+        .toList();
     final rawRank = json['ranking'] ?? json['peringkat'];
     final rawTotalMurid = json['total_murid'] ?? json['dari_jumlah_murid'];
+    final publishedCount = json['mapel_published'] is int
+        ? json['mapel_published'] as int
+        : int.tryParse('${json['mapel_published']}') ??
+              parsedNilai.where((n) => n.isPublished).length;
+    final draftCount = json['mapel_draft'] is int
+        ? json['mapel_draft'] as int
+        : int.tryParse('${json['mapel_draft']}') ??
+              parsedNilai.where((n) => n.isDraft).length;
+    final belumCount = json['mapel_belum_diinput'] is int
+        ? json['mapel_belum_diinput'] as int
+        : int.tryParse('${json['mapel_belum_diinput']}') ??
+              parsedNilai.where((n) => n.isBelumDiinput).length;
 
     return UjianRaporItem(
       ujianId: json['ujian_id'] is int
@@ -100,7 +146,10 @@ class UjianRaporItem {
       ruangan: json['ruangan']?.toString() ?? '-',
       totalMapel: json['total_mapel'] is int
           ? json['total_mapel']
-          : int.tryParse('${json['total_mapel']}') ?? 0,
+          : int.tryParse('${json['total_mapel']}') ?? parsedNilai.length,
+      mapelPublished: publishedCount,
+      mapelDraft: draftCount,
+      mapelBelumDiinput: belumCount,
       totalNilai: json['total_nilai'] != null
           ? double.tryParse('${json['total_nilai']}') ?? 0.0
           : 0.0,
@@ -111,9 +160,7 @@ class UjianRaporItem {
       totalMurid: rawTotalMurid is int
           ? rawTotalMurid
           : int.tryParse('$rawTotalMurid'),
-      daftarNilai: rawNilai
-          .map((e) => NilaiMapelItem.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      daftarNilai: parsedNilai,
     );
   }
 }

@@ -7,6 +7,10 @@ class DateHelper {
     return DateFormat('yyyy-MM-dd').format(date);
   }
 
+  static String toDmy(DateTime date) {
+    return DateFormat('dd-MM-yyyy').format(date);
+  }
+
   static String formatIndonesian(DateTime date) {
     const days = [
       'Minggu',

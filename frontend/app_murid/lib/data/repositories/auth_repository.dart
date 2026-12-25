@@ -127,11 +127,50 @@ class AuthRepository {
     }
   }
 
-  /// Aktivasi Mandiri Step 2: Buat Username, Email, & Kata Sandi lalu Auto-Login
+  /// Aktivasi Mandiri Step 2: Kirim Kode OTP 6-Digit ke Email Wali Murid
+  Future<Map<String, dynamic>> registerSendOtp({
+    required String registrationToken,
+    required String email,
+    String? username,
+  }) async {
+    try {
+      final response = await _client.dio.post(
+        ApiConstants.waliRegisterSendOtp,
+        data: {
+          'registration_token': registrationToken,
+          'email': email.trim(),
+          if (username != null && username.trim().isNotEmpty)
+            'username': username.trim(),
+        },
+      );
+
+      if (response.statusCode == 200 && response.data['success'] == true) {
+        final data = response.data['data'] is Map
+            ? Map<String, dynamic>.from(response.data['data'])
+            : <String, dynamic>{};
+        return {
+          ...data,
+          'message':
+              response.data['message']?.toString() ??
+              'Kode OTP telah dikirim ke email Anda.',
+        };
+      }
+      throw Exception(
+        response.data['message'] ?? 'Gagal mengirimkan kode OTP ke email.',
+      );
+    } on DioException catch (e) {
+      throw Exception(
+        _extractDioError(e, 'Gagal mengirimkan kode OTP ke email.'),
+      );
+    }
+  }
+
+  /// Aktivasi Mandiri Step 3: Verifikasi OTP Email, Simpan Kredensial & Auto-Login
   Future<LoginResult> registerComplete({
     required String registrationToken,
     required String username,
     required String email,
+    required String otpCode,
     String? noHp,
     required String password,
     required String passwordConfirmation,
@@ -143,6 +182,7 @@ class AuthRepository {
           'registration_token': registrationToken,
           'username': username,
           'email': email,
+          'otp_code': otpCode.trim(),
           if (noHp != null && noHp.trim().isNotEmpty) 'no_hp': noHp.trim(),
           'password': password,
           'password_confirmation': passwordConfirmation,

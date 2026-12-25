@@ -45,6 +45,7 @@ Route::get('/app-status', function () {
 Route::get('/app-version', [AppVersionApiController::class, 'getAppVersion']);
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 Route::post('/wali/register/verify', [AuthController::class, 'registerWaliVerify'])->middleware('throttle:5,1');
+Route::post('/wali/register/send-otp', [AuthController::class, 'registerWaliSendOtp'])->middleware('throttle:5,1');
 Route::post('/wali/register/complete', [AuthController::class, 'registerWaliComplete'])->middleware('throttle:5,1');
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:3,1');
 Route::post('/verify-otp', [AuthController::class, 'verifyOtp'])->middleware('throttle:5,1');

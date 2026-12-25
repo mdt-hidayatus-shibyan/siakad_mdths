@@ -62,9 +62,10 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     KeuanganTab(
       key: ValueKey('keuangan_tab_$_keuanganSubTab'),
       initialTabIndex: _keuanganSubTab,
+      isActive: _currentIndex == 1,
     ),
-    const PresensiTab(),
-    const AkademikTab(),
+    PresensiTab(isActive: _currentIndex == 2),
+    AkademikTab(isActive: _currentIndex == 3),
     const AkunTab(),
   ];
 

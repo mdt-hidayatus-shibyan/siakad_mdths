@@ -558,13 +558,31 @@ class WaliMuridApiController extends Controller
     public function getPresensiAnak($id, Request $request)
     {
         $murid = $this->authorizeMuridForWali($request, $id);
+        $tahunAktif = TahunPelajaran::where('is_active', true)->first();
+        $tahunId = $tahunAktif?->id;
 
-        $presensiQuery = PresensiMurid::with(['jadwalPelajaran.mataPelajaran'])
+        $ruanganAktif = $murid->ruangans()
+            ->with(['level', 'waliRuangan'])
+            ->when($tahunId, fn($q) => $q->where('murid_ruangans.tahun_pelajaran_id', $tahunId))
+            ->first();
+
+        $mapHari = [
+            'Sunday'    => 'Ahad',
+            'Monday'    => 'Senin',
+            'Tuesday'   => 'Selasa',
+            'Wednesday' => 'Rabu',
+            'Thursday'  => 'Kamis',
+            'Friday'    => 'Jumat',
+            'Saturday'  => 'Sabtu',
+        ];
+
+        $presensiQuery = PresensiMurid::with(['jadwalPelajaran.mataPelajaran', 'jadwalPelajaran.ustadz'])
             ->where('murid_id', $murid->id);
 
+        $filterTanggal = null;
         if ($request->filled('tanggal')) {
-            $tgl = Carbon::parse($request->tanggal)->format('Y-m-d');
-            $presensiQuery->whereDate('tanggal', $tgl);
+            $filterTanggal = Carbon::parse($request->tanggal)->format('Y-m-d');
+            $presensiQuery->whereDate('tanggal', $filterTanggal);
         }
 
         $presensis = $presensiQuery->orderBy('tanggal', 'desc')
@@ -572,25 +590,371 @@ class WaliMuridApiController extends Controller
             ->get();
 
         $stats = [
-            'hadir'      => PresensiMurid::where('murid_id', $murid->id)->where('status', 'Hadir')->count(),
-            'sakit'      => PresensiMurid::where('murid_id', $murid->id)->where('status', 'Sakit')->count(),
-            'izin'       => PresensiMurid::where('murid_id', $murid->id)->where('status', 'Izin')->count(),
-            'alpha'      => PresensiMurid::where('murid_id', $murid->id)->where('status', 'Alpha')->count(),
-            'dispensasi' => PresensiMurid::where('murid_id', $murid->id)->where('status', 'Dispensasi')->count(),
+            'hadir'      => PresensiMurid::where('murid_id', $murid->id)->where('status', 'Hadir')->count()
+                + \App\Models\PresensiKegiatanMurid::where('murid_id', $murid->id)->where('status', 'Hadir')->count(),
+            'sakit'      => PresensiMurid::where('murid_id', $murid->id)->where('status', 'Sakit')->count()
+                + \App\Models\PresensiKegiatanMurid::where('murid_id', $murid->id)->where('status', 'Sakit')->count(),
+            'izin'       => PresensiMurid::where('murid_id', $murid->id)->where('status', 'Izin')->count()
+                + \App\Models\PresensiKegiatanMurid::where('murid_id', $murid->id)->where('status', 'Izin')->count(),
+            'alpha'      => PresensiMurid::where('murid_id', $murid->id)->where('status', 'Alpha')->count()
+                + \App\Models\PresensiKegiatanMurid::where('murid_id', $murid->id)->where('status', 'Alpha')->count(),
+            'dispensasi' => PresensiMurid::where('murid_id', $murid->id)->where('status', 'Dispensasi')->count()
+                + \App\Models\PresensiKegiatanMurid::where('murid_id', $murid->id)->where('status', 'Dispensasi')->count(),
         ];
 
         $totalSesi = array_sum($stats);
         $persentaseHadir = $totalSesi > 0 ? round(($stats['hadir'] / $totalSesi) * 100, 1) : 0;
 
-        $riwayat = $presensis->map(function ($p) {
-            return [
-                'id'        => $p->id,
-                'tanggal'   => Carbon::parse($p->tanggal)->format('d-m-Y'),
-                'hari'      => Carbon::parse($p->tanggal)->translatedFormat('l'),
-                'mapel'     => $p->jadwalPelajaran->mataPelajaran->nama_mapel ?? 'Pelajaran',
-                'status'    => $p->status,
-            ];
-        });
+        $isLibur = false;
+        $keteranganLibur = null;
+        $isUjian = false;
+        $namaUjian = null;
+        $isKegiatan = false;
+        $namaKegiatan = null;
+        $kategoriKegiatan = null;
+
+        if ($filterTanggal !== null) {
+            $tglCarbon = Carbon::parse($filterTanggal);
+            $tglFormatted = $tglCarbon->format('d-m-Y');
+            $hariNama = $mapHari[$tglCarbon->format('l')] ?? $tglCarbon->translatedFormat('l');
+
+            $checkLibur = \App\Models\HariLibur::checkBebasKbm(
+                $filterTanggal,
+                null,
+                $ruanganAktif?->id,
+                $ruanganAktif?->level_id
+            );
+            $isLibur = $checkLibur['is_libur'] && $checkLibur['is_seharian'];
+            $keteranganLibur = $isLibur ? $checkLibur['keterangan'] : null;
+
+            $riwayatItems = collect();
+            $matchedPresensiIds = [];
+
+            // 1. Cek apakah pada tanggal ini terdapat Event / Kegiatan Khusus (Hari Efektif 1 Hari / Ikhtibar Multi-Sesi)
+            $eventPresensi = \App\Models\KalendarPendidikan::getActiveEventPresensi($filterTanggal);
+            $presensiKegiatanOnDate = \App\Models\PresensiKegiatanMurid::with(['kalendarPendidikan.kategoriKegiatan', 'diinputOleh.ustadz'])
+                ->where('murid_id', $murid->id)
+                ->whereDate('tanggal', $filterTanggal)
+                ->get();
+
+            $matchedKegiatanIds = [];
+
+            if ($eventPresensi && (!$isLibur || $presensiKegiatanOnDate->isNotEmpty())) {
+                $isKegiatan = true;
+                $namaKegiatan = $eventPresensi->nama_kegiatan;
+                $kategoriKegiatan = $eventPresensi->kategoriKegiatan?->nama_kategori ?? 'Kegiatan';
+
+                $sesiList = $eventPresensi->sesi_kegiatan
+                    ?? ($eventPresensi->tipe_presensi === 'harian' ? ['Harian'] : ['Siang', 'Malam']);
+                if (empty($sesiList)) {
+                    $sesiList = ['Harian'];
+                }
+
+                $presensiKegiatanBySesi = $presensiKegiatanOnDate
+                    ->where('kalendar_pendidikan_id', $eventPresensi->id)
+                    ->keyBy('sesi');
+
+                $defaultPengampu = $ruanganAktif?->waliRuangan?->nama_lengkap
+                    ?? ($kategoriKegiatan ?: 'Kegiatan Madrasah');
+
+                foreach ($sesiList as $idx => $namaSesi) {
+                    $pk = $presensiKegiatanBySesi->get($namaSesi);
+                    if ($pk) {
+                        $matchedKegiatanIds[] = $pk->id;
+                    }
+                    $terinput = $pk !== null && !empty($pk->status);
+
+                    $jamText = match ($namaSesi) {
+                        'Siang'  => '13:30 - 17:00 WIB',
+                        'Malam'  => '19:30 - 23:00 WIB',
+                        'Pagi'   => '08:00 - 11:30 WIB',
+                        'Harian' => 'Presensi 1 Hari (Hari Efektif)',
+                        default  => 'Sesi ' . $namaSesi,
+                    };
+
+                    $jamKeLabel = $namaSesi === 'Harian' ? 'Harian (1 Hari)' : ('Sesi ' . $namaSesi);
+                    $penginputNama = $pk?->diinputOleh?->ustadz?->nama_lengkap
+                        ?? $pk?->diinputOleh?->name
+                        ?? $defaultPengampu;
+
+                    $riwayatItems->push([
+                        'id'                => $pk ? (2000000 + $pk->id) : (-2000000 - ($eventPresensi->id * 10) - $idx),
+                        'tanggal'           => $tglFormatted,
+                        'hari'              => $hariNama,
+                        'mapel'             => $eventPresensi->nama_kegiatan,
+                        'jam_ke'            => $jamKeLabel,
+                        'waktu'             => $jamText,
+                        'ustadz'            => $penginputNama,
+                        'status'            => $terinput ? $pk->status : 'Belum Diinput',
+                        'is_terinput'       => $terinput,
+                        'is_ujian'          => false,
+                        'is_kegiatan'       => true,
+                        'kategori_kegiatan' => $kategoriKegiatan,
+                        'keterangan'        => $pk?->catatan,
+                    ]);
+                }
+            }
+
+            // Sertakan presensi kegiatan tercatat lain pada tanggal tsb jika ada
+            foreach ($presensiKegiatanOnDate as $pk) {
+                if (in_array($pk->id, $matchedKegiatanIds, true)) {
+                    continue;
+                }
+                $isKegiatan = true;
+                $kp = $pk->kalendarPendidikan;
+                $katNama = $kp?->kategoriKegiatan?->nama_kategori ?? 'Kegiatan';
+                $namaSesi = $pk->sesi ?: 'Harian';
+                $jamText = match ($namaSesi) {
+                    'Siang'  => '13:30 - 17:00 WIB',
+                    'Malam'  => '19:30 - 23:00 WIB',
+                    'Pagi'   => '08:00 - 11:30 WIB',
+                    'Harian' => 'Presensi 1 Hari (Hari Efektif)',
+                    default  => 'Sesi ' . $namaSesi,
+                };
+                $riwayatItems->push([
+                    'id'                => 2000000 + $pk->id,
+                    'tanggal'           => $tglFormatted,
+                    'hari'              => $hariNama,
+                    'mapel'             => $kp?->nama_kegiatan ?? 'Kegiatan Madrasah',
+                    'jam_ke'            => $namaSesi === 'Harian' ? 'Harian (1 Hari)' : ('Sesi ' . $namaSesi),
+                    'waktu'             => $jamText,
+                    'ustadz'            => $pk->diinputOleh?->ustadz?->nama_lengkap ?? $pk->diinputOleh?->name ?? $katNama,
+                    'status'            => $pk->status,
+                    'is_terinput'       => true,
+                    'is_ujian'          => false,
+                    'is_kegiatan'       => true,
+                    'kategori_kegiatan' => $katNama,
+                    'keterangan'        => $pk->catatan,
+                ]);
+            }
+
+            // 2. Cek apakah pada tanggal ini ada Jadwal Ujian untuk level ruangan murid (jika bukan hari kegiatan khusus)
+            $jadwalUjiansOnDate = collect();
+            if (!$isKegiatan && $ruanganAktif) {
+                $ujianPadaTanggal = \App\Models\Ujian\Ujian::resolveForTanggalAndLevel(
+                    $filterTanggal,
+                    $ruanganAktif->level
+                );
+
+                if ($ujianPadaTanggal) {
+                    $jadwalUjiansOnDate = \App\Models\Ujian\JadwalUjian::with(['ujian', 'mataPelajaran', 'pengawas'])
+                        ->where('ujian_id', $ujianPadaTanggal->id)
+                        ->whereDate('tanggal_ujian', $filterTanggal)
+                        ->when($ruanganAktif->level_id, function ($q) use ($ruanganAktif) {
+                            $q->where(function ($sub) use ($ruanganAktif) {
+                                $sub->where('level_id', $ruanganAktif->level_id)
+                                    ->orWhereNull('level_id');
+                            });
+                        })
+                        ->orderBy('waktu_mulai', 'asc')
+                        ->orderBy('id', 'asc')
+                        ->get();
+                }
+
+                if ($jadwalUjiansOnDate->isNotEmpty()) {
+                    $isUjian = true;
+                    $namaUjian = $ujianPadaTanggal->nama_ujian ?? 'Ujian Madrasah';
+
+                    $presensiUjianMap = \App\Models\Ujian\PresensiUjian::where('murid_id', $murid->id)
+                        ->whereDate('tanggal_ujian', $filterTanggal)
+                        ->get()
+                        ->keyBy('jadwal_ujian_id');
+
+                    $jadwalKbmRuangan = \App\Models\JadwalPelajaran::with('ustadz')
+                        ->where('ruangan_id', $ruanganAktif->id)
+                        ->get();
+                    $guruMapelRuanganMap = [];
+                    foreach ($jadwalKbmRuangan as $jp) {
+                        if ($jp->mata_pelajaran_id && $jp->ustadz) {
+                            $rKey = $jp->mata_pelajaran_id . '_' . $ruanganAktif->id;
+                            if (!isset($guruMapelRuanganMap[$rKey])) {
+                                $guruMapelRuanganMap[$rKey] = $jp->ustadz;
+                            }
+                        }
+                    }
+
+                    foreach ($jadwalUjiansOnDate as $ju) {
+                        $pu = $presensiUjianMap->get($ju->id);
+                        $resolvedPengawas = $ju->resolvePengawasForRuangan($ruanganAktif, $guruMapelRuanganMap);
+                        $terinput = $pu !== null && !empty($pu->status);
+
+                        $riwayatItems->push([
+                            'id'                => $pu ? $pu->id : (1000000 + $ju->id),
+                            'tanggal'           => $tglFormatted,
+                            'hari'              => $hariNama,
+                            'mapel'             => $ju->nama_mapel,
+                            'jam_ke'            => 'Ujian',
+                            'waktu'             => ($ju->jam_mulai_format ?? '07:30') . ' - ' . ($ju->jam_selesai_format ?? '09:00') . ' WIB',
+                            'ustadz'            => $resolvedPengawas?->nama_lengkap ?? 'Ustadz Pengawas',
+                            'status'            => $terinput ? $pu->status : 'Belum Diinput',
+                            'is_terinput'       => $terinput,
+                            'is_ujian'          => true,
+                            'is_kegiatan'       => false,
+                            'kategori_kegiatan' => null,
+                            'keterangan'        => $pu?->catatan,
+                        ]);
+                    }
+                }
+            }
+
+            // 3. Jika bukan hari kegiatan, bukan hari ujian & bukan hari libur seharian, tampilkan seluruh jadwal KBM hari tsb (termasuk yang belum diinput)
+            if (!$isKegiatan && !$isUjian && !$isLibur && $ruanganAktif) {
+                $jadwalHari = \App\Models\JadwalPelajaran::with(['mataPelajaran', 'ustadz'])
+                    ->where('ruangan_id', $ruanganAktif->id)
+                    ->where('hari', $hariNama)
+                    ->get()
+                    ->sortBy(fn($j) => is_numeric($j->jam_ke) ? (int) $j->jam_ke : 10)
+                    ->values();
+
+                $presensiByJadwal = $presensis->keyBy('jadwal_pelajaran_id');
+
+                foreach ($jadwalHari as $j) {
+                    $pm = $presensiByJadwal->get($j->id);
+                    $jamKeText = $j->jam_ke ? "Jam Ke-{$j->jam_ke}" : 'Pelajaran';
+                    $waktuText = $j->jam_mulai
+                        ? (substr((string) $j->jam_mulai, 0, 5) . ' - ' . substr((string) $j->jam_selesai, 0, 5) . ' WIB')
+                        : null;
+                    $ustadzNama = $j->ustadz?->nama_lengkap ?? 'Ustadz Pengampu';
+
+                    if ($pm) {
+                        $matchedPresensiIds[] = $pm->id;
+                        $riwayatItems->push([
+                            'id'                => $pm->id,
+                            'tanggal'           => $tglFormatted,
+                            'hari'              => $hariNama,
+                            'mapel'             => $j->mataPelajaran?->nama_mapel ?? 'Pelajaran',
+                            'jam_ke'            => $jamKeText,
+                            'waktu'             => $waktuText,
+                            'ustadz'            => $ustadzNama,
+                            'status'            => $pm->status,
+                            'is_terinput'       => true,
+                            'is_ujian'          => false,
+                            'is_kegiatan'       => false,
+                            'kategori_kegiatan' => null,
+                            'keterangan'        => $pm->keterangan ?? null,
+                        ]);
+                    } else {
+                        $checkSesi = \App\Models\HariLibur::checkBebasKbm(
+                            $filterTanggal,
+                            $j->jam_ke,
+                            $ruanganAktif->id,
+                            $ruanganAktif->level_id
+                        );
+                        $isBebasSesi = $checkSesi['is_libur'] === true;
+
+                        $riwayatItems->push([
+                            'id'                => -1 * (int) $j->id,
+                            'tanggal'           => $tglFormatted,
+                            'hari'              => $hariNama,
+                            'mapel'             => $j->mataPelajaran?->nama_mapel ?? 'Pelajaran',
+                            'jam_ke'            => $jamKeText,
+                            'waktu'             => $waktuText,
+                            'ustadz'            => $ustadzNama,
+                            'status'            => $isBebasSesi ? 'Bebas KBM' : 'Belum Diinput',
+                            'is_terinput'       => false,
+                            'is_ujian'          => false,
+                            'is_kegiatan'       => false,
+                            'kategori_kegiatan' => null,
+                            'keterangan'        => $isBebasSesi ? ($checkSesi['keterangan'] ?? null) : null,
+                        ]);
+                    }
+                }
+            }
+
+            // 4. Sertakan presensi KBM tercatat lainnya pada tanggal tsb yang mungkin tidak ada di jadwal aktif sekarang
+            foreach ($presensis as $p) {
+                if (in_array($p->id, $matchedPresensiIds, true)) {
+                    continue;
+                }
+                $jp = $p->jadwalPelajaran;
+                $riwayatItems->push([
+                    'id'                => $p->id,
+                    'tanggal'           => $tglFormatted,
+                    'hari'              => $hariNama,
+                    'mapel'             => $jp?->mataPelajaran?->nama_mapel ?? 'Pelajaran',
+                    'jam_ke'            => $jp?->jam_ke ? "Jam Ke-{$jp->jam_ke}" : null,
+                    'waktu'             => $jp?->jam_mulai
+                        ? (substr((string) $jp->jam_mulai, 0, 5) . ' - ' . substr((string) $jp->jam_selesai, 0, 5) . ' WIB')
+                        : null,
+                    'ustadz'            => $jp?->ustadz?->nama_lengkap,
+                    'status'            => $p->status,
+                    'is_terinput'       => true,
+                    'is_ujian'          => false,
+                    'is_kegiatan'       => false,
+                    'kategori_kegiatan' => null,
+                    'keterangan'        => $p->keterangan ?? null,
+                ]);
+            }
+
+            $riwayat = $riwayatItems->values();
+        } else {
+            $riwayatKbm = $presensis->map(function ($p) use ($mapHari) {
+                $tglC = Carbon::parse($p->tanggal);
+                $jp = $p->jadwalPelajaran;
+                return [
+                    'id'                => $p->id,
+                    '_sort_date'        => $tglC->format('Y-m-d'),
+                    'tanggal'           => $tglC->format('d-m-Y'),
+                    'hari'              => $mapHari[$tglC->format('l')] ?? $tglC->translatedFormat('l'),
+                    'mapel'             => $jp?->mataPelajaran?->nama_mapel ?? 'Pelajaran',
+                    'jam_ke'            => $jp?->jam_ke ? "Jam Ke-{$jp->jam_ke}" : null,
+                    'waktu'             => $jp?->jam_mulai
+                        ? (substr((string) $jp->jam_mulai, 0, 5) . ' - ' . substr((string) $jp->jam_selesai, 0, 5) . ' WIB')
+                        : null,
+                    'ustadz'            => $jp?->ustadz?->nama_lengkap,
+                    'status'            => $p->status,
+                    'is_terinput'       => true,
+                    'is_ujian'          => false,
+                    'is_kegiatan'       => false,
+                    'kategori_kegiatan' => null,
+                    'keterangan'        => $p->keterangan ?? null,
+                ];
+            });
+
+            $riwayatKegiatanAll = \App\Models\PresensiKegiatanMurid::with(['kalendarPendidikan.kategoriKegiatan', 'diinputOleh.ustadz'])
+                ->where('murid_id', $murid->id)
+                ->orderBy('tanggal', 'desc')
+                ->limit(100)
+                ->get()
+                ->map(function ($pk) use ($mapHari) {
+                    $tglC = Carbon::parse($pk->tanggal);
+                    $kp = $pk->kalendarPendidikan;
+                    $katNama = $kp?->kategoriKegiatan?->nama_kategori ?? 'Kegiatan';
+                    $namaSesi = $pk->sesi ?: 'Harian';
+                    $jamText = match ($namaSesi) {
+                        'Siang'  => '13:30 - 17:00 WIB',
+                        'Malam'  => '19:30 - 23:00 WIB',
+                        'Pagi'   => '08:00 - 11:30 WIB',
+                        'Harian' => 'Presensi 1 Hari (Hari Efektif)',
+                        default  => 'Sesi ' . $namaSesi,
+                    };
+                    return [
+                        'id'                => 2000000 + $pk->id,
+                        '_sort_date'        => $tglC->format('Y-m-d'),
+                        'tanggal'           => $tglC->format('d-m-Y'),
+                        'hari'              => $mapHari[$tglC->format('l')] ?? $tglC->translatedFormat('l'),
+                        'mapel'             => $kp?->nama_kegiatan ?? 'Kegiatan Madrasah',
+                        'jam_ke'            => $namaSesi === 'Harian' ? 'Harian (1 Hari)' : ('Sesi ' . $namaSesi),
+                        'waktu'             => $jamText,
+                        'ustadz'            => $pk->diinputOleh?->ustadz?->nama_lengkap ?? $pk->diinputOleh?->name ?? $katNama,
+                        'status'            => $pk->status,
+                        'is_terinput'       => true,
+                        'is_ujian'          => false,
+                        'is_kegiatan'       => true,
+                        'kategori_kegiatan' => $katNama,
+                        'keterangan'        => $pk->catatan,
+                    ];
+                });
+
+            $riwayat = $riwayatKbm->concat($riwayatKegiatanAll)
+                ->sortByDesc('_sort_date')
+                ->take(100)
+                ->map(function ($item) {
+                    unset($item['_sort_date']);
+                    return $item;
+                })
+                ->values();
+        }
 
         return response()->json([
             'success' => true,
@@ -600,7 +964,14 @@ class WaliMuridApiController extends Controller
                     'nama_lengkap' => $murid->nama_lengkap,
                     'nism'         => $murid->nism,
                 ],
-                'statistik' => [
+                'is_libur'          => $isLibur,
+                'keterangan_libur'  => $keteranganLibur,
+                'is_ujian'          => $isUjian,
+                'nama_ujian'        => $namaUjian,
+                'is_kegiatan'       => $isKegiatan,
+                'nama_kegiatan'     => $namaKegiatan,
+                'kategori_kegiatan' => $kategoriKegiatan,
+                'statistik'         => [
                     'total_sesi'       => $totalSesi,
                     'persentase_hadir' => $persentaseHadir,
                     'rincian'          => $stats,
@@ -662,7 +1033,7 @@ class WaliMuridApiController extends Controller
     }
 
     /**
-     * Rapor Nilai & Hasil Ujian Murid
+     * Rapor Nilai & Hasil Ujian Murid (termasuk mapel ujian yang belum diinput / masih draft)
      */
     public function getNilaiAnak($id, Request $request)
     {
@@ -670,54 +1041,208 @@ class WaliMuridApiController extends Controller
         $tahunAktif = TahunPelajaran::where('is_active', true)->first();
         $tahunId = $tahunAktif?->id;
 
-        $nilais = NilaiUjian::with([
+        $ruanganAktif = $murid->ruangans()
+            ->with(['level'])
+            ->when($tahunId, fn($q) => $q->where('murid_ruangans.tahun_pelajaran_id', $tahunId))
+            ->first();
+
+        // 1. Ambil SEMUA nilai ujian murid di tahun aktif (baik published maupun draft)
+        $allNilais = NilaiUjian::with([
             'ujian.semester',
             'jadwalUjian.mataPelajaran',
             'ruangan',
             'penginput.ustadz',
         ])
             ->where('murid_id', $murid->id)
-            ->where('is_published', true)
             ->when($tahunId, function ($q) use ($tahunId) {
                 $q->whereHas('ujian', fn($uq) => $uq->where('tahun_pelajaran_id', $tahunId));
             })
             ->get();
 
-        // Group by Ujian
-        $grouped = $nilais->groupBy('ujian_id')->map(function ($items) use ($murid) {
-            $first = $items->first();
-            $ujian = $first->ujian;
-            $ruangan = $first->ruangan;
+        $nilaisByUjian = $allNilais->groupBy('ujian_id');
 
-            $mapelList = $items->map(function ($n) {
-                $kkm = 65;
-                $angka = $n->nilai !== null ? (float) $n->nilai : 0.0;
-                $huruf = $n->getPredikatHuruf();
+        // 2. Kumpulkan seluruh agenda ujian yang berlaku untuk level ruangan murid pada tahun aktif
+        $ujianQuery = \App\Models\Ujian\Ujian::with(['semester'])
+            ->when($tahunId, fn($q) => $q->where('tahun_pelajaran_id', $tahunId));
+
+        if ($ruanganAktif && $ruanganAktif->level) {
+            $levelNama = $ruanganAktif->level->nama_level ?? '';
+            $isKelasAkhir = \App\Models\Ujian\Ujian::isKelasAkhir($levelNama);
+
+            if ($isKelasAkhir) {
+                $ujianQuery->whereIn('tipe_ujian', ['IMDA 1', 'IMNI']);
+            } else {
+                $ujianQuery->whereIn('tipe_ujian', ['IMDA 1', 'IMDA 2', 'IMDA 3']);
+            }
+
+            if ($ruanganAktif->level->tingkat_id) {
+                $ujianQuery->where(function ($q) use ($ruanganAktif) {
+                    $q->whereNull('tingkat_id')
+                        ->orWhere('tingkat_id', $ruanganAktif->level->tingkat_id);
+                });
+            }
+        }
+
+        $ujiansBerlaku = $ujianQuery->orderBy('id', 'asc')->get()->keyBy('id');
+
+        // Sertakan juga ujian lain yang sudah punya catatan nilai murid agar data historis tidak hilang
+        foreach ($nilaisByUjian as $ujianIdKey => $items) {
+            if (!$ujiansBerlaku->has($ujianIdKey) && $items->first()?->ujian) {
+                $ujiansBerlaku->put($ujianIdKey, $items->first()->ujian);
+            }
+        }
+
+        $grouped = collect();
+
+        foreach ($ujiansBerlaku->values() as $ujian) {
+            $ujianId = (int) $ujian->id;
+            $nilaiItems = $nilaisByUjian->get($ujianId, collect());
+            $nilaiByJadwal = $nilaiItems->keyBy('jadwal_ujian_id');
+
+            // Ambil semua mata pelajaran ujian yang dijadwalkan untuk level murid
+            $jadwalUjianRows = collect();
+            if ($ruanganAktif && $ruanganAktif->level_id) {
+                $jadwalUjianRows = \App\Models\Ujian\JadwalUjian::with(['mataPelajaran'])
+                    ->where('ujian_id', $ujianId)
+                    ->where(function ($q) use ($ruanganAktif) {
+                        $q->where('level_id', $ruanganAktif->level_id)
+                            ->orWhereNull('level_id');
+                    })
+                    ->orderBy('tanggal_ujian', 'asc')
+                    ->orderBy('waktu_mulai', 'asc')
+                    ->orderBy('id', 'asc')
+                    ->get();
+            }
+
+            // Skip ujian yang belum memiliki jadwal mapel sama sekali dan belum punya nilai
+            if ($jadwalUjianRows->isEmpty() && $nilaiItems->isEmpty()) {
+                continue;
+            }
+
+            $mapelList = collect();
+            $matchedNilaiIds = [];
+            $publishedSum = 0.0;
+            $mapelPublished = 0;
+            $mapelDraft = 0;
+            $mapelBelumDiinput = 0;
+            $kkm = 55;
+
+            foreach ($jadwalUjianRows as $ju) {
+                $n = $nilaiByJadwal->get($ju->id);
+                $namaMapel = $ju->nama_mapel ?: ($ju->nama_mata_pelajaran_custom ?: 'Mata Pelajaran');
+
+                if ($n) {
+                    $matchedNilaiIds[] = $n->id;
+                }
+
+                if ($n && $n->is_published && $n->nilai !== null) {
+                    $angka = (float) $n->nilai;
+                    $publishedSum += $angka;
+                    $mapelPublished++;
+
+                    $mapelList->push([
+                        'id'             => $n->id,
+                        'mapel'          => $namaMapel,
+                        'kkm'            => $kkm,
+                        'nilai_angka'    => $angka,
+                        'nilai_huruf'    => $n->getPredikatHuruf(),
+                        'is_lulus'       => $angka >= $kkm,
+                        'status_nilai'   => 'published',
+                        'is_published'   => true,
+                        'catatan'        => $n->getCatatanGuru(),
+                        'catatan_khusus' => filled($n->catatan) ? trim((string) $n->catatan) : null,
+                        'diinput_oleh'   => $n->getNamaPenginput(),
+                    ]);
+                } elseif ($n && !$n->is_published && $n->nilai !== null) {
+                    $mapelDraft++;
+
+                    $mapelList->push([
+                        'id'             => $n->id,
+                        'mapel'          => $namaMapel,
+                        'kkm'            => $kkm,
+                        'nilai_angka'    => null,
+                        'nilai_huruf'    => '-',
+                        'is_lulus'       => false,
+                        'status_nilai'   => 'draft',
+                        'is_published'   => false,
+                        'catatan'        => 'Nilai masih dalam tahap draft oleh pengajar.',
+                        'catatan_khusus' => null,
+                        'diinput_oleh'   => null,
+                    ]);
+                } else {
+                    $mapelBelumDiinput++;
+
+                    $mapelList->push([
+                        'id'             => -1 * (int) $ju->id,
+                        'mapel'          => $namaMapel,
+                        'kkm'            => $kkm,
+                        'nilai_angka'    => null,
+                        'nilai_huruf'    => '-',
+                        'is_lulus'       => false,
+                        'status_nilai'   => 'belum_diinput',
+                        'is_published'   => false,
+                        'catatan'        => 'Nilai belum diinput oleh pengajar.',
+                        'catatan_khusus' => null,
+                        'diinput_oleh'   => null,
+                    ]);
+                }
+            }
+
+            // Sertakan nilai tercatat lainnya pada ujian ini yang jadwalnya mungkin berbeda level
+            foreach ($nilaiItems as $n) {
+                if (in_array($n->id, $matchedNilaiIds, true)) {
+                    continue;
+                }
                 $namaMapel = $n->jadwalUjian?->nama_mapel ?: ($n->jadwalUjian?->nama_mata_pelajaran_custom ?: 'Mata Pelajaran');
 
-                return [
-                    'id'             => $n->id,
-                    'mapel'          => $namaMapel,
-                    'kkm'            => $kkm,
-                    'nilai_angka'    => $angka,
-                    'nilai_huruf'    => $huruf,
-                    'is_lulus'       => $angka >= $kkm,
-                    'catatan'        => $n->getCatatanGuru(),
-                    'catatan_khusus' => filled($n->catatan) ? trim((string) $n->catatan) : null,
-                    'diinput_oleh'   => $n->getNamaPenginput(),
-                ];
-            });
+                if ($n->is_published && $n->nilai !== null) {
+                    $angka = (float) $n->nilai;
+                    $publishedSum += $angka;
+                    $mapelPublished++;
 
-            $rataRata = $items->count() > 0 ? round($items->avg('nilai'), 2) : 0;
-            $totalNilai = (float) $items->sum('nilai');
+                    $mapelList->push([
+                        'id'             => $n->id,
+                        'mapel'          => $namaMapel,
+                        'kkm'            => $kkm,
+                        'nilai_angka'    => $angka,
+                        'nilai_huruf'    => $n->getPredikatHuruf(),
+                        'is_lulus'       => $angka >= $kkm,
+                        'status_nilai'   => 'published',
+                        'is_published'   => true,
+                        'catatan'        => $n->getCatatanGuru(),
+                        'catatan_khusus' => filled($n->catatan) ? trim((string) $n->catatan) : null,
+                        'diinput_oleh'   => $n->getNamaPenginput(),
+                    ]);
+                } elseif ($n->nilai !== null) {
+                    $mapelDraft++;
 
-            // Hitung ranking murid pada ujian & ruangan yang sama (konsisten dengan ArsipService::hitungPeringkat)
+                    $mapelList->push([
+                        'id'             => $n->id,
+                        'mapel'          => $namaMapel,
+                        'kkm'            => $kkm,
+                        'nilai_angka'    => null,
+                        'nilai_huruf'    => '-',
+                        'is_lulus'       => false,
+                        'status_nilai'   => 'draft',
+                        'is_published'   => false,
+                        'catatan'        => 'Nilai masih dalam tahap draft oleh pengajar.',
+                        'catatan_khusus' => null,
+                        'diinput_oleh'   => null,
+                    ]);
+                }
+            }
+
+            $rataRata = $mapelPublished > 0 ? round($publishedSum / $mapelPublished, 2) : 0.0;
+            $totalNilai = (float) $publishedSum;
+
+            $firstRuangan = $nilaiItems->first()?->ruangan ?? $ruanganAktif;
+            $ruanganId = $nilaiItems->first()?->ruangan_id ?? $ruanganAktif?->id;
+
+            // Hitung ranking murid pada ujian & ruangan yang sama (hanya jika sudah ada nilai published)
             $ranking = null;
             $totalMurid = 0;
-            $ujianId = $ujian->id ?? null;
-            $ruanganId = $first->ruangan_id;
 
-            if ($ujianId && $ruanganId) {
+            if ($mapelPublished > 0 && $ujianId && $ruanganId) {
                 $rankingRows = NilaiUjian::where('ujian_id', $ujianId)
                     ->where('ruangan_id', $ruanganId)
                     ->where('is_published', true)
@@ -737,20 +1262,23 @@ class WaliMuridApiController extends Controller
                 }
             }
 
-            return [
-                'ujian_id'       => $ujianId,
-                'nama_ujian'     => $ujian->nama_ujian ?? 'Ujian Madrasah',
-                'tipe_ujian'     => $ujian->tipe_ujian ?? $ujian->jenis_ujian ?? 'IMDA',
-                'semester'       => $ujian->semester->nama_semester ?? 'Semester Aktif',
-                'ruangan'        => $ruangan->nama_ruangan ?? ($murid->nama_ruangan_aktif ?? '-'),
-                'total_mapel'    => $items->count(),
-                'total_nilai'    => $totalNilai,
-                'rata_rata'      => (float) $rataRata,
-                'ranking'        => $ranking,
-                'total_murid'    => $totalMurid,
-                'daftar_nilai'   => $mapelList,
-            ];
-        })->values();
+            $grouped->push([
+                'ujian_id'            => $ujianId,
+                'nama_ujian'          => $ujian->nama_ujian ?? 'Ujian Madrasah',
+                'tipe_ujian'          => $ujian->tipe_ujian ?? $ujian->jenis_ujian ?? 'IMDA',
+                'semester'            => $ujian->semester->nama_semester ?? 'Semester Aktif',
+                'ruangan'             => $firstRuangan->nama_ruangan ?? ($murid->nama_ruangan_aktif ?? '-'),
+                'total_mapel'         => $mapelList->count(),
+                'mapel_published'     => $mapelPublished,
+                'mapel_draft'         => $mapelDraft,
+                'mapel_belum_diinput' => $mapelBelumDiinput,
+                'total_nilai'         => $totalNilai,
+                'rata_rata'           => (float) $rataRata,
+                'ranking'             => $ranking,
+                'total_murid'         => $totalMurid,
+                'daftar_nilai'        => $mapelList->values(),
+            ]);
+        }
 
         return response()->json([
             'success' => true,
@@ -761,7 +1289,7 @@ class WaliMuridApiController extends Controller
                     'nism'         => $murid->nism,
                     'ruangan'      => $murid->nama_ruangan_aktif,
                 ],
-                'daftar_ujian' => $grouped,
+                'daftar_ujian' => $grouped->values(),
             ]
         ], 200);
     }
@@ -776,6 +1304,7 @@ class WaliMuridApiController extends Controller
         $tahunId = $tahunAktif?->id;
 
         $ruanganAktif = $murid->ruangans()
+            ->with(['level', 'waliRuangan'])
             ->when($tahunId, fn($q) => $q->where('murid_ruangans.tahun_pelajaran_id', $tahunId))
             ->first();
 
@@ -812,53 +1341,127 @@ class WaliMuridApiController extends Controller
                     'is_libur'            => $isLibur,
                     'keterangan_libur'    => $keteranganLibur,
                     'is_ujian'            => false,
+                    'is_masa_ujian'       => false,
                     'nama_ujian'          => null,
+                    'ujian_aktif'         => null,
                     'jadwal_hari_ini'     => [],
+                    'jadwal_ujian'        => [],
                     'jadwal'              => [],
                     'jadwal_mingguan'     => [],
                 ]
             ], 200);
         }
 
-        // Cek Apakah Hari Ini Ada Jadwal Ujian untuk Tingkat/Level Ruangan Ini
-        $isUjian = false;
-        $namaUjian = null;
-        $jadwalUjianHariIni = collect();
+        // Ambil Semua Jadwal Pelajaran Reguler di Ruangan (sekaligus dipakai untuk resolusi pengawas ujian)
+        $jadwals = \App\Models\JadwalPelajaran::with(['mataPelajaran', 'ustadz'])
+            ->where('ruangan_id', $ruanganAktif->id)
+            ->get();
 
-        $jadwalUjianList = \App\Models\Ujian\JadwalUjian::with(['ujian', 'mataPelajaran', 'pengawas'])
-            ->whereDate('tanggal_ujian', $today)
-            ->where(function ($q) use ($ruanganAktif) {
-                if ($ruanganAktif->level_id) {
-                    $q->where('level_id', $ruanganAktif->level_id)
-                        ->orWhereNull('level_id');
+        $guruMapelRuanganMap = [];
+        foreach ($jadwals as $jp) {
+            if ($jp->mata_pelajaran_id && $jp->ustadz) {
+                $rKey = $jp->mata_pelajaran_id . '_' . $ruanganAktif->id;
+                if (!isset($guruMapelRuanganMap[$rKey])) {
+                    $guruMapelRuanganMap[$rKey] = $jp->ustadz;
                 }
+            }
+        }
+
+        // Deteksi Masa Ujian Aktif untuk Level Ruangan Anak Ini (IMNI untuk kelas akhir, IMDA untuk reguler)
+        $ujiansOnDate = \App\Models\Ujian\Ujian::query()
+            ->when($tahunId, fn($q) => $q->where('tahun_pelajaran_id', $tahunId))
+            ->whereDate('tanggal_mulai', '<=', $today)
+            ->whereDate('tanggal_selesai', '>=', $today)
+            ->get();
+
+        $jadwalUjiansToday = \App\Models\Ujian\JadwalUjian::with('ujian')
+            ->whereDate('tanggal_ujian', $today)
+            ->when($ruanganAktif->level_id, function ($q) use ($ruanganAktif) {
+                $q->where(function ($sub) use ($ruanganAktif) {
+                    $sub->where('level_id', $ruanganAktif->level_id)
+                        ->orWhereNull('level_id');
+                });
             })
             ->when($tahunId, function ($q) use ($tahunId) {
                 $q->whereHas('ujian', fn($uq) => $uq->where('tahun_pelajaran_id', $tahunId));
             })
-            ->orderBy('waktu_mulai', 'asc')
             ->get();
 
-        if ($jadwalUjianList->isNotEmpty()) {
-            $isUjian = true;
-            $namaUjian = $jadwalUjianList->first()->ujian->nama_ujian ?? 'Ujian Madrasah';
-            $jadwalUjianHariIni = $jadwalUjianList->map(function ($ju) {
+        $ujianAktifMasa = \App\Models\Ujian\Ujian::resolveForTanggalAndLevel(
+            $today,
+            $ruanganAktif->level,
+            $ujiansOnDate,
+            $jadwalUjiansToday
+        );
+
+        $isMasaUjian = $ujianAktifMasa !== null;
+        $isUjian = false;
+        $namaUjian = $ujianAktifMasa?->nama_ujian;
+        $ujianAktifPayload = null;
+        $jadwalUjianLengkap = collect();
+        $jadwalUjianHariIni = collect();
+
+        if ($ujianAktifMasa) {
+            $mulaiCarbon = $ujianAktifMasa->tanggal_mulai ? Carbon::parse($ujianAktifMasa->tanggal_mulai)->locale('id') : null;
+            $selesaiCarbon = $ujianAktifMasa->tanggal_selesai ? Carbon::parse($ujianAktifMasa->tanggal_selesai)->locale('id') : null;
+            $periodeFormatted = ($mulaiCarbon && $selesaiCarbon)
+                ? ($mulaiCarbon->isoFormat('D MMM') . ' - ' . $selesaiCarbon->isoFormat('D MMM YYYY'))
+                : '-';
+
+            $ujianAktifPayload = [
+                'id'                => $ujianAktifMasa->id,
+                'nama_ujian'        => $ujianAktifMasa->nama_ujian,
+                'tipe_ujian'        => $ujianAktifMasa->tipe_ujian ?? 'Ujian',
+                'tanggal_mulai'     => $mulaiCarbon?->format('d-m-Y'),
+                'tanggal_selesai'   => $selesaiCarbon?->format('d-m-Y'),
+                'periode_formatted' => $periodeFormatted,
+            ];
+
+            $allJadwalUjianRows = \App\Models\Ujian\JadwalUjian::with(['ujian', 'mataPelajaran', 'pengawas'])
+                ->where('ujian_id', $ujianAktifMasa->id)
+                ->when($ruanganAktif->level_id, function ($q) use ($ruanganAktif) {
+                    $q->where(function ($sub) use ($ruanganAktif) {
+                        $sub->where('level_id', $ruanganAktif->level_id)
+                            ->orWhereNull('level_id');
+                    });
+                })
+                ->orderBy('tanggal_ujian', 'asc')
+                ->orderBy('waktu_mulai', 'asc')
+                ->orderBy('id', 'asc')
+                ->get();
+
+            $jadwalUjianLengkap = $allJadwalUjianRows->map(function ($ju) use ($ruanganAktif, $guruMapelRuanganMap, $mapHari, $today) {
+                $tglRaw = $ju->getRawOriginal('tanggal_ujian');
+                $tglYmd = $tglRaw ? Carbon::parse($tglRaw)->format('Y-m-d') : '';
+                $tglCarbon = $tglRaw ? Carbon::parse($tglRaw)->locale('id') : null;
+                $hariNama = $tglCarbon ? ($mapHari[$tglCarbon->format('l')] ?? $tglCarbon->isoFormat('dddd')) : '-';
+                $resolvedPengawas = $ju->resolvePengawasForRuangan($ruanganAktif, $guruMapelRuanganMap);
+
                 return [
-                    'id'       => $ju->id,
-                    'hari'     => $ju->hari_tanggal_singkat,
-                    'jam_ke'   => 'Ujian',
-                    'waktu'    => ($ju->jam_mulai_format ?? '07:30') . ' - ' . ($ju->jam_selesai_format ?? '09:00') . ' WIB',
-                    'mapel'    => $ju->nama_mapel,
-                    'ustadz'   => $ju->pengawas->nama_lengkap ?? 'Ustadz Pengawas',
-                    'is_ujian' => true,
+                    'id'                   => $ju->id,
+                    'tanggal'              => $tglYmd,
+                    'tanggal_formatted'    => $tglCarbon ? $tglCarbon->format('d-m-Y') : '-',
+                    'hari'                 => $hariNama,
+                    'hari_tanggal'         => $tglCarbon ? ($hariNama . ', ' . $tglCarbon->isoFormat('D MMMM YYYY')) : '-',
+                    'hari_tanggal_singkat' => $tglCarbon ? ($hariNama . ', ' . $tglCarbon->isoFormat('DD MMM YYYY')) : '-',
+                    'jam_ke'               => 'Ujian',
+                    'waktu'                => ($ju->jam_mulai_format ?? '07:30') . ' - ' . ($ju->jam_selesai_format ?? '09:00') . ' WIB',
+                    'mapel'                => $ju->nama_mapel,
+                    'ustadz'               => $resolvedPengawas?->nama_lengkap ?? 'Ustadz Pengawas',
+                    'is_hari_ini'          => $tglYmd === $today,
+                    'is_selesai'           => $tglYmd !== '' && $tglYmd < $today,
+                    'is_ujian'             => true,
                 ];
-            });
-        }
+            })->values();
 
-        // Ambil Semua Jadwal Pelajaran Reguler di Ruangan
-        $jadwals = \App\Models\JadwalPelajaran::with(['mataPelajaran', 'ustadz'])
-            ->where('ruangan_id', $ruanganAktif->id)
-            ->get();
+            $jadwalUjianHariIni = $jadwalUjianLengkap
+                ->filter(fn($item) => $item['is_hari_ini'] === true)
+                ->values();
+
+            if ($jadwalUjianHariIni->isNotEmpty() || !$isLibur) {
+                $isUjian = true;
+            }
+        }
 
         $hariOrder = ['Sabtu' => 1, 'Ahad' => 2, 'Senin' => 3, 'Selasa' => 4, 'Rabu' => 5, 'Kamis' => 6];
 
@@ -914,8 +1517,11 @@ class WaliMuridApiController extends Controller
                 'is_libur'            => $isLibur,
                 'keterangan_libur'    => $keteranganLibur,
                 'is_ujian'            => $isUjian,
+                'is_masa_ujian'       => $isMasaUjian,
                 'nama_ujian'          => $namaUjian,
+                'ujian_aktif'         => $ujianAktifPayload,
                 'jadwal_hari_ini'     => $jadwalHariIni,
+                'jadwal_ujian'        => $jadwalUjianLengkap,
                 'jadwal'              => $jadwalMingguan,
                 'jadwal_mingguan'     => $jadwalMingguan,
             ]

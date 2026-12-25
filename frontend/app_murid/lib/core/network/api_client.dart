@@ -70,6 +70,7 @@ class ApiClient {
                 requestPath.contains(ApiConstants.login) ||
                 requestPath.contains(ApiConstants.logout) ||
                 requestPath.contains(ApiConstants.waliRegisterVerify) ||
+                requestPath.contains(ApiConstants.waliRegisterSendOtp) ||
                 requestPath.contains(ApiConstants.waliRegisterComplete) ||
                 requestPath.contains('/spmb/') ||
                 requestPath.contains(ApiConstants.forgotPassword) ||

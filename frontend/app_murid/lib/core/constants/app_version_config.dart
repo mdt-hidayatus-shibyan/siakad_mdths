@@ -32,8 +32,8 @@ class AppVersionConfig {
   // ---------------------------------------------------------------------------
   static const String appTitle = 'Wali Murid - MDTHS';
   static const String appSubtitle = 'MDT Hidayatus Shibyan';
-  static const String version = '2.0.1';
-  static const String buildNumber = '2026.12.24';
+  static const String version = '2.0.5';
+  static const String buildNumber = '2026.12.25';
   static const String releaseDate = 'Desember 2026';
   static const String statusBadge = 'Versi Stabil';
   static const bool isLatest = true;
@@ -41,7 +41,7 @@ class AppVersionConfig {
   // ---------------------------------------------------------------------------
   // 2. CATATAN RILIS (CHANGELOG)
   // ---------------------------------------------------------------------------
-  static const String releaseSubtitle = 'Major Release - Desember 2026';
+  static const String releaseSubtitle = 'Stable Release - Desember 2026';
   static const String releaseBadge = 'Stable Version';
 
   static const List<ChangelogEntry> newFeatures = [
