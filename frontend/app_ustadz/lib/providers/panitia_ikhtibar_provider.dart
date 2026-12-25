@@ -384,5 +384,160 @@ class PanitiaIkhtibarProvider extends ChangeNotifier {
       return false;
     }
   }
+
+  // =========================================================================
+  // 4. STATE: CATATAN EVALUASI JALANNYA IKHTIBAR
+  // =========================================================================
+  EvaluasiIkhtibarResponse? _evaluasiData;
+  bool _isLoadingEvaluasi = false;
+  bool _isSavingEvaluasi = false;
+  String? _evaluasiError;
+  String _filterEvaluasiTahap = 'pra_acara'; // pra_acara | saat_acara | pasca_acara
+  int? _filterEvaluasiDivisiId; // null = semua, -1 = BPH, >0 = divisiId
+
+  EvaluasiIkhtibarResponse? get evaluasiData => _evaluasiData;
+  List<EvaluasiIkhtibarItem> get evaluasiItems => _evaluasiData?.items ?? [];
+  EvaluasiIkhtibarSummary? get evaluasiSummary => _evaluasiData?.summary;
+  List<EvaluasiDivisiOption> get evaluasiDivisiList =>
+      _evaluasiData?.daftarDivisi ?? [];
+  bool get isLoadingEvaluasi => _isLoadingEvaluasi;
+  bool get isSavingEvaluasi => _isSavingEvaluasi;
+  String? get evaluasiError => _evaluasiError;
+  String get filterEvaluasiTahap => _filterEvaluasiTahap;
+  int? get filterEvaluasiDivisiId => _filterEvaluasiDivisiId;
+
+  Future<void> setFilterEvaluasiTahap(String tahap) async {
+    if (_filterEvaluasiTahap == tahap) return;
+    _filterEvaluasiTahap = tahap;
+    notifyListeners();
+    await fetchEvaluasiList();
+  }
+
+  Future<void> setFilterEvaluasiDivisi(int? divisiFilter) async {
+    if (_filterEvaluasiDivisiId == divisiFilter) return;
+    _filterEvaluasiDivisiId = divisiFilter;
+    notifyListeners();
+    await fetchEvaluasiList();
+  }
+
+  Future<void> fetchEvaluasiList({int? tahunId}) async {
+    try {
+      _isLoadingEvaluasi = true;
+      _evaluasiError = null;
+      notifyListeners();
+
+      final isBphFilter = _filterEvaluasiDivisiId == -1;
+      final isUstadzFilter = _filterEvaluasiDivisiId == -2;
+      final divisiId =
+          (_filterEvaluasiDivisiId != null && _filterEvaluasiDivisiId! > 0)
+              ? _filterEvaluasiDivisiId
+              : null;
+
+      _evaluasiData = await _repo.getEvaluasiList(
+        tahunId: tahunId,
+        tahap: _filterEvaluasiTahap,
+        kelompok: isBphFilter ? 'BPH' : (isUstadzFilter ? 'Ustadz' : null),
+        divisiId: divisiId,
+      );
+    } catch (e) {
+      _evaluasiError = e.toString().replaceFirst('Exception: ', '');
+    } finally {
+      _isLoadingEvaluasi = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> simpanEvaluasi({
+    required String tahap,
+    required String judul,
+    required String catatanEvaluasi,
+    String? saranPerbaikan,
+    int? divisiId,
+    String? tanggalEvaluasi,
+    int? tahunId,
+  }) async {
+    try {
+      _isSavingEvaluasi = true;
+      _evaluasiError = null;
+      notifyListeners();
+
+      await _repo.simpanEvaluasi(
+        tahap: tahap,
+        judul: judul,
+        catatanEvaluasi: catatanEvaluasi,
+        saranPerbaikan: saranPerbaikan,
+        divisiId: divisiId,
+        tanggalEvaluasi: tanggalEvaluasi,
+      );
+
+      _filterEvaluasiTahap = tahap;
+      await fetchEvaluasiList(tahunId: tahunId);
+      return true;
+    } catch (e) {
+      _evaluasiError = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return false;
+    } finally {
+      _isSavingEvaluasi = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> updateEvaluasi({
+    required int id,
+    required String tahap,
+    required String judul,
+    required String catatanEvaluasi,
+    String? saranPerbaikan,
+    int? divisiId,
+    String? tanggalEvaluasi,
+    int? tahunId,
+  }) async {
+    try {
+      _isSavingEvaluasi = true;
+      _evaluasiError = null;
+      notifyListeners();
+
+      await _repo.updateEvaluasi(
+        id: id,
+        tahap: tahap,
+        judul: judul,
+        catatanEvaluasi: catatanEvaluasi,
+        saranPerbaikan: saranPerbaikan,
+        divisiId: divisiId,
+        tanggalEvaluasi: tanggalEvaluasi,
+      );
+
+      _filterEvaluasiTahap = tahap;
+      await fetchEvaluasiList(tahunId: tahunId);
+      return true;
+    } catch (e) {
+      _evaluasiError = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return false;
+    } finally {
+      _isSavingEvaluasi = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> hapusEvaluasi(int id, {int? tahunId}) async {
+    try {
+      _isSavingEvaluasi = true;
+      _evaluasiError = null;
+      notifyListeners();
+
+      await _repo.hapusEvaluasi(id);
+      await fetchEvaluasiList(tahunId: tahunId);
+      return true;
+    } catch (e) {
+      _evaluasiError = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return false;
+    } finally {
+      _isSavingEvaluasi = false;
+      notifyListeners();
+    }
+  }
 }
 

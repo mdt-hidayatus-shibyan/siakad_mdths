@@ -409,5 +409,129 @@ class PanitiaIkhtibarRepository {
       throw Exception(_extractDioError(e, 'Gagal menghapus SPJ'));
     }
   }
+
+  // =========================================================================
+  // 5. CATATAN EVALUASI JALANNYA IKHTIBAR (PRA, SAAT, PASCA ACARA)
+  // =========================================================================
+
+  Future<EvaluasiIkhtibarResponse> getEvaluasiList({
+    int? tahunId,
+    String? tahap,
+    int? divisiId,
+    String? kelompok,
+  }) async {
+    try {
+      final queryParams = <String, dynamic>{};
+      if (tahunId != null) queryParams['tahun_id'] = tahunId;
+      if (tahap != null && tahap.isNotEmpty) queryParams['tahap'] = tahap;
+      if (kelompok != null && kelompok.isNotEmpty) {
+        queryParams['kelompok'] = kelompok;
+      }
+      if (divisiId != null && divisiId > 0) {
+        queryParams['divisi_id'] = divisiId;
+      }
+
+      final response = await _client.dio.get(
+        ApiConstants.panitiaIkhtibarEvaluasiList,
+        queryParameters: queryParams,
+      );
+
+      if (response.statusCode == 200 && response.data['success'] == true) {
+        return EvaluasiIkhtibarResponse.fromJson(response.data['data']);
+      } else {
+        throw Exception(
+          response.data['message'] ?? 'Gagal memuat catatan evaluasi ikhtibar',
+        );
+      }
+    } on DioException catch (e) {
+      throw Exception(
+        _extractDioError(e, 'Gagal memuat catatan evaluasi ikhtibar'),
+      );
+    }
+  }
+
+  Future<void> simpanEvaluasi({
+    required String tahap,
+    required String judul,
+    required String catatanEvaluasi,
+    String? saranPerbaikan,
+    int? divisiId,
+    String? tanggalEvaluasi,
+  }) async {
+    try {
+      final response = await _client.dio.post(
+        ApiConstants.panitiaIkhtibarEvaluasiSimpan,
+        data: {
+          'tahap': tahap,
+          'judul': judul,
+          'catatan_evaluasi': catatanEvaluasi,
+          if (saranPerbaikan != null && saranPerbaikan.trim().isNotEmpty)
+            'saran_perbaikan': saranPerbaikan.trim(),
+          if (divisiId != null) 'divisi_id': divisiId,
+          if (tanggalEvaluasi != null && tanggalEvaluasi.isNotEmpty)
+            'tanggal_evaluasi': tanggalEvaluasi,
+        },
+      );
+
+      if (response.statusCode != 200 || response.data['success'] != true) {
+        throw Exception(
+          response.data['message'] ?? 'Gagal menyimpan catatan evaluasi',
+        );
+      }
+    } on DioException catch (e) {
+      throw Exception(_extractDioError(e, 'Gagal menyimpan catatan evaluasi'));
+    }
+  }
+
+  Future<void> updateEvaluasi({
+    required int id,
+    required String tahap,
+    required String judul,
+    required String catatanEvaluasi,
+    String? saranPerbaikan,
+    int? divisiId,
+    String? tanggalEvaluasi,
+  }) async {
+    try {
+      final response = await _client.dio.post(
+        '${ApiConstants.panitiaIkhtibarEvaluasiUpdate}/$id',
+        data: {
+          'tahap': tahap,
+          'judul': judul,
+          'catatan_evaluasi': catatanEvaluasi,
+          'saran_perbaikan': saranPerbaikan?.trim(),
+          'divisi_id': divisiId,
+          if (tanggalEvaluasi != null && tanggalEvaluasi.isNotEmpty)
+            'tanggal_evaluasi': tanggalEvaluasi,
+        },
+      );
+
+      if (response.statusCode != 200 || response.data['success'] != true) {
+        throw Exception(
+          response.data['message'] ?? 'Gagal memperbarui catatan evaluasi',
+        );
+      }
+    } on DioException catch (e) {
+      throw Exception(
+        _extractDioError(e, 'Gagal memperbarui catatan evaluasi'),
+      );
+    }
+  }
+
+  Future<void> hapusEvaluasi(int id) async {
+    try {
+      final response = await _client.dio.delete(
+        '${ApiConstants.panitiaIkhtibarEvaluasiHapus}/$id',
+      );
+
+      if (response.statusCode != 200 || response.data['success'] != true) {
+        throw Exception(
+          response.data['message'] ?? 'Gagal menghapus catatan evaluasi',
+        );
+      }
+    } on DioException catch (e) {
+      throw Exception(_extractDioError(e, 'Gagal menghapus catatan evaluasi'));
+    }
+  }
 }
 

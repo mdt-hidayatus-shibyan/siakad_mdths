@@ -596,3 +596,160 @@ class SpjIkhtibarItem {
   }
 }
 
+class EvaluasiDivisiOption {
+  final int id;
+  final String kodeDivisi;
+  final String namaDivisi;
+
+  EvaluasiDivisiOption({
+    required this.id,
+    required this.kodeDivisi,
+    required this.namaDivisi,
+  });
+
+  factory EvaluasiDivisiOption.fromJson(Map<String, dynamic> json) {
+    return EvaluasiDivisiOption(
+      id: json['id'] ?? 0,
+      kodeDivisi: json['kode_divisi']?.toString() ?? '',
+      namaDivisi: json['nama_divisi']?.toString() ?? '-',
+    );
+  }
+}
+
+class EvaluasiIkhtibarSummary {
+  final int total;
+  final int praAcara;
+  final int saatAcara;
+  final int pascaAcara;
+
+  EvaluasiIkhtibarSummary({
+    required this.total,
+    required this.praAcara,
+    required this.saatAcara,
+    required this.pascaAcara,
+  });
+
+  factory EvaluasiIkhtibarSummary.fromJson(Map<String, dynamic> json) {
+    return EvaluasiIkhtibarSummary(
+      total: json['total'] ?? 0,
+      praAcara: json['pra_acara'] ?? 0,
+      saatAcara: json['saat_acara'] ?? 0,
+      pascaAcara: json['pasca_acara'] ?? 0,
+    );
+  }
+}
+
+class EvaluasiIkhtibarItem {
+  final int id;
+  final String tahap; // pra_acara | saat_acara | pasca_acara
+  final String tahapLabel;
+  final String kelompokPengisi; // BPH | Divisi
+  final String jabatanPengisi;
+  final int? divisiId;
+  final String? namaDivisi;
+  final String judul;
+  final String catatanEvaluasi;
+  final String? saranPerbaikan;
+  final String? tanggalEvaluasi;
+  final String tanggalEvaluasiLabel;
+  final String penginputNama;
+  final String diperbaruiLabel;
+  final bool canEdit;
+
+  EvaluasiIkhtibarItem({
+    required this.id,
+    required this.tahap,
+    required this.tahapLabel,
+    required this.kelompokPengisi,
+    required this.jabatanPengisi,
+    this.divisiId,
+    this.namaDivisi,
+    required this.judul,
+    required this.catatanEvaluasi,
+    this.saranPerbaikan,
+    this.tanggalEvaluasi,
+    required this.tanggalEvaluasiLabel,
+    required this.penginputNama,
+    required this.diperbaruiLabel,
+    this.canEdit = false,
+  });
+
+  factory EvaluasiIkhtibarItem.fromJson(Map<String, dynamic> json) {
+    final rawSaran = json['saran_perbaikan']?.toString().trim();
+    return EvaluasiIkhtibarItem(
+      id: json['id'] ?? 0,
+      tahap: json['tahap']?.toString() ?? 'pra_acara',
+      tahapLabel: json['tahap_label']?.toString() ?? 'Pra Acara',
+      kelompokPengisi: json['kelompok_pengisi']?.toString() ?? 'BPH',
+      jabatanPengisi: json['jabatan_pengisi']?.toString() ?? '-',
+      divisiId: json['divisi_id'],
+      namaDivisi: json['nama_divisi']?.toString(),
+      judul: json['judul']?.toString() ?? '-',
+      catatanEvaluasi: json['catatan_evaluasi']?.toString() ?? '',
+      saranPerbaikan: (rawSaran != null && rawSaran.isNotEmpty)
+          ? rawSaran
+          : null,
+      tanggalEvaluasi: json['tanggal_evaluasi']?.toString(),
+      tanggalEvaluasiLabel: json['tanggal_evaluasi_label']?.toString() ?? '-',
+      penginputNama: json['penginput_nama']?.toString() ?? '-',
+      diperbaruiLabel: json['diperbarui_label']?.toString() ?? '-',
+      canEdit: json['can_edit'] == true || json['can_edit'] == 1,
+    );
+  }
+}
+
+class EvaluasiIkhtibarResponse {
+  final String ikhtibarKe;
+  final String namaKegiatan;
+  final bool canInput;
+  final bool isBph;
+  final bool isKoordinator;
+  final String userKelompok;
+  final String userJabatan;
+  final int? userDivisiId;
+  final String? userNamaDivisi;
+  final EvaluasiIkhtibarSummary summary;
+  final List<EvaluasiDivisiOption> daftarDivisi;
+  final List<EvaluasiIkhtibarItem> items;
+
+  EvaluasiIkhtibarResponse({
+    required this.ikhtibarKe,
+    required this.namaKegiatan,
+    required this.canInput,
+    required this.isBph,
+    required this.isKoordinator,
+    this.userKelompok = 'Ustadz',
+    required this.userJabatan,
+    this.userDivisiId,
+    this.userNamaDivisi,
+    required this.summary,
+    required this.daftarDivisi,
+    required this.items,
+  });
+
+  factory EvaluasiIkhtibarResponse.fromJson(Map<String, dynamic> json) {
+    final divList = json['daftar_divisi'] as List? ?? [];
+    final itemList = json['items'] as List? ?? [];
+    return EvaluasiIkhtibarResponse(
+      ikhtibarKe: json['ikhtibar_ke']?.toString() ?? '52 Th',
+      namaKegiatan:
+          json['nama_kegiatan']?.toString() ?? 'Ikhtibar & Haflah Akhirussanah',
+      canInput: json['can_input'] == true || json['can_input'] == 1,
+      isBph: json['is_bph'] == true || json['is_bph'] == 1,
+      isKoordinator:
+          json['is_koordinator'] == true || json['is_koordinator'] == 1,
+      userKelompok: json['user_kelompok']?.toString() ?? 'Ustadz',
+      userJabatan: json['user_jabatan']?.toString() ?? 'Dewan Ustadz',
+      userDivisiId: json['user_divisi_id'],
+      userNamaDivisi: json['user_nama_divisi']?.toString(),
+      summary: EvaluasiIkhtibarSummary.fromJson(json['summary'] ?? {}),
+      daftarDivisi: divList
+          .map((e) => EvaluasiDivisiOption.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      items: itemList
+          .map((e) => EvaluasiIkhtibarItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+

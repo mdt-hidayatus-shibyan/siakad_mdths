@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Administrator;
 use App\Models\Ikhtibar\DivisiIkhtibar;
+use App\Models\Ikhtibar\EvaluasiIkhtibar;
 use App\Models\Ikhtibar\KegiatanIkhtibar;
 use App\Models\Ikhtibar\PanitiaIkhtibar;
 use App\Models\Ikhtibar\PembayaranTagihanIkhtibar;
@@ -59,15 +60,19 @@ class PanitiaIkhtibarApiController extends Controller
         $user = $user ?: \Illuminate\Support\Facades\Auth::user();
         if (!$user) {
             return [
-                'isAdmin'   => false,
-                'panitia'   => null,
-                'isBph'     => false,
-                'isDivisi'  => false,
-                'divisiId'  => null,
+                'isAdmin'          => false,
+                'isUstadz'         => false,
+                'panitia'          => null,
+                'isBph'            => false,
+                'isDivisi'         => false,
+                'isKoordinator'    => false,
+                'canInputEvaluasi' => false,
+                'divisiId'         => null,
             ];
         }
 
         $isAdmin = method_exists($user, 'hasAnyRole') && $user->hasAnyRole(['administrator', 'staff']);
+        $isUstadz = (bool) $user->ustadz;
 
         $panitia = null;
         if ($user->ustadz) {
@@ -80,13 +85,18 @@ class PanitiaIkhtibarApiController extends Controller
 
         $isBph = $isAdmin || ($panitia && strtoupper($panitia->kelompok_jabatan) === 'BPH');
         $isDivisi = ($panitia && strtoupper($panitia->kelompok_jabatan) === 'DIVISI');
+        $isKoordinator = $isDivisi && str_contains(strtolower((string) ($panitia?->jabatan ?? '')), 'koordinator');
+        $canInputEvaluasi = $isAdmin || $isBph || $isDivisi || $isUstadz;
 
         return [
-            'isAdmin'   => $isAdmin,
-            'panitia'   => $panitia,
-            'isBph'     => $isBph,
-            'isDivisi'  => $isDivisi,
-            'divisiId'  => $panitia?->divisi_ikhtibar_id,
+            'isAdmin'          => $isAdmin,
+            'isUstadz'         => $isUstadz,
+            'panitia'          => $panitia,
+            'isBph'            => $isBph,
+            'isDivisi'         => $isDivisi,
+            'isKoordinator'    => $isKoordinator,
+            'canInputEvaluasi' => $canInputEvaluasi,
+            'divisiId'         => $panitia?->divisi_ikhtibar_id,
         ];
     }
 
@@ -226,6 +236,7 @@ class PanitiaIkhtibarApiController extends Controller
                 'is_panitia'          => true,
                 'is_bph'              => $ctx['isBph'],
                 'is_divisi'           => $ctx['isDivisi'],
+                'is_koordinator'      => $ctx['isKoordinator'],
                 'kelompok_jabatan'    => $ctx['isBph'] ? 'BPH' : 'Divisi',
                 'jabatan'             => $ctx['panitia']?->jabatan ?? ($ctx['isAdmin'] ? 'Administrator' : '-'),
                 'nama_divisi'         => $ctx['panitia']?->divisi?->nama_divisi,
@@ -239,6 +250,7 @@ class PanitiaIkhtibarApiController extends Controller
                 'can_access_kasir'    => $ctx['isBph'],
                 'can_access_laporan'  => $ctx['isBph'],
                 'can_access_pagu_spj' => true,
+                'can_access_evaluasi' => $ctx['canInputEvaluasi'],
             ]
         ], 200);
     }
@@ -1317,6 +1329,274 @@ class PanitiaIkhtibarApiController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Data SPJ pengeluaran berhasil dihapus.',
+        ], 200);
+    }
+
+    // =========================================================================
+    // 5. CATATAN EVALUASI JALANNYA IKHTIBAR (PRA, SAAT, PASCA ACARA)
+    // =========================================================================
+
+    /**
+     * Daftar Catatan Evaluasi Ikhtibar (Pra Acara, Saat Acara, Pasca Acara)
+     * GET /api/panitia-ikhtibar/evaluasi/list
+     */
+    public function getEvaluasiList(Request $request)
+    {
+        $user = $request->user();
+        $tahunId = $this->getTahunId($request);
+        $kegiatan = $this->getKegiatanIkhtibar($tahunId);
+        $ctx = $this->getPanitiaContext($user, $tahunId);
+
+        if (!$ctx['isAdmin'] && !$ctx['panitia'] && !$ctx['isUstadz']) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Hanya Ustadz atau Panitia Ikhtibar yang dapat melihat catatan evaluasi.',
+            ], 403);
+        }
+
+        $tahap = $request->query('tahap');
+        $divisiId = $request->query('divisi_id');
+        $kelompok = $request->query('kelompok');
+
+        $baseQuery = EvaluasiIkhtibar::where('tahun_pelajaran_id', $tahunId)
+            ->where('kegiatan_ikhtibar_id', $kegiatan->id);
+
+        $summary = [
+            'total'       => (clone $baseQuery)->count(),
+            'pra_acara'   => (clone $baseQuery)->where('tahap', 'pra_acara')->count(),
+            'saat_acara'  => (clone $baseQuery)->where('tahap', 'saat_acara')->count(),
+            'pasca_acara' => (clone $baseQuery)->where('tahap', 'pasca_acara')->count(),
+        ];
+
+        $query = (clone $baseQuery)
+            ->with(['divisi', 'ustadz', 'penginput.ustadz'])
+            ->orderByDesc('tanggal_evaluasi')
+            ->orderByDesc('id');
+
+        if (in_array($tahap, ['pra_acara', 'saat_acara', 'pasca_acara'], true)) {
+            $query->where('tahap', $tahap);
+        }
+
+        if (in_array($kelompok, ['BPH', 'Divisi', 'Ustadz'], true)) {
+            $query->where('kelompok_pengisi', $kelompok);
+        } elseif ($divisiId !== null && $divisiId !== '' && (int) $divisiId > 0) {
+            $query->where('divisi_ikhtibar_id', (int) $divisiId);
+        }
+
+        $items = $query->get()->map(function (EvaluasiIkhtibar $e) use ($user, $ctx) {
+            $isOwner = $user && ((int) $e->diinput_oleh === (int) $user->id);
+            $canEdit = $ctx['isAdmin'] || $isOwner;
+
+            return [
+                'id'                      => $e->id,
+                'tahap'                   => $e->tahap,
+                'tahap_label'             => $e->tahap_label,
+                'kelompok_pengisi'        => $e->kelompok_pengisi,
+                'jabatan_pengisi'         => $e->jabatan_pengisi ?? ($e->kelompok_pengisi === 'BPH' ? 'BPH' : 'Koordinator Divisi'),
+                'divisi_id'               => $e->divisi_ikhtibar_id,
+                'nama_divisi'             => $e->divisi?->nama_divisi,
+                'judul'                   => $e->judul,
+                'catatan_evaluasi'        => $e->catatan_evaluasi,
+                'saran_perbaikan'         => $e->saran_perbaikan,
+                'tanggal_evaluasi'        => $e->tanggal_evaluasi?->format('Y-m-d'),
+                'tanggal_evaluasi_label'  => $e->tanggal_evaluasi
+                    ? Carbon::parse($e->tanggal_evaluasi)->locale('id')->translatedFormat('d M Y')
+                    : ($e->created_at ? Carbon::parse($e->created_at)->locale('id')->translatedFormat('d M Y') : '-'),
+                'penginput_nama'          => $e->nama_penginput,
+                'diperbarui_label'        => $e->updated_at
+                    ? Carbon::parse($e->updated_at)->locale('id')->translatedFormat('d M Y, H:i')
+                    : '-',
+                'can_edit'                => $canEdit,
+            ];
+        })->values();
+
+        $daftarDivisi = DivisiIkhtibar::where('kegiatan_ikhtibar_id', $kegiatan->id)
+            ->where('is_active', true)
+            ->orderBy('urutan', 'asc')
+            ->orderBy('id', 'asc')
+            ->get()
+            ->map(fn ($d) => [
+                'id'          => $d->id,
+                'kode_divisi' => $d->kode_divisi,
+                'nama_divisi' => $d->nama_divisi,
+            ])
+            ->values();
+
+        $userKelompok = $ctx['isBph'] ? 'BPH' : ($ctx['isDivisi'] ? 'Divisi' : 'Ustadz');
+        $userJabatan = $ctx['panitia']?->jabatan
+            ?? ($ctx['isAdmin'] ? 'Administrator' : 'Dewan Ustadz');
+
+        return response()->json([
+            'success' => true,
+            'data'    => [
+                'ikhtibar_ke'       => $kegiatan->ikhtibar_ke ?? '52 Th',
+                'nama_kegiatan'     => $kegiatan->nama_kegiatan ?? 'Ikhtibar & Haflah Akhirussanah',
+                'can_input'         => $ctx['canInputEvaluasi'],
+                'is_bph'            => $ctx['isBph'],
+                'is_koordinator'    => $ctx['isKoordinator'],
+                'user_kelompok'     => $userKelompok,
+                'user_jabatan'      => $userJabatan,
+                'user_divisi_id'    => $ctx['divisiId'],
+                'user_nama_divisi'  => $ctx['panitia']?->divisi?->nama_divisi,
+                'summary'           => $summary,
+                'daftar_divisi'     => $daftarDivisi,
+                'items'             => $items,
+            ],
+        ], 200);
+    }
+
+    /**
+     * Simpan Catatan Evaluasi Ikhtibar Baru (Seluruh Ustadz & Panitia Ikhtibar)
+     * POST /api/panitia-ikhtibar/evaluasi/simpan
+     */
+    public function simpanEvaluasi(Request $request)
+    {
+        $user = $request->user();
+        $tahunId = $this->getTahunId($request);
+        $kegiatan = $this->getKegiatanIkhtibar($tahunId);
+        $ctx = $this->getPanitiaContext($user, $tahunId);
+
+        if (!$ctx['canInputEvaluasi']) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya Ustadz atau Panitia Ikhtibar yang dapat mengisi catatan evaluasi ikhtibar.',
+            ], 403);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'tahap'            => 'required|in:pra_acara,saat_acara,pasca_acara',
+            'judul'            => 'required|string|max:200',
+            'catatan_evaluasi' => 'required|string|max:3000',
+            'saran_perbaikan'  => 'nullable|string|max:2000',
+            'divisi_id'        => 'nullable|exists:divisi_ikhtibars,id',
+            'tanggal_evaluasi' => 'nullable|date',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Data catatan evaluasi belum lengkap atau tidak valid.',
+                'errors'  => $validator->errors(),
+            ], 422);
+        }
+
+        if ($request->exists('divisi_id')) {
+            $divisiId = $request->filled('divisi_id') ? (int) $request->divisi_id : null;
+        } else {
+            $divisiId = $ctx['isDivisi'] ? $ctx['divisiId'] : null;
+        }
+
+        $kelompokPengisi = $ctx['isBph'] ? 'BPH' : ($ctx['isDivisi'] ? 'Divisi' : 'Ustadz');
+        $jabatanPengisi = $ctx['panitia']?->jabatan
+            ?? ($ctx['isAdmin'] ? 'Administrator' : 'Dewan Ustadz');
+
+        $evaluasi = EvaluasiIkhtibar::create([
+            'kegiatan_ikhtibar_id' => $kegiatan->id,
+            'tahun_pelajaran_id'   => $tahunId,
+            'tahap'                => $request->tahap,
+            'kelompok_pengisi'     => $kelompokPengisi,
+            'jabatan_pengisi'      => $jabatanPengisi,
+            'divisi_ikhtibar_id'   => $divisiId,
+            'panitia_ikhtibar_id'  => $ctx['panitia']?->id,
+            'ustadz_id'            => $user?->ustadz?->id,
+            'diinput_oleh'         => $user->id,
+            'judul'                => trim((string) $request->judul),
+            'catatan_evaluasi'     => trim((string) $request->catatan_evaluasi),
+            'saran_perbaikan'      => filled($request->saran_perbaikan) ? trim((string) $request->saran_perbaikan) : null,
+            'tanggal_evaluasi'     => $request->filled('tanggal_evaluasi') ? $request->tanggal_evaluasi : now()->format('Y-m-d'),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Catatan evaluasi ikhtibar berhasil disimpan.',
+            'data'    => [
+                'id'    => $evaluasi->id,
+                'tahap' => $evaluasi->tahap,
+            ],
+        ], 200);
+    }
+
+    /**
+     * Perbarui Catatan Evaluasi Ikhtibar (Pemilik atau Admin)
+     * POST /api/panitia-ikhtibar/evaluasi/update/{id}
+     */
+    public function updateEvaluasi(Request $request, $id)
+    {
+        $evaluasi = EvaluasiIkhtibar::findOrFail($id);
+        $user = $request->user();
+        $tahunId = $evaluasi->tahun_pelajaran_id ?? $this->getTahunId($request);
+        $ctx = $this->getPanitiaContext($user, $tahunId);
+
+        $isOwner = $user && ((int) $evaluasi->diinput_oleh === (int) $user->id);
+        if (!$ctx['isAdmin'] && !($ctx['canInputEvaluasi'] && $isOwner)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda hanya dapat mengubah catatan evaluasi yang Anda buat sendiri.',
+            ], 403);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'tahap'            => 'required|in:pra_acara,saat_acara,pasca_acara',
+            'judul'            => 'required|string|max:200',
+            'catatan_evaluasi' => 'required|string|max:3000',
+            'saran_perbaikan'  => 'nullable|string|max:2000',
+            'divisi_id'        => 'nullable|exists:divisi_ikhtibars,id',
+            'tanggal_evaluasi' => 'nullable|date',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Data catatan evaluasi belum lengkap atau tidak valid.',
+                'errors'  => $validator->errors(),
+            ], 422);
+        }
+
+        $divisiId = $request->filled('divisi_id') ? (int) $request->divisi_id : null;
+
+        $evaluasi->update([
+            'tahap'              => $request->tahap,
+            'divisi_ikhtibar_id' => $divisiId,
+            'judul'              => trim((string) $request->judul),
+            'catatan_evaluasi'   => trim((string) $request->catatan_evaluasi),
+            'saran_perbaikan'    => filled($request->saran_perbaikan) ? trim((string) $request->saran_perbaikan) : null,
+            'tanggal_evaluasi'   => $request->filled('tanggal_evaluasi') ? $request->tanggal_evaluasi : $evaluasi->tanggal_evaluasi,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Catatan evaluasi ikhtibar berhasil diperbarui.',
+            'data'    => [
+                'id'    => $evaluasi->id,
+                'tahap' => $evaluasi->tahap,
+            ],
+        ], 200);
+    }
+
+    /**
+     * Hapus Catatan Evaluasi Ikhtibar (Pemilik atau Admin)
+     * DELETE /api/panitia-ikhtibar/evaluasi/{id}
+     */
+    public function hapusEvaluasi(Request $request, $id)
+    {
+        $evaluasi = EvaluasiIkhtibar::findOrFail($id);
+        $user = $request->user();
+        $tahunId = $evaluasi->tahun_pelajaran_id ?? $this->getTahunId($request);
+        $ctx = $this->getPanitiaContext($user, $tahunId);
+
+        $isOwner = $user && ((int) $evaluasi->diinput_oleh === (int) $user->id);
+        if (!$ctx['isAdmin'] && !($ctx['canInputEvaluasi'] && $isOwner)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda hanya dapat menghapus catatan evaluasi yang Anda buat sendiri.',
+            ], 403);
+        }
+
+        $evaluasi->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Catatan evaluasi ikhtibar berhasil dihapus.',
         ], 200);
     }
 }

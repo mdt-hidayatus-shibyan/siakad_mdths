@@ -76,6 +76,7 @@ use App\Http\Controllers\Ikhtibar\PanitiaIkhtibarController;
 use App\Http\Controllers\Ikhtibar\TagihanIkhtibarController;
 use App\Http\Controllers\Ikhtibar\PaguDivisiIkhtibarController;
 use App\Http\Controllers\Ikhtibar\SpjIkhtibarController;
+use App\Http\Controllers\Ikhtibar\EvaluasiIkhtibarController;
 
 // 6. Kesekretariatan & Arsip Controllers
 use App\Http\Controllers\Kepengurusan\JabatanPengurusController;
@@ -912,6 +913,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/{id}/verifikasi', [SpjIkhtibarController::class, 'verifikasi'])->name('verifikasi');
         Route::delete('/{id}', [SpjIkhtibarController::class, 'destroy'])->name('destroy');
         Route::get('/cetak-lpj/{kegiatanId}', [SpjIkhtibarController::class, 'cetakLpj'])->name('cetak-lpj');
+    });
+
+    // 7. Catatan Evaluasi Jalannya Ikhtibar (Pra, Saat & Pasca Acara)
+    Route::prefix('evaluasi-ikhtibar')->name('evaluasi-ikhtibar.')->group(function () {
+        Route::get('/', [EvaluasiIkhtibarController::class, 'index'])->name('index');
+        Route::post('/store', [EvaluasiIkhtibarController::class, 'store'])->name('store');
+        Route::get('/cetak', [EvaluasiIkhtibarController::class, 'cetak'])->name('cetak');
+        Route::get('/{id}', [EvaluasiIkhtibarController::class, 'show'])->name('show');
+        Route::put('/{id}', [EvaluasiIkhtibarController::class, 'update'])->name('update');
+        Route::delete('/{id}', [EvaluasiIkhtibarController::class, 'destroy'])->name('destroy');
     });
 
 

@@ -41,8 +41,8 @@ class AppVersionConfig {
   // ---------------------------------------------------------------------------
   static const String appTitle = 'Ustadz - MDTHS';
   static const String appSubtitle = 'MDT Hidayatus Shibyan';
-  static const String version = '3.7.1';
-  static const String buildNumber = '2026.12.15';
+  static const String version = '3.7.2';
+  static const String buildNumber = '2026.12.25';
   static const String releaseDate = 'Desember 2026';
   static const String statusBadge = 'Versi Stabil';
   static const bool isLatest = true;
@@ -69,6 +69,11 @@ class AppVersionConfig {
       title: 'Catatan Wali Ruangan',
       description:
           'Fitur ini memungkinkan Wali Ruangan untuk menambahkan catatan khusus terkait murid, yang dapat digunakan untuk evaluasi dan tindak lanjut pembelajaran.',
+    ),
+    ChangelogEntry(
+      title: 'Catatan Evaluasi Ikhtibar',
+      description:
+          'Fitur ini memungkinkan BPH dan Koordinator Divisi untuk menambahkan catatan evaluasi ikhtibar terkait jalannya Ikhtibar, yang dapat digunakan untuk evaluasi dan tindak lanjut kegiatan.',
     ),
   ];
 

@@ -37,6 +37,10 @@ class UserModel {
       isPanitiaIkhtibar && (kelompokJabatanIkhtibar?.toUpperCase() == 'BPH');
   bool get isDivisiIkhtibar =>
       isPanitiaIkhtibar && (kelompokJabatanIkhtibar?.toUpperCase() == 'DIVISI');
+  bool get isKoordinatorDivisiIkhtibar =>
+      isDivisiIkhtibar &&
+      (jabatanIkhtibar?.toLowerCase().contains('koordinator') ?? false);
+  bool get canInputEvaluasiIkhtibar => true;
   String get ikhtibarTitle => 'Kepanitiaan Ikhtibar ke-${ikhtibarKe ?? ""}';
 
   UserModel({

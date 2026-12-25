@@ -166,6 +166,14 @@ class ApiConstants {
   static const String panitiaIkhtibarSpjSimpan = '/panitia-ikhtibar/spj/simpan';
   static const String panitiaIkhtibarSpjUpdate = '/panitia-ikhtibar/spj/update';
   static const String panitiaIkhtibarSpjHapus = '/panitia-ikhtibar/spj';
+  static const String panitiaIkhtibarEvaluasiList =
+      '/panitia-ikhtibar/evaluasi/list';
+  static const String panitiaIkhtibarEvaluasiSimpan =
+      '/panitia-ikhtibar/evaluasi/simpan';
+  static const String panitiaIkhtibarEvaluasiUpdate =
+      '/panitia-ikhtibar/evaluasi/update';
+  static const String panitiaIkhtibarEvaluasiHapus =
+      '/panitia-ikhtibar/evaluasi';
 
   /// Format URL foto/gambar dari backend agar cocok dengan host yang aktif.
   /// Menghindari kegagalan koneksi ketika backend mengembalikan host 'localhost' / '127.0.0.1'

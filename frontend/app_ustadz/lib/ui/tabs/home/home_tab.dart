@@ -39,6 +39,7 @@ import '../panitia_imni/nilai_imni_screen.dart';
 import '../panitia_ikhtibar/kasir_ikhtibar_screen.dart';
 import '../panitia_ikhtibar/laporan_ikhtibar_screen.dart';
 import '../panitia_ikhtibar/pengeluaran_spj_ikhtibar_screen.dart';
+import '../panitia_ikhtibar/evaluasi_ikhtibar_screen.dart';
 import '../../../core/storage/storage_service.dart';
 import 'widgets/customizable_menu_grid.dart';
 
@@ -95,6 +96,7 @@ class _HomeTabState extends State<HomeTab> {
     'ikhtibar_kasir',
     'ikhtibar_laporan',
     'ikhtibar_spj',
+    'ikhtibar_evaluasi',
   ];
 
   List<String> _menuCepatOrder = List.from(_defaultMenuCepatOrder);
@@ -1193,57 +1195,64 @@ class _HomeTabState extends State<HomeTab> {
                 const SizedBox(height: 18),
               ],
 
-              // Menu Tambahan Khusus Kepanitiaan Ikhtibar
-              if (user?.isPanitiaIkhtibar ?? false) ...[
+              // Menu Kepanitiaan Ikhtibar (Tampil untuk semua Ustadz: Evaluasi Ikhtibar terbuka untuk semua, Kasir/Laporan/SPJ khusus Panitia)
+              if (user != null) ...[
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.celebration_rounded,
-                          size: 19,
-                          color: isDark
-                              ? AppColors.primaryDark
-                              : AppColors.primaryLight,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Kepanitiaan Ikhtibar ke ${user?.ikhtibarKe ?? ""}',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.celebration_rounded,
+                            size: 19,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              (user.ikhtibarKe != null &&
+                                      user.ikhtibarKe!.trim().isNotEmpty)
+                                  ? 'Kepanitiaan Ikhtibar ke ${user.ikhtibarKe}'
+                                  : 'Kepanitiaan Ikhtibar',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color:
-                            (isDark
-                                    ? AppColors.primaryDark
-                                    : AppColors.primaryLight)
-                                .withValues(alpha: 0.15),
+                        color: Theme.of(context)
+                            .colorScheme
+                            .primary
+                            .withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        user?.jabatanIkhtibar != null &&
-                                user!.jabatanIkhtibar!.isNotEmpty
-                            ? (user.isDivisiIkhtibar &&
-                                      user.namaDivisiIkhtibar != null
-                                  ? '${user.jabatanIkhtibar} (${user.namaDivisiIkhtibar})'
-                                  : user.jabatanIkhtibar!)
-                            : 'Panitia Ikhtibar',
+                        user.isPanitiaIkhtibar
+                            ? (user.jabatanIkhtibar != null &&
+                                      user.jabatanIkhtibar!.isNotEmpty
+                                  ? (user.isDivisiIkhtibar &&
+                                            user.namaDivisiIkhtibar != null
+                                        ? '${user.jabatanIkhtibar} (${user.namaDivisiIkhtibar})'
+                                        : user.jabatanIkhtibar!)
+                                  : 'Panitia Ikhtibar')
+                            : 'Dewan Ustadz',
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
-                          color: isDark
-                              ? AppColors.primaryDark
-                              : AppColors.primaryLight,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
                     ),
@@ -1569,9 +1578,10 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   List<QuickMenuItemData> _getAllPanitiaIkhtibarItems(dynamic user) {
+    final isPanitia = user?.isPanitiaIkhtibar == true;
     final isBph = user?.isBphIkhtibar == true;
     final items = <QuickMenuItemData>[
-      if (isBph) ...[
+      if (isPanitia && isBph) ...[
         QuickMenuItemData(
           id: 'ikhtibar_kasir',
           icon: Icons.point_of_sale_rounded,
@@ -1601,18 +1611,35 @@ class _HomeTabState extends State<HomeTab> {
           },
         ),
       ],
+      if (isPanitia)
+        QuickMenuItemData(
+          id: 'ikhtibar_spj',
+          icon: Icons.receipt_long_rounded,
+          title: 'Pengeluaran & SPJ',
+          shortTitle: 'Pagu & SPJ',
+          subtitle: isBph ? '16 Pos & LPJ Divisi' : 'Pagu & Nota SPJ',
+          accentColor: AppColors.roseDanger,
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const PengeluaranSpjIkhtibarScreen(),
+              ),
+            );
+          },
+        ),
       QuickMenuItemData(
-        id: 'ikhtibar_spj',
-        icon: Icons.receipt_long_rounded,
-        title: 'Pengeluaran & SPJ',
-        shortTitle: 'Pagu & SPJ',
-        subtitle: isBph ? '16 Pos & LPJ Divisi' : 'Pagu & Nota SPJ',
-        accentColor: AppColors.roseDanger,
+        id: 'ikhtibar_evaluasi',
+        icon: Icons.rate_review_rounded,
+        title: 'Evaluasi Ikhtibar',
+        shortTitle: 'Evaluasi',
+        subtitle: 'Pra, Saat & Pasca Acara',
+        accentColor: AppColors.amberAccent,
         onTap: () {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => const PengeluaranSpjIkhtibarScreen(),
+              builder: (_) => const EvaluasiIkhtibarScreen(),
             ),
           );
         },
@@ -1627,8 +1654,7 @@ class _HomeTabState extends State<HomeTab> {
       ..._getAllMenuCepatItems(),
       if (user?.isWaliRuangan ?? false) ..._getAllWaliRuanganItems(user),
       if (user?.isPanitiaImni ?? false) ..._getAllPanitiaImniItems(),
-      if (user?.isPanitiaIkhtibar ?? false)
-        ..._getAllPanitiaIkhtibarItems(user),
+      if (user != null) ..._getAllPanitiaIkhtibarItems(user),
     ];
     final map = {for (final item in all) item.id: item};
     return _pinnedMenuIds
