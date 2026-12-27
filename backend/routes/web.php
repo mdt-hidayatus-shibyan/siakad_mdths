@@ -900,6 +900,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/simpan-salur-dana/{divisiId}', [PaguDivisiIkhtibarController::class, 'simpanSalurDana'])->name('simpan-salur-dana');
         Route::get('/modal-tarik-sisa/{divisiId}', [PaguDivisiIkhtibarController::class, 'modalTarikSisa'])->name('modal-tarik-sisa');
         Route::post('/simpan-tarik-sisa/{divisiId}', [PaguDivisiIkhtibarController::class, 'simpanTarikSisa'])->name('simpan-tarik-sisa');
+        Route::get('/modal-edit-transaksi/{id}', [PaguDivisiIkhtibarController::class, 'modalEditTransaksi'])->name('modal-edit-transaksi');
+        Route::put('/transaksi/{id}', [PaguDivisiIkhtibarController::class, 'updateTransaksi'])->name('update-transaksi');
         Route::delete('/transaksi/{id}', [PaguDivisiIkhtibarController::class, 'destroyTransaksi'])->name('destroy-transaksi');
         Route::get('/cetak-bukti-salur/{id}', [PaguDivisiIkhtibarController::class, 'cetakBuktiPenyaluran'])->name('cetak-bukti-salur');
         Route::get('/cetak-bukti-tarik/{id}', [PaguDivisiIkhtibarController::class, 'cetakBuktiPenarikan'])->name('cetak-bukti-tarik');

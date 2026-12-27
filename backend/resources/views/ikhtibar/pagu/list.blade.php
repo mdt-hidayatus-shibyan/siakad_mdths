@@ -97,7 +97,7 @@
                                     <!-- Tombol Sesuaikan Pagu -->
                                     <a href="{{ route('pagu-divisi-ikhtibar.modal-update-pagu', $divisi->id) }}"
                                         class="action-modal p-1.5 rounded-lg text-zinc-500 hover:text-primary hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-                                        title="Sesuaikan Nominal Pagu" data-modal-size="md">
+                                        title="Sesuaikan Nominal Pagu" data-modal-size="lg">
                                         <i class="bi bi-sliders text-xs"></i>
                                     </a>
                                 </div>
@@ -144,7 +144,7 @@
                         <th class="py-3 px-3">Penyalur / Penyerah</th>
                         <th class="py-3 px-3">Penerima Dana</th>
                         <th class="py-3 px-3 text-center">Tanggal</th>
-                        <th class="py-3 px-3 text-center w-24">Cetak / Aksi</th>
+                        <th class="py-3 px-3 text-center w-32">Cetak / Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800/60 font-medium text-zinc-800 dark:text-zinc-200">
@@ -199,6 +199,13 @@
                                             <i class="bi bi-printer text-xs"></i>
                                         </a>
                                     @endif
+
+                                    <!-- Edit Transaksi -->
+                                    <a href="{{ route('pagu-divisi-ikhtibar.modal-edit-transaksi', $trx->id) }}"
+                                        class="action-modal p-1.5 rounded-lg text-zinc-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors"
+                                        title="Edit Transaksi" data-modal-size="lg">
+                                        <i class="bi bi-pencil-square text-xs"></i>
+                                    </a>
 
                                     <!-- Hapus Transaksi -->
                                     <form action="{{ route('pagu-divisi-ikhtibar.destroy-transaksi', $trx->id) }}" method="POST"

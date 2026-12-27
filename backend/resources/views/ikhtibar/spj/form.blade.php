@@ -131,7 +131,15 @@
         <div class="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200/60 dark:border-zinc-700/60 flex items-center gap-3">
             <div class="w-12 h-12 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 flex items-center justify-center overflow-hidden shrink-0">
                 @if (isset($spj) && $spj->bukti_nota)
-                    <img src="{{ $spj->bukti_nota_url }}" alt="Nota" class="w-full h-full object-cover">
+                    @if (str_ends_with(strtolower($spj->bukti_nota), '.pdf'))
+                        <a href="{{ $spj->bukti_nota_url }}" target="_blank" title="Lihat PDF nota">
+                            <i class="bi bi-file-earmark-pdf-fill text-rose-500 text-lg"></i>
+                        </a>
+                    @else
+                        <a href="{{ $spj->bukti_nota_url }}" target="_blank" class="w-full h-full block" title="Lihat foto nota">
+                            <img src="{{ $spj->bukti_nota_url }}" alt="Nota" class="w-full h-full object-cover">
+                        </a>
+                    @endif
                 @else
                     <i class="bi bi-receipt-cutoff text-zinc-400 text-lg"></i>
                 @endif

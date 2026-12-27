@@ -54,6 +54,22 @@ class PengeluaranIkhtibar extends Model
     }
 
     /**
+     * Accessor: URL Foto / Berkas Bukti Nota SPJ
+     */
+    public function getBuktiNotaUrlAttribute(): ?string
+    {
+        if (!$this->bukti_nota) {
+            return null;
+        }
+
+        if (str_starts_with($this->bukti_nota, 'http://') || str_starts_with($this->bukti_nota, 'https://')) {
+            return $this->bukti_nota;
+        }
+
+        return asset('storage/' . ltrim($this->bukti_nota, '/'));
+    }
+
+    /**
      * Generator Kode Transaksi SPJ (aman terhadap penghapusan data / celah nomor urut)
      */
     public static function generateKodeSpj($kodeDivisi = 'BPH', $tahun = null): string

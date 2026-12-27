@@ -10,6 +10,7 @@ use App\Models\Ikhtibar\PenyaluranDanaIkhtibar;
 use App\Models\TahunPelajaran;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class PaguDivisiIkhtibarController extends Controller
 {
@@ -73,7 +74,8 @@ class PaguDivisiIkhtibarController extends Controller
     public function modalUpdatePagu($divisiId, Request $request)
     {
         if ($request->ajax()) {
-            $divisi = DivisiIkhtibar::findOrFail($divisiId);
+            $divisi = DivisiIkhtibar::with(['koordinator.ustadz', 'penyaluranDanas', 'pengeluarans'])
+                ->findOrFail($divisiId);
             return view('ikhtibar.pagu.modal-edit-pagu', compact('divisi'));
         }
         return redirect()->route('pagu-divisi-ikhtibar.index');
@@ -112,10 +114,10 @@ class PaguDivisiIkhtibarController extends Controller
             $divisi = DivisiIkhtibar::with(['koordinator.ustadz'])->findOrFail($divisiId);
             $kegiatan = $divisi->kegiatanIkhtibar;
             
-            // Panitia BPH (Bendahara/Wakil Bendahara)
+            // Panitia BPH (Bendahara, Ketua, Sekretaris beserta Wakilnya)
             $bendaharas = PanitiaIkhtibar::where('kegiatan_ikhtibar_id', $kegiatan->id)
                 ->where('kelompok_jabatan', 'BPH')
-                ->whereIn('jabatan', ['Bendahara', 'Wakil Bendahara', 'Ketua', 'Wakil Ketua'])
+                ->whereIn('jabatan', ['Bendahara', 'Wakil Bendahara', 'Ketua', 'Wakil Ketua', 'Sekretaris', 'Wakil Sekretaris'])
                 ->where('is_active', true)
                 ->with('ustadz')
                 ->get();
@@ -204,10 +206,10 @@ class PaguDivisiIkhtibarController extends Controller
             $sisaKasFisik = $divisi->sisa_kas_di_divisi;
             $sisaPaguBelumCair = $divisi->sisa_pagu_belum_cair;
 
-            // Panitia BPH Penerima Pengembalian Kas
+            // Panitia BPH Penerima Pengembalian Kas (Bendahara, Ketua, Sekretaris beserta Wakilnya)
             $bendaharas = PanitiaIkhtibar::where('kegiatan_ikhtibar_id', $kegiatan->id)
                 ->where('kelompok_jabatan', 'BPH')
-                ->whereIn('jabatan', ['Bendahara', 'Wakil Bendahara', 'Ketua', 'Wakil Ketua'])
+                ->whereIn('jabatan', ['Bendahara', 'Wakil Bendahara', 'Ketua', 'Wakil Ketua', 'Sekretaris', 'Wakil Sekretaris'])
                 ->where('is_active', true)
                 ->with('ustadz')
                 ->get();
@@ -319,6 +321,205 @@ class PaguDivisiIkhtibarController extends Controller
         return response()->json([
             'status'  => 'success',
             'message' => 'Penarikan sisa pagu / sisa kas dari ' . $divisi->nama_divisi . ' sebesar Rp ' . number_format($nominal, 0, ',', '.') . ' berhasil dibukukan!'
+        ], 200);
+    }
+
+    /**
+     * Modal Form Edit Transaksi Mutasi Penyaluran / Penarikan Dana (AJAX)
+     */
+    public function modalEditTransaksi($id, Request $request)
+    {
+        if ($request->ajax()) {
+            $transaksi = PenyaluranDanaIkhtibar::with([
+                'divisi.koordinator.ustadz',
+                'divisi.penyaluranDanas',
+                'divisi.pengeluarans',
+                'divisiTujuanRealokasi',
+                'penerima.ustadz',
+                'disalurkanOleh.ustadz',
+                'kegiatanIkhtibar',
+            ])->findOrFail($id);
+
+            $divisi = $transaksi->divisi;
+            $kegiatan = $transaksi->kegiatanIkhtibar;
+            $isPenyaluran = $transaksi->jenis_transaksi === 'Penyaluran Pagu';
+
+            // Jajaran BPH (Bendahara, Ketua, Sekretaris beserta Wakilnya)
+            $bphPengelola = PanitiaIkhtibar::where('kegiatan_ikhtibar_id', $kegiatan->id)
+                ->where('kelompok_jabatan', 'BPH')
+                ->whereIn('jabatan', ['Bendahara', 'Wakil Bendahara', 'Ketua', 'Wakil Ketua', 'Sekretaris', 'Wakil Sekretaris'])
+                ->where('is_active', true)
+                ->with('ustadz')
+                ->get();
+
+            // Personel Divisi + Seluruh BPH
+            $personelDivisi = PanitiaIkhtibar::where('divisi_ikhtibar_id', $divisi->id)
+                ->where('is_active', true)
+                ->with(['ustadz', 'divisi'])
+                ->get();
+
+            $personelBph = PanitiaIkhtibar::where('kegiatan_ikhtibar_id', $kegiatan->id)
+                ->where('kelompok_jabatan', 'BPH')
+                ->where('is_active', true)
+                ->with(['ustadz', 'divisi'])
+                ->get();
+
+            $personelUmum = $personelDivisi->merge($personelBph)->unique('id');
+
+            // Pastikan personel yang sudah terpilih pada transaksi tetap muncul meski nonaktif
+            if ($isPenyaluran) {
+                if ($transaksi->disalurkanOleh && !$bphPengelola->contains('id', $transaksi->disalurkan_oleh_id)) {
+                    $bphPengelola->push($transaksi->disalurkanOleh);
+                }
+                if ($transaksi->penerima && !$personelUmum->contains('id', $transaksi->penerima_panitia_id)) {
+                    $personelUmum->push($transaksi->penerima);
+                }
+            } else {
+                if ($transaksi->disalurkanOleh && !$personelUmum->contains('id', $transaksi->disalurkan_oleh_id)) {
+                    $personelUmum->push($transaksi->disalurkanOleh);
+                }
+                if ($transaksi->penerima && !$bphPengelola->contains('id', $transaksi->penerima_panitia_id)) {
+                    $bphPengelola->push($transaksi->penerima);
+                }
+            }
+
+            $divisiLain = DivisiIkhtibar::where('kegiatan_ikhtibar_id', $kegiatan->id)
+                ->where('id', '!=', $divisi->id)
+                ->where('is_active', true)
+                ->orderBy('urutan')
+                ->get();
+
+            if ($transaksi->divisiTujuanRealokasi && !$divisiLain->contains('id', $transaksi->divisi_tujuan_realokasi_id)) {
+                $divisiLain->push($transaksi->divisiTujuanRealokasi);
+            }
+
+            return view('ikhtibar.pagu.modal-edit-transaksi', compact(
+                'transaksi',
+                'divisi',
+                'kegiatan',
+                'isPenyaluran',
+                'bphPengelola',
+                'personelUmum',
+                'divisiLain'
+            ));
+        }
+
+        return redirect()->route('pagu-divisi-ikhtibar.index');
+    }
+
+    /**
+     * Simpan Perubahan Transaksi Mutasi Penyaluran / Penarikan Dana
+     */
+    public function updateTransaksi(Request $request, $id)
+    {
+        $transaksi = PenyaluranDanaIkhtibar::with('divisi')->findOrFail($id);
+        $divisi = $transaksi->divisi;
+        $isPenyaluran = $transaksi->jenis_transaksi === 'Penyaluran Pagu';
+
+        $rules = [
+            'nominal'             => 'required|numeric|min:1',
+            'tanggal_penyaluran'  => 'required|date',
+            'metode_penyaluran'   => 'required|in:Tunai,Transfer',
+            'penerima_panitia_id' => 'required|exists:panitia_ikhtibars,id',
+            'disalurkan_oleh_id'  => 'required|exists:panitia_ikhtibars,id',
+            'catatan'             => 'nullable|string',
+            'bukti_serah_terima'  => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+        ];
+
+        if (!$isPenyaluran) {
+            $rules['kategori_penarikan'] = 'required|in:Sisa Kas Fisik,Tarik Sisa Alokasi,Realokasi Antar Divisi';
+            $rules['divisi_tujuan_realokasi_id'] = 'nullable|required_if:kategori_penarikan,Realokasi Antar Divisi|exists:divisi_ikhtibars,id';
+        }
+
+        $validated = $request->validate($rules);
+
+        $nominalBaru = (float) $validated['nominal'];
+        $nominalLama = (float) $transaksi->nominal;
+
+        DB::transaction(function () use ($request, $transaksi, $divisi, $isPenyaluran, $validated, $nominalBaru, $nominalLama) {
+            $buktiPath = $transaksi->bukti_serah_terima;
+
+            if ($request->boolean('hapus_bukti') && $buktiPath) {
+                Storage::disk('public')->delete($buktiPath);
+                $buktiPath = null;
+            }
+
+            if ($request->hasFile('bukti_serah_terima')) {
+                if ($buktiPath) {
+                    Storage::disk('public')->delete($buktiPath);
+                }
+                $folder = $isPenyaluran ? 'ikhtibar/serah_terima' : 'ikhtibar/pengembalian_sisa';
+                $buktiPath = $request->file('bukti_serah_terima')->store($folder, 'public');
+            }
+
+            if ($isPenyaluran) {
+                $transaksi->update([
+                    'nominal'             => $nominalBaru,
+                    'tanggal_penyaluran'  => $validated['tanggal_penyaluran'],
+                    'metode_penyaluran'   => $validated['metode_penyaluran'],
+                    'penerima_panitia_id' => $validated['penerima_panitia_id'],
+                    'disalurkan_oleh_id'  => $validated['disalurkan_oleh_id'],
+                    'bukti_serah_terima'  => $buktiPath,
+                    'catatan'             => $validated['catatan'] ?? null,
+                ]);
+                return;
+            }
+
+            // 1. Kembalikan efek pagu dari transaksi penarikan/realokasi sebelumnya
+            $kategoriLama = $transaksi->kategori_penarikan;
+            $tujuanLamaId = $transaksi->divisi_tujuan_realokasi_id;
+
+            if ($kategoriLama === 'Tarik Sisa Alokasi') {
+                $divisi->nominal_pagu = (float) $divisi->nominal_pagu + $nominalLama;
+                $divisi->save();
+            } elseif ($kategoriLama === 'Realokasi Antar Divisi' && $tujuanLamaId) {
+                $divisi->nominal_pagu = (float) $divisi->nominal_pagu + $nominalLama;
+                $divisi->save();
+
+                $divisiTujuanLama = DivisiIkhtibar::find($tujuanLamaId);
+                if ($divisiTujuanLama) {
+                    $divisiTujuanLama->nominal_pagu = max(0, (float) $divisiTujuanLama->nominal_pagu - $nominalLama);
+                    $divisiTujuanLama->save();
+                }
+            }
+
+            // 2. Terapkan efek pagu dari konfigurasi transaksi yang baru
+            $kategoriBaru = $validated['kategori_penarikan'];
+            $tujuanBaruId = $kategoriBaru === 'Realokasi Antar Divisi'
+                ? ($validated['divisi_tujuan_realokasi_id'] ?? null)
+                : null;
+
+            if ($kategoriBaru === 'Tarik Sisa Alokasi') {
+                $divisi->nominal_pagu = max(0, (float) $divisi->nominal_pagu - $nominalBaru);
+                $divisi->status_pagu = 'Dikunci';
+                $divisi->save();
+            } elseif ($kategoriBaru === 'Realokasi Antar Divisi' && $tujuanBaruId) {
+                $divisi->nominal_pagu = max(0, (float) $divisi->nominal_pagu - $nominalBaru);
+                $divisi->save();
+
+                $divisiTujuanBaru = DivisiIkhtibar::findOrFail($tujuanBaruId);
+                $divisiTujuanBaru->nominal_pagu = (float) $divisiTujuanBaru->nominal_pagu + $nominalBaru;
+                $divisiTujuanBaru->save();
+            }
+
+            // 3. Simpan perubahan record mutasi
+            $transaksi->update([
+                'jenis_transaksi'            => $kategoriBaru === 'Sisa Kas Fisik' ? 'Penarikan Sisa Kas' : 'Penyesuaian Pagu',
+                'kategori_penarikan'         => $kategoriBaru,
+                'divisi_tujuan_realokasi_id' => $tujuanBaruId,
+                'nominal'                    => $nominalBaru,
+                'tanggal_penyaluran'         => $validated['tanggal_penyaluran'],
+                'metode_penyaluran'          => $validated['metode_penyaluran'],
+                'penerima_panitia_id'        => $validated['penerima_panitia_id'],
+                'disalurkan_oleh_id'         => $validated['disalurkan_oleh_id'],
+                'bukti_serah_terima'         => $buktiPath,
+                'catatan'                    => $validated['catatan'] ?? null,
+            ]);
+        });
+
+        return response()->json([
+            'status'  => 'success',
+            'message' => 'Transaksi mutasi ' . $transaksi->kode_penyaluran . ' berhasil diperbarui!'
         ], 200);
     }
 

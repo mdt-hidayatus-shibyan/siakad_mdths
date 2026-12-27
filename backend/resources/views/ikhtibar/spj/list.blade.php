@@ -37,10 +37,15 @@
                         <td class="py-3 px-3">
                             <div class="flex items-center gap-2">
                                 @if ($spj->bukti_nota)
+                                    @php $isPdfNota = str_ends_with(strtolower($spj->bukti_nota), '.pdf'); @endphp
                                     <a href="{{ $spj->bukti_nota_url }}" target="_blank"
                                         class="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 overflow-hidden shrink-0 flex items-center justify-center hover:opacity-80 transition-opacity"
-                                        title="Klik untuk melihat foto nota asli">
-                                        <img src="{{ $spj->bukti_nota_url }}" alt="Nota" class="w-full h-full object-cover">
+                                        title="Klik untuk melihat berkas nota asli">
+                                        @if ($isPdfNota)
+                                            <i class="bi bi-file-earmark-pdf-fill text-rose-500 text-sm"></i>
+                                        @else
+                                            <img src="{{ $spj->bukti_nota_url }}" alt="Nota" class="w-full h-full object-cover">
+                                        @endif
                                     </a>
                                 @else
                                     <div class="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 flex items-center justify-center shrink-0 text-zinc-400"
