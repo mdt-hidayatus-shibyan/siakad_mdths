@@ -1,5 +1,5 @@
 <aside id="sidebarAside" aria-label="Sidebar Navigasi"
-    class="fixed inset-y-0 left-0 w-[275px] max-w-[85vw] md:w-[260px] h-[100dvh] md:h-screen bg-white/90 dark:bg-black text-zinc-900 dark:text-zinc-200 flex flex-col z-[50] transform -translate-x-full md:translate-x-0 md:relative md:flex flex-shrink-0 transition-all duration-300 ease-in-out border-r border-zinc-200/80 dark:border-zinc-800/80 shadow-2xl md:shadow-none dark:shadow-none backdrop-blur-xl">
+    class="fixed inset-y-0 left-0 w-[275px] max-w-[85vw] h-[100dvh] lg:h-screen bg-white/95 dark:bg-black text-zinc-900 dark:text-zinc-200 flex flex-col z-[50] transform -translate-x-full lg:flex flex-shrink-0 transition-all duration-300 ease-in-out border-r border-zinc-200/80 dark:border-zinc-800/80 shadow-2xl dark:shadow-none backdrop-blur-xl">
 
     <!-- Header Sidebar (Compact) -->
     <div
@@ -36,9 +36,9 @@
             </div>
         </div>
 
-        <!-- Touch Target 40px untuk Mobile -->
+        <!-- Touch Target 44px untuk Mobile & Tablet Portrait -->
         <button type="button" onclick="toggleSidebar()" aria-label="Tutup sidebar"
-            class="md:hidden min-w-[40px] min-h-[40px] flex items-center justify-center text-zinc-500 dark:text-zinc-400 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 rounded-2xl transition-colors duration-200 outline-none">
+            class="lg:hidden w-11 h-11 shrink-0 flex items-center justify-center text-zinc-500 dark:text-zinc-400 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 rounded-2xl transition-colors duration-200 outline-none">
             <i class="bi bi-x-lg text-base font-bold" aria-hidden="true"></i>
         </button>
     </div>

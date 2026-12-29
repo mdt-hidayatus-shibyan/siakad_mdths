@@ -48,7 +48,7 @@
         <h3 class="font-extrabold text-zinc-900 dark:text-white text-base tracking-tight mb-3 flex items-center gap-2">
             <i class="bi bi-lightning-charge-fill text-amber-500"></i> Pintasan Akses Cepat
         </h3>
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 md:gap-3.5">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-3.5">
             <a href="{{ route('presensi-murid.index') }}"
                 class="m3-glass-card p-3.5 flex flex-col items-center justify-center text-center hover:border-blue-400/60 dark:hover:border-blue-500/50 hover:bg-blue-50/20 transition-all duration-200 group active:scale-95">
                 <div
@@ -112,7 +112,7 @@
         <h3 class="font-extrabold text-zinc-900 dark:text-white text-base tracking-tight mb-3 flex items-center gap-2">
             <i class="bi bi-bar-chart-fill text-primary dark:text-primary-dark"></i> Rangkuman Data Akademik & Civitas
         </h3>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5 md:gap-4 relative z-10">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 dashboard-kpi-grid gap-3.5 md:gap-4 relative z-10">
             <!-- CARD 1: Total Murid -->
             <div
                 class="m3-glass-card p-4 flex flex-col justify-between group hover:border-blue-300 dark:hover:border-blue-800 transition-all">

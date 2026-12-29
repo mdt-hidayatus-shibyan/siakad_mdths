@@ -37,21 +37,114 @@ function toggleDarkMode() {
     }
 }
 
-function toggleSidebar() {
+const SIDEBAR_DOCK_BREAKPOINT = 1024;
+const SIDEBAR_STORAGE_KEY = "mdt_sidebar_collapsed";
+
+function toggleSidebar(forceState = null) {
     const aside = document.getElementById("sidebarAside");
     const backdrop = document.getElementById("sidebarBackdrop");
-    if (window.innerWidth >= 768) {
-        aside.classList.toggle("sidebar-collapsed");
+    if (!aside) return;
+
+    if (window.innerWidth >= SIDEBAR_DOCK_BREAKPOINT) {
+        const shouldCollapse =
+            forceState !== null
+                ? !forceState
+                : !aside.classList.contains("sidebar-collapsed");
+        aside.classList.toggle("sidebar-collapsed", shouldCollapse);
+        if (backdrop) backdrop.classList.add("hidden");
+        try {
+            localStorage.setItem(SIDEBAR_STORAGE_KEY, shouldCollapse ? "1" : "0");
+        } catch (e) {}
     } else {
-        if (aside.classList.contains("-translate-x-full")) {
+        const isCurrentlyClosed = aside.classList.contains("-translate-x-full");
+        const shouldOpen = forceState !== null ? Boolean(forceState) : isCurrentlyClosed;
+        if (shouldOpen) {
             aside.classList.remove("-translate-x-full");
-            backdrop.classList.remove("hidden");
+            aside.classList.add("sidebar-open");
+            if (backdrop) backdrop.classList.remove("hidden");
         } else {
             aside.classList.add("-translate-x-full");
-            backdrop.classList.add("hidden");
+            aside.classList.remove("sidebar-open");
+            if (backdrop) backdrop.classList.add("hidden");
         }
     }
 }
+
+function syncSidebarLayoutForViewport() {
+    const aside = document.getElementById("sidebarAside");
+    const backdrop = document.getElementById("sidebarBackdrop");
+    if (!aside) return;
+
+    if (window.innerWidth >= SIDEBAR_DOCK_BREAKPOINT) {
+        // Mode Docked (Tablet Landscape >= 1024px & Desktop)
+        aside.classList.remove("-translate-x-full", "sidebar-open");
+        if (backdrop) backdrop.classList.add("hidden");
+        try {
+            const savedCollapsed = localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1";
+            aside.classList.toggle("sidebar-collapsed", savedCollapsed);
+        } catch (e) {}
+    } else {
+        // Mode Overlay Drawer (Mobile & Tablet Portrait < 1024px)
+        aside.classList.remove("sidebar-collapsed");
+        if (!aside.classList.contains("sidebar-open")) {
+            aside.classList.add("-translate-x-full");
+            if (backdrop) backdrop.classList.add("hidden");
+        }
+    }
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    syncSidebarLayoutForViewport();
+
+    let resizeTimer = null;
+    window.addEventListener("resize", function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(syncSidebarLayoutForViewport, 120);
+    });
+    window.addEventListener("orientationchange", function () {
+        setTimeout(syncSidebarLayoutForViewport, 180);
+    });
+
+    // Tutup drawer dengan tombol Escape pada Mobile/Tablet Portrait
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && window.innerWidth < SIDEBAR_DOCK_BREAKPOINT) {
+            toggleSidebar(false);
+        }
+    });
+
+    // Gestur swipe ke kiri untuk menutup drawer sidebar pada perangkat sentuh (Samsung Tab S7)
+    const aside = document.getElementById("sidebarAside");
+    if (aside) {
+        let touchStartX = 0;
+        let touchStartY = 0;
+        aside.addEventListener(
+            "touchstart",
+            function (e) {
+                if (e.touches.length !== 1) return;
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+            },
+            { passive: true },
+        );
+        aside.addEventListener(
+            "touchend",
+            function (e) {
+                if (
+                    window.innerWidth >= SIDEBAR_DOCK_BREAKPOINT ||
+                    e.changedTouches.length !== 1
+                ) {
+                    return;
+                }
+                const dx = e.changedTouches[0].clientX - touchStartX;
+                const dy = Math.abs(e.changedTouches[0].clientY - touchStartY);
+                if (dx < -60 && dy < 50) {
+                    toggleSidebar(false);
+                }
+            },
+            { passive: true },
+        );
+    }
+});
 
 function toggleDropdown(buttonElement) {
     // Cari container (div) pembungkus submenu tepat di bawah tombol yang diklik

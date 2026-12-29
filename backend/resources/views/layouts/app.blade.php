@@ -6,7 +6,7 @@
     @include('layouts.partials.head')
 
 
-    <link href="{{ asset('assets/css/custome-style.css') }}" rel="stylesheet" />
+    <link href="{{ asset('assets/css/custome-style.css') }}?v={{ filemtime(public_path('assets/css/custome-style.css')) }}" rel="stylesheet" />
     <link href="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css" rel="stylesheet" />
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
@@ -42,9 +42,9 @@
     <!-- Container Utama -->
     <div id="appContainer" class="flex w-full h-full relative z-10">
 
-        <!-- Sidebar Backdrop -->
+        <!-- Sidebar Backdrop (Mobile & Tablet Portrait < 1024px) -->
         <div id="sidebarBackdrop" onclick="toggleSidebar()"
-            class="fixed inset-0 bg-black/40 dark:bg-black/80 z-40 hidden md:hidden backdrop-blur-sm transition-opacity duration-300">
+            class="fixed inset-0 bg-black/40 dark:bg-black/80 z-40 hidden lg:hidden backdrop-blur-sm transition-opacity duration-300">
         </div>
 
         @include('layouts.partials.sidebar')
@@ -69,7 +69,7 @@
                     class="fixed inset-0 bg-black/40 dark:bg-black/80 backdrop-blur-sm transition-colors duration-300 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in"></el-dialog-backdrop>
 
                 <div tabindex="0"
-                    class="flex min-h-full items-end justify-center p-4 text-center focus:outline-none sm:items-center sm:p-0">
+                    class="flex min-h-full items-end justify-center p-3 sm:p-4 text-center focus:outline-none sm:items-center">
                     <!-- Panel Modal - OLED Support with dark:bg-zinc-900 for elevation -->
                     <el-dialog-panel id="modal-content-wrapper"
                         class="m3-card relative transform overflow-hidden w-full rounded-3xl bg-white dark:bg-zinc-900 text-left shadow-2xl dark:shadow-none border border-zinc-200 dark:border-zinc-800 transition-all duration-300 data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in sm:my-8 sm:w-full sm:max-w-lg data-closed:sm:translate-y-0 data-closed:sm:scale-95">
@@ -81,7 +81,7 @@
 
         <!-- Scripts -->
         <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-        <script src="{{ asset('assets/js/custom-script.js') }}"></script>
+        <script src="{{ asset('assets/js/custom-script.js') }}?v={{ filemtime(public_path('assets/js/custom-script.js')) }}"></script>
         <script>
             // Penangkap Flash Session (jika ada *redirect* non-AJAX)
             @if (session('success'))

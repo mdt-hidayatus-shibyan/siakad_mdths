@@ -2,7 +2,7 @@
     class="flex-shrink-0 bg-white/75 dark:bg-black/80 backdrop-blur-xl p-2 md:py-2.5 md:px-4 flex justify-between items-center sticky top-0 z-40 border-b border-zinc-200/80 dark:border-zinc-800/80 transition-colors duration-300 gap-2 md:gap-3">
 
     <!-- BAGIAN KIRI: Toggle Sidebar & Tanggal Hari Ini -->
-    <div class="flex items-center gap-2 md:gap-3 flex-grow shrink-0">
+    <div class="flex items-center gap-2 md:gap-3 flex-grow min-w-0">
 
         <!-- Toggle Sidebar (Utama) -->
         <button type="button" onclick="toggleSidebar()" aria-label="Buka/Tutup Sidebar"
@@ -16,7 +16,7 @@
 
         <!-- Tanggal Masehi & Hijriyah (Desktop & Tablet) -->
         <div
-            class="hidden sm:flex items-center gap-2.5 px-3 py-1 rounded-2xl bg-zinc-100/70 dark:bg-zinc-900/70 border border-zinc-200/60 dark:border-zinc-800/60 text-zinc-800 dark:text-zinc-200 transition-colors">
+            class="hidden sm:flex items-center gap-2.5 px-3 py-1 rounded-2xl bg-zinc-100/70 dark:bg-zinc-900/70 border border-zinc-200/60 dark:border-zinc-800/60 text-zinc-800 dark:text-zinc-200 transition-colors min-w-0">
             <div
                 class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center text-sm shrink-0">
                 <i class="bi bi-calendar2-event-fill"></i>
@@ -246,7 +246,7 @@
                     ? asset('storage/' . auth()->user()->administrator->foto)
                     : null" :name="auth()->user()->name ?? 'Administrator'" size="sm" shape="squircle" />
 
-                <div class="hidden md:flex flex-col text-left">
+                <div class="hidden lg:flex flex-col text-left">
                     <span
                         class="text-xs font-bold text-zinc-900 dark:text-white leading-tight truncate max-w-[110px] lg:max-w-[140px]">
                         {{ auth()->user()->name ?? 'Administrator' }}

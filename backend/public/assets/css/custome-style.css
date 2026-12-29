@@ -216,39 +216,42 @@ html.dark .m3-btn-primary {
     transform: rotate(180deg);
 }
 
+/* Responsive Sidebar: Overlay Drawer (< 1024px / Phone & Tablet Portrait), Docked (>= 1024px / Tablet Landscape & Desktop) */
 #sidebarAside {
-    transition: transform 0.4s cubic-bezier(0.2, 0, 0, 1);
-}
-
-.sidebar-open {
-    transform: translateX(0) !important;
-}
-
-.submenu-content {
     transition:
-        max-height 0.4s cubic-bezier(0.2, 0, 0, 1),
-        opacity 0.3s ease-in-out;
-    max-height: 0;
-    opacity: 0;
-    overflow: hidden;
+        transform 0.35s cubic-bezier(0.2, 0, 0, 1),
+        margin-left 0.35s cubic-bezier(0.2, 0, 0, 1),
+        width 0.3s cubic-bezier(0.2, 0, 0, 1);
+    will-change: transform, margin-left;
 }
 
-.submenu-open {
-    max-height: 600px;
-    opacity: 1;
+@media (min-width: 1024px) {
+    #sidebarAside {
+        position: relative !important;
+        transform: translateX(0) !important;
+        box-shadow: none !important;
+        width: 248px;
+    }
+
+    #sidebarAside.sidebar-collapsed {
+        margin-left: -248px !important;
+    }
 }
 
-.chevron-icon {
-    transition: transform 0.3s cubic-bezier(0.2, 0, 0, 1);
+@media (min-width: 1280px) {
+    #sidebarAside {
+        width: 260px;
+    }
+
+    #sidebarAside.sidebar-collapsed {
+        margin-left: -260px !important;
+    }
 }
 
-.rotate-90 {
-    transform: rotate(90deg);
-}
-
-@media (min-width: 768px) {
-    .sidebar-collapsed {
-        margin-left: -16.25rem !important; /* Menyesuaikan dengan lebar 260px pada Sidebar Dense yang baru */
+/* Dashboard KPI Grid: 3x2 lega pada Tablet Portrait/Landscape (Tab S7), 6x1 pada Monitor Lebar */
+@media (min-width: 1440px) {
+    .dashboard-kpi-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
     }
 }
 
@@ -585,4 +588,166 @@ input[type="radio"]:checked + .btn-presensi-opt.opt-kosong {
     border-color: #3f3f46 !important;
     color: #ffffff !important;
     box-shadow: 0 4px 10px rgba(82, 82, 91, 0.35) !important;
+}
+
+/* Restore helper classes yang dipertahankan */
+.sidebar-open {
+    transform: translateX(0) !important;
+}
+
+.submenu-content {
+    transition:
+        max-height 0.4s cubic-bezier(0.2, 0, 0, 1),
+        opacity 0.3s ease-in-out;
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+}
+
+.submenu-open {
+    max-height: 600px;
+    opacity: 1;
+}
+
+.chevron-icon {
+    transition: transform 0.3s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.rotate-90 {
+    transform: rotate(90deg);
+}
+
+/* ==========================================================================
+   OPTIMASI TABLET & TOUCH DEVICE (SAMSUNG GALAXY TAB S7: 11" 16:10)
+   Portrait: ~753–800px × 1205–1280px | Landscape: ~1205–1280px × 753–800px
+   ========================================================================== */
+
+/* 1. Safe-area & anti-horizontal-leak global */
+html,
+body {
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+}
+
+#viewContainer {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+#appContainer {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* 2. Smooth touch scrolling untuk tabel lebar (Leger, Jadwal, Kasir, Pagu, SPJ) */
+.overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pan-y;
+}
+
+/* Hilangkan 300ms tap delay pada Samsung Internet / Chrome Android */
+a,
+button,
+input,
+select,
+textarea,
+label[for],
+.action-modal {
+    touch-action: manipulation;
+}
+
+/* 3. Optimasi skala & kerapatan khusus Tablet (768px - 1280px) */
+@media (min-width: 768px) and (max-width: 1280px) {
+    #viewContainer {
+        padding: 1.25rem 1.35rem calc(3.5rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Tabel lebih proporsional agar lebih banyak kolom muat di layar 11 inci */
+    .m3-table th {
+        padding: 0.65rem 0.875rem;
+        font-size: 10.5px;
+    }
+
+    .m3-table td {
+        padding: 0.6rem 0.875rem;
+        font-size: 12.5px;
+    }
+
+    /* Header terasa lega pada Portrait 800px maupun Landscape 1280px */
+    header {
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+    }
+}
+
+/* 4. Target Sentuh Ergonomis (>= 44px) untuk Layar Sentuh & S Pen (Tab S7) */
+@media (pointer: coarse) {
+    .m3-btn-primary,
+    .m3-btn-secondary,
+    .m3-btn-danger,
+    .m3-input,
+    .m3-input-glass,
+    .btn-presensi-opt {
+        min-height: 44px;
+    }
+
+    .m3-input,
+    .m3-input-glass {
+        font-size: 14px;
+    }
+
+    .select2-container .select2-selection--single {
+        height: 44px !important;
+    }
+
+    .select2-container--default
+        .select2-selection--single
+        .select2-selection__arrow {
+        height: 42px !important;
+    }
+
+    /* Tombol header & item sidebar mudah disentuh dengan jari/S Pen */
+    header button[aria-label],
+    header a[aria-label] {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    #sidebarAside nav a,
+    #sidebarAside nav button {
+        min-height: 44px;
+    }
+
+    /* Tombol aksi ikon di dalam tabel (Edit, Cetak, Hapus) diperluas area sentuhnya */
+    table a.action-modal,
+    table a[title],
+    table button[title] {
+        min-width: 36px;
+        min-height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* Scrollbar tipis & rapi di layar sentuh */
+    ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+}
+
+/* 5. Proteksi Modal pada Tablet Landscape (tinggi layar 700–820px saat keyboard/taskbar aktif) */
+@media (max-height: 860px) and (min-width: 640px) {
+    #modal-content-wrapper {
+        margin-top: 0.75rem !important;
+        margin-bottom: 0.75rem !important;
+        max-height: calc(100dvh - 1.5rem) !important;
+    }
+
+    #modal-content-wrapper form,
+    #modal-content-wrapper > div {
+        max-height: calc(100dvh - 1.5rem) !important;
+    }
 }
