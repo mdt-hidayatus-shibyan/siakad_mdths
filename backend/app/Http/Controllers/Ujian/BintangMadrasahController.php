@@ -116,6 +116,14 @@ class BintangMadrasahController extends Controller
                     ->keyBy('murid_id');
 
                 // 3. Pre-fetch Nilai Rata-rata Gabungan (IMDA 1 + IMDA 2 / IMNI)
+                $imda1Ids = $ujiansImda1->pluck('id')->all();
+                $imniIds = $ujiansImni->pluck('id')->all();
+                $akhirIds = $ujiansImda2->pluck('id')
+                    ->merge($ujiansImni->pluck('id'))
+                    ->unique()
+                    ->values()
+                    ->all();
+
                 $ujianIds = $ujiansImda1->pluck('id')
                     ->merge($ujiansImda2->pluck('id'))
                     ->merge($ujiansImni->pluck('id'))
@@ -172,6 +180,13 @@ class BintangMadrasahController extends Controller
                     $nilaiKandidat = $nilaiKandidatMap->get($muridId, collect());
                     $rataRata = $nilaiKandidat->count() > 0 ? round($nilaiKandidat->sum('nilai') / $nilaiKandidat->count(), 2) : 0;
 
+                    $nilaiImda1 = $nilaiKandidat->whereIn('ujian_id', $imda1Ids);
+                    $rataImda1 = $nilaiImda1->count() > 0 ? round($nilaiImda1->sum('nilai') / $nilaiImda1->count(), 2) : 0;
+
+                    $nilaiAkhir = $nilaiKandidat->whereIn('ujian_id', $akhirIds);
+                    $rataAkhir = $nilaiAkhir->count() > 0 ? round($nilaiAkhir->sum('nilai') / $nilaiAkhir->count(), 2) : 0;
+                    $ujianAkhirLabel = $nilaiAkhir->whereIn('ujian_id', $imniIds)->isNotEmpty() ? 'IMNI' : 'IMDA 2';
+
                     $jumlahAlpa = (int) $alpaKbmMap->get($muridId, 0) + (int) $alpaKegiatanMap->get($muridId, 0);
                     $poinPelanggaran = (int) $poinPelanggaranMap->get($muridId, 0);
 
@@ -179,6 +194,9 @@ class BintangMadrasahController extends Controller
                         'murid' => $murid,
                         'ruangan_nama' => $ruanganNama,
                         'level_nama' => $levelNama,
+                        'rata_imda1' => $rataImda1,
+                        'rata_akhir' => $rataAkhir,
+                        'ujian_akhir_label' => $ujianAkhirLabel,
                         'rata_rata' => $rataRata,
                         'jumlah_alpa' => $jumlahAlpa,
                         'poin_pelanggaran' => $poinPelanggaran,
@@ -187,13 +205,16 @@ class BintangMadrasahController extends Controller
             }
 
             // ==========================================================
-            // PENGURUTAN BERTINGKAT (MULTI-LEVEL SORTING)
+            // PENGURUTAN BERTINGKAT (MULTI-LEVEL SORTING) - TAMPILKAN SEMUA
             // ==========================================================
             $bintangMadrasah = $bintangMadrasah->sortBy([
                 ['rata_rata', 'desc'],        // Prioritas 1: Rata-rata Tertinggi
                 ['jumlah_alpa', 'asc'],       // Prioritas 2: Alpa Terendah (asc = terkecil)
                 ['poin_pelanggaran', 'asc'],  // Prioritas 3: Poin Pelanggaran Terendah (asc = terkecil)
-            ])->take(3)->values();
+            ])->values()->map(function ($item, $idx) {
+                $item->peringkat = $idx + 1;
+                return $item;
+            });
         }
 
         return view('bintang-madrasah.index', compact('daftarTahun', 'tahunPelajaranId', 'bintangMadrasah'));
