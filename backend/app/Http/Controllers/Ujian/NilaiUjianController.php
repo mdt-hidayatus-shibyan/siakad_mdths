@@ -32,14 +32,16 @@ class NilaiUjianController extends Controller
         $daftarTahun = TahunPelajaran::orderBy('id', 'asc')->get();
         $tahunPelajaranId = $request->tahun_id ?? TahunPelajaran::where('is_active', true)->value('id') ?? $daftarTahun->first()->id;
 
-        // Ambil daftar ruangan beserta jumlah murid aktifnya
-        $daftarRuangan = Ruangan::berdasarkanHakAkses()->where('tahun_pelajaran_id', $tahunPelajaranId)
+        // Ambil daftar ruangan beserta relasi level & jumlah murid aktifnya
+        $daftarRuangan = Ruangan::berdasarkanHakAkses()
+            ->with(['level'])
+            ->where('tahun_pelajaran_id', $tahunPelajaranId)
             ->withCount(['murids' => fn($q) => $q->where('status', 'Aktif')])
             ->orderBy('level_id', 'asc')
             ->get();
 
-        $queryUjian = Ujian::where('tahun_pelajaran_id', $tahunPelajaranId)
-            ->where('tipe_ujian', '!=', 'IMNI');
+        // Sertakan seluruh agenda ujian (IMDA 1, IMDA 2, dan IMNI) sesuai hak akses tingkat
+        $queryUjian = Ujian::where('tahun_pelajaran_id', $tahunPelajaranId);
         $user = auth()->user();
         if ($user && $user->hasRole('staff') && $user->tingkat_id) {
             $queryUjian->where(function ($q) use ($user) {
@@ -47,18 +49,56 @@ class NilaiUjianController extends Controller
                     ->orWhere('tingkat_id', $user->tingkat_id);
             });
         }
-        $daftarUjian = $queryUjian->get();
+        $daftarUjian = $queryUjian
+            ->orderByRaw("CASE tipe_ujian WHEN 'IMDA 1' THEN 1 WHEN 'IMDA 2' THEN 2 WHEN 'IMDA 3' THEN 3 WHEN 'IMNI' THEN 4 ELSE 5 END")
+            ->orderBy('tingkat_id', 'asc')
+            ->orderBy('id', 'asc')
+            ->get();
+
+        $imniUjians = $daftarUjian->where('tipe_ujian', 'IMNI')->values();
+        $hasMultipleImni = $imniUjians->count() > 1;
+
         $ujianTerpilih = null;
+        $isAllImni = false;
+        $selectedUjianKey = null;
         $dataProgres = collect();
 
-        $selectedUjianId = $request->filled('ujian_id') && $daftarUjian->contains('id', (int) $request->ujian_id)
-            ? (int) $request->ujian_id
-            : Ujian::defaultSelectedId($daftarUjian);
+        $requestedUjian = $request->input('ujian_id');
 
-        if ($selectedUjianId) {
-            $ujianTerpilih = $daftarUjian->firstWhere('id', $selectedUjianId) ?? Ujian::find($selectedUjianId);
-            if ($ujianTerpilih) {
-                $dataProgres = $this->nilaiUjianService->hitungProgresRuangan($ujianTerpilih->id, $daftarRuangan);
+        if ($requestedUjian === 'all_imni' && $imniUjians->isNotEmpty()) {
+            $isAllImni = true;
+            $selectedUjianKey = 'all_imni';
+            $tahunObj = $daftarTahun->firstWhere('id', $tahunPelajaranId);
+            $ujianTerpilih = (object) [
+                'id'              => 'all_imni',
+                'nama_ujian'      => "Imtihan Niha'i (Semua Tingkat)",
+                'tipe_ujian'      => 'IMNI',
+                'tahunPelajaran'  => $tahunObj,
+                'semester_relasi' => $imniUjians->first()?->semester_relasi,
+            ];
+
+            foreach ($imniUjians as $imniUjian) {
+                $progresPerImni = $this->nilaiUjianService->hitungProgresRuangan($imniUjian->id, $daftarRuangan);
+                foreach ($progresPerImni as $item) {
+                    $item->ujian_ref = $imniUjian;
+                    $dataProgres->push($item);
+                }
+            }
+        } else {
+            $selectedUjianId = $request->filled('ujian_id') && is_numeric($requestedUjian) && $daftarUjian->contains('id', (int) $requestedUjian)
+                ? (int) $requestedUjian
+                : Ujian::defaultSelectedId($daftarUjian);
+
+            if ($selectedUjianId) {
+                $ujianTerpilih = $daftarUjian->firstWhere('id', $selectedUjianId) ?? Ujian::find($selectedUjianId);
+                if ($ujianTerpilih) {
+                    $selectedUjianKey = (string) $ujianTerpilih->id;
+                    $dataProgres = $this->nilaiUjianService->hitungProgresRuangan($ujianTerpilih->id, $daftarRuangan)
+                        ->map(function ($item) use ($ujianTerpilih) {
+                            $item->ujian_ref = $ujianTerpilih;
+                            return $item;
+                        });
+                }
             }
         }
 
@@ -67,6 +107,9 @@ class NilaiUjianController extends Controller
             'tahunPelajaranId',
             'daftarRuangan',
             'daftarUjian',
+            'hasMultipleImni',
+            'isAllImni',
+            'selectedUjianKey',
             'ujianTerpilih',
             'dataProgres'
         ));
@@ -471,12 +514,61 @@ class NilaiUjianController extends Controller
      */
     public function cetakProgres(Request $request)
     {
+        $daftarTahun = TahunPelajaran::orderBy('id', 'asc')->get();
+        $tahunPelajaranId = $request->tahun_id ?? TahunPelajaran::where('is_active', true)->value('id') ?? $daftarTahun->first()?->id;
+
+        if ($request->input('ujian_id') === 'all_imni') {
+            $imniQuery = Ujian::with(['tahunPelajaran', 'semester_relasi'])
+                ->where('tahun_pelajaran_id', $tahunPelajaranId)
+                ->where('tipe_ujian', 'IMNI')
+                ->orderBy('tingkat_id', 'asc')
+                ->orderBy('id', 'asc');
+
+            $user = auth()->user();
+            if ($user && $user->hasRole('staff') && $user->tingkat_id) {
+                $imniQuery->where(function ($q) use ($user) {
+                    $q->whereNull('tingkat_id')
+                        ->orWhere('tingkat_id', $user->tingkat_id);
+                });
+            }
+
+            $imniUjians = $imniQuery->get();
+            abort_if($imniUjians->isEmpty(), 404, 'Agenda ujian IMNI tidak ditemukan.');
+
+            $daftarRuangan = Ruangan::where('tahun_pelajaran_id', $tahunPelajaranId)
+                ->with(['level', 'waliRuangan'])
+                ->withCount(['murids' => fn($q) => $q->where('status', 'Aktif')])
+                ->orderBy('level_id', 'asc')
+                ->orderBy('id', 'asc')
+                ->get();
+
+            $dataProgres = collect();
+            foreach ($imniUjians as $imniUjian) {
+                $progresPerImni = $this->nilaiUjianService->hitungProgresRuangan($imniUjian->id, $daftarRuangan);
+                foreach ($progresPerImni as $item) {
+                    $dataProgres->push($item);
+                }
+            }
+
+            $firstImni = $imniUjians->first();
+            $ujianTerpilih = (object) [
+                'id'              => 'all_imni',
+                'nama_ujian'      => "Imtihan Niha'i (Semua Tingkat)",
+                'tipe_ujian'      => 'IMNI',
+                'tahunPelajaran'  => $firstImni->tahunPelajaran,
+                'semester_relasi' => $firstImni->semester_relasi,
+            ];
+
+            return view('cetak-baru.cetak_progres_nilai_ujian', compact(
+                'ujianTerpilih',
+                'daftarRuangan',
+                'dataProgres'
+            ));
+        }
+
         $request->validate([
             'ujian_id' => 'required|exists:ujians,id',
         ]);
-
-        $daftarTahun = TahunPelajaran::orderBy('id', 'asc')->get();
-        $tahunPelajaranId = $request->tahun_id ?? TahunPelajaran::where('is_active', true)->value('id') ?? $daftarTahun->first()?->id;
 
         $ujianTerpilih = Ujian::with(['tahunPelajaran', 'semester_relasi'])->findOrFail($request->ujian_id);
 

@@ -14,19 +14,41 @@
                 <input type="hidden" name="tahun_id" value="{{ $tahunPelajaranId }}">
 
                 <!-- Filter Ujian -->
-                <div class="relative w-full sm:w-[220px] group/select">
+                <div class="relative w-full sm:w-64 group/select">
                     <div
                         class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-400 group-focus-within/select:text-primary dark:group-focus-within/select:text-primary-dark transition-colors">
                         <i class="bi bi-file-earmark-check text-sm"></i>
                     </div>
                     <select name="ujian_id" onchange="document.getElementById('formSelector').submit()"
                         class="m3-input-glass w-full !pl-9 !pr-9 appearance-none cursor-pointer">
-                        <option value="">-- Pilih Pelaksanaan Ujian --</option>
-                        @foreach ($daftarUjian as $uj)
-                            <option value="{{ $uj->id }}" {{ $ujianTerpilih?->id == $uj->id ? 'selected' : '' }}>
+                        <option value="" class="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100">--
+                            Pilih Pelaksanaan Ujian --</option>
+                        @foreach ($daftarUjian->where('tipe_ujian', '!=', 'IMNI') as $uj)
+                            <option value="{{ $uj->id }}"
+                                class="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100"
+                                {{ ($selectedUjianKey ?? (string) $ujianTerpilih?->id) === (string) $uj->id ? 'selected' : '' }}>
                                 {{ $uj->nama_ujian }}{{ $uj->is_active ? ' (Aktif)' : '' }}
                             </option>
                         @endforeach
+                        @php $imniList = $daftarUjian->where('tipe_ujian', 'IMNI'); @endphp
+                        @if ($imniList->isNotEmpty())
+                            <optgroup label="Imtihan Niha'i (IMNI)" class="bg-white dark:bg-zinc-900 text-zinc-500">
+                                @if (!empty($hasMultipleImni))
+                                    <option value="all_imni"
+                                        class="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100"
+                                        {{ ($selectedUjianKey ?? '') === 'all_imni' ? 'selected' : '' }}>
+                                        Semua IMNI (TPQ, IBT &amp; TSA)
+                                    </option>
+                                @endif
+                                @foreach ($imniList as $uj)
+                                    <option value="{{ $uj->id }}"
+                                        class="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100"
+                                        {{ ($selectedUjianKey ?? (string) $ujianTerpilih?->id) === (string) $uj->id ? 'selected' : '' }}>
+                                        {{ $uj->nama_ujian }}{{ $uj->is_active ? ' (Aktif)' : '' }}
+                                    </option>
+                                @endforeach
+                            </optgroup>
+                        @endif
                     </select>
                     <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-zinc-400">
                         <i class="bi bi-chevron-down text-xs font-bold"></i>
@@ -39,14 +61,7 @@
                         <span>Cek Progres</span>
                     </button>
 
-                    @if ($ujianTerpilih && $dataProgres->count() > 0)
-                        <a href="{{ route('nilai-ujian.cetak-progres', ['ujian_id' => $ujianTerpilih->id, 'tahun_id' => $tahunPelajaranId]) }}"
-                            target="_blank"
-                            class="m3-btn-secondary w-full sm:w-auto h-10 px-4 group/btn inline-flex items-center justify-center gap-2 shadow-2xs">
-                            <i class="bi bi-printer text-sm"></i>
-                            <span>Cetak Progres</span>
-                        </a>
-                    @endif
+
                 </div>
             </form>
         </div>
@@ -73,14 +88,27 @@
 
                     <div>
                         <!-- Header Kartu -->
+                        @php
+                            $ujianCard = $progres->ujian_ref ?? $ujianTerpilih;
+                            $isImniCard = ($ujianCard->tipe_ujian ?? '') === 'IMNI';
+                        @endphp
                         <div class="flex justify-between items-start mb-3">
                             <div>
-                                <h3 class="font-black text-base text-zinc-900 dark:text-white uppercase tracking-tight">
-                                    {{ $progres->ruangan->nama_ruangan }}
-                                </h3>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <h3
+                                        class="font-black text-base text-zinc-900 dark:text-white uppercase tracking-tight">
+                                        {{ $progres->ruangan->nama_ruangan }}
+                                    </h3>
+                                    @if ($isImniCard)
+                                        <span
+                                            class="px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+                                            IMNI
+                                        </span>
+                                    @endif
+                                </div>
                                 <p
                                     class="text-[11px] font-bold text-zinc-500 dark:text-zinc-400 mt-0.5 tracking-wider uppercase">
-                                    {{ $progres->jumlah_murid }} Murid • {{ $progres->jumlah_mapel }} Mapel
+                                    {{ $progres->jumlah_murid }} Murid &bull; {{ $progres->jumlah_mapel }} Mapel
                                 </p>
                             </div>
 
@@ -153,14 +181,25 @@
                         @endif
                     </div>
 
-                    <!-- TOMBOL MENUJU INPUT LEGER -->
+                    <!-- TOMBOL MENUJU INPUT LEGER / NILAI IMNI -->
                     <div class="border-t border-zinc-100 dark:border-zinc-800/80 pt-3">
-                        <a href="{{ route('nilai-ujian.input-leger', ['ujian_id' => $ujianTerpilih->id, 'ruangan_id' => $progres->ruangan->id]) }}"
-                            class="w-full h-9 bg-zinc-100/80 hover:bg-primary hover:text-white dark:bg-zinc-800/60 dark:hover:bg-primary-dark dark:hover:text-zinc-900 text-zinc-700 dark:text-zinc-300 border border-zinc-200/80 dark:border-zinc-800 rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all duration-200 outline-none group/btn shadow-2xs">
-                            <i class="bi bi-pencil-square text-xs"></i>
-                            <span>Buka Form Leger</span>
-                            <i class="bi bi-arrow-right transition-transform group-hover/btn:translate-x-1 text-xs"></i>
-                        </a>
+                        @if ($isImniCard)
+                            <a href="{{ route('nilai-imni.index', ['tahun_id' => $tahunPelajaranId, 'level_id' => $progres->ruangan->level_id, 'ruangan_ujian_id' => $progres->ruangan->id]) }}"
+                                class="w-full h-9 bg-zinc-100/80 hover:bg-indigo-600 hover:text-white dark:bg-zinc-800/60 dark:hover:bg-indigo-500 dark:hover:text-white text-zinc-700 dark:text-zinc-300 border border-zinc-200/80 dark:border-zinc-800 rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all duration-200 outline-none group/btn shadow-2xs">
+                                <i class="bi bi-pencil-square text-xs"></i>
+                                <span>Buka Nilai IMNI</span>
+                                <i
+                                    class="bi bi-arrow-right transition-transform group-hover/btn:translate-x-1 text-xs"></i>
+                            </a>
+                        @else
+                            <a href="{{ route('nilai-ujian.input-leger', ['ujian_id' => $ujianCard->id, 'ruangan_id' => $progres->ruangan->id]) }}"
+                                class="w-full h-9 bg-zinc-100/80 hover:bg-primary hover:text-white dark:bg-zinc-800/60 dark:hover:bg-primary-dark dark:hover:text-zinc-900 text-zinc-700 dark:text-zinc-300 border border-zinc-200/80 dark:border-zinc-800 rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all duration-200 outline-none group/btn shadow-2xs">
+                                <i class="bi bi-pencil-square text-xs"></i>
+                                <span>Buka Form Leger</span>
+                                <i
+                                    class="bi bi-arrow-right transition-transform group-hover/btn:translate-x-1 text-xs"></i>
+                            </a>
+                        @endif
                     </div>
 
                 </div>
