@@ -270,14 +270,24 @@ class JadwalImniController extends Controller
                     }
                 }
 
-                // Tarik jadwal yang sudah ada berdasarkan LEVEL (mencakup semua IMNI ujian id tahun ini)
-                $existingJadwal = JadwalUjian::whereIn('ujian_id', $imniUjianIds ?: [$ujianImni->id])
+                // Tarik jadwal yang sudah ada berdasarkan LEVEL (mencakup semua IMNI ujian id tahun ini) beserta hitungan nilai/presensi
+                $existingJadwal = JadwalUjian::withCount(['nilaiUjians', 'presensiUjians', 'presensiPengawas'])
+                    ->whereIn('ujian_id', $imniUjianIds ?: [$ujianImni->id])
                     ->where('level_id', $level_id)
                     ->orderBy('waktu_mulai', 'asc')
+                    ->orderBy('id', 'asc')
                     ->get()
                     ->groupBy(function ($item) {
                         return Carbon::parse($item->tanggal_ujian)->format('Y-m-d');
                     });
+
+                // Sertakan tanggal jadwal eksisting yang berada di luar rentang baru agar tetap bisa dilihat/diedit
+                foreach ($existingJadwal->keys() as $existingDate) {
+                    if (!in_array($existingDate, $dates, true)) {
+                        $dates[] = $existingDate;
+                    }
+                }
+                sort($dates);
 
                 // Ambil Mapel langsung dari level_id
                 $mapels = MataPelajaran::where('level_id', $level_id)
@@ -327,31 +337,24 @@ class JadwalImniController extends Controller
             $ujianImni = $imniUjians->first() ?? $this->getOrCreateUjianImni($request->tahun_pelajaran_id, $level->tingkat_id);
         }
 
-        DB::transaction(function () use ($request, $ujianImni, $imniUjianIds) {
-            // Hapus jadwal lama untuk level ini di semua ujian IMNI tahun ini
-            JadwalUjian::whereIn('ujian_id', $imniUjianIds ?: [$ujianImni->id])
-                ->where('level_id', $request->level_id)
-                ->delete();
-
-            foreach ($request->jadwal as $tanggal => $sesions) {
-                foreach ($sesions as $sesi => $data) {
-                    if (!empty($data['waktu_mulai']) && (!empty($data['mata_pelajaran_id']) || !empty($data['nama_mata_pelajaran_custom']))) {
-                        JadwalUjian::create([
-                            'ujian_id'                   => $ujianImni->id,
-                            'level_id'                   => $request->level_id,
-                            'tanggal_ujian'              => $tanggal,
-                            'waktu_mulai'                => $data['waktu_mulai'],
-                            'waktu_selesai'              => $data['waktu_selesai'] ?? null,
-                            'mata_pelajaran_id'          => $data['mata_pelajaran_id'] ?? null,
-                            'nama_mata_pelajaran_custom' => $data['nama_mata_pelajaran_custom'] ?? null,
-                            'ustadz_id'                  => $data['ustadz_id'] ?? null,
-                        ]);
-                    }
-                }
-            }
+        $syncResult = DB::transaction(function () use ($request, $ujianImni, $imniUjianIds) {
+            return JadwalUjian::syncForLevel(
+                (int) $ujianImni->id,
+                $imniUjianIds ?: [(int) $ujianImni->id],
+                (int) $request->level_id,
+                $request->jadwal
+            );
         });
 
-        return back()->with('success', "Kertas Kerja Jadwal Ujian IMNI Kelas {$level->nama_level} berhasil disimpan massal!");
+        $response = back()->with('success', "Kertas Kerja Jadwal Ujian IMNI Kelas {$level->nama_level} berhasil disimpan tanpa menghapus nilai atau presensi yang sudah terinput!");
+        if (!empty($syncResult['protected'])) {
+            $response->with(
+                'warning',
+                'Sebagian jadwal IMNI tetap dipertahankan karena sudah memiliki nilai/presensi: ' . implode(', ', $syncResult['protected']) . '.'
+            );
+        }
+
+        return $response;
     }
 
     /**

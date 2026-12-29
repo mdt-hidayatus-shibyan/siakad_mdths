@@ -93,6 +93,14 @@
     </div>
 
     <!-- AREA LEGER / SPREADSHEET -->
+    @if (session('warning'))
+        <div
+            class="mb-4 px-4 py-3 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-300 text-xs font-semibold flex items-start gap-2.5 relative z-10">
+            <i class="bi bi-shield-exclamation text-sm mt-0.5 shrink-0"></i>
+            <span>{{ session('warning') }}</span>
+        </div>
+    @endif
+
     @if ($ujian_id && $level_id && count($dates) > 0)
         <form action="{{ route('jadwal-ujian.store') }}" method="POST" id="formLeger"
             class="m3-glass-card overflow-hidden relative z-10">
@@ -136,7 +144,10 @@
                     </thead>
                     <tbody>
                         @foreach ($dates as $dateIndex => $date)
-                            @for ($sesi = 1; $sesi <= 2; $sesi++)
+                            @php
+                                $maxSesiHari = max(2, isset($existingJadwal[$date]) ? $existingJadwal[$date]->count() : 0);
+                            @endphp
+                            @for ($sesi = 1; $sesi <= $maxSesiHari; $sesi++)
                                 @php
                                     $jadwal =
                                         isset($existingJadwal[$date]) && isset($existingJadwal[$date][$sesi - 1])
@@ -167,13 +178,15 @@
                                     $isSesiAktif = $sesi == 1 || $jadwal != null;
                                     $disabledAttr = $isSesiAktif ? '' : 'disabled';
                                     $rowId = "row-{$dateIndex}-{$sesi}";
+                                    $jumlahNilaiRow = (int) ($jadwal->nilai_ujians_count ?? 0);
+                                    $jumlahPresensiRow = (int) ($jadwal->presensi_ujians_count ?? 0);
                                 @endphp
 
                                 <tr id="{{ $rowId }}"
                                     class="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40 transition-colors {{ !$isSesiAktif ? 'opacity-50 bg-zinc-50/30 dark:bg-black/30' : '' }}">
 
                                     @if ($sesi == 1)
-                                        <td rowspan="2"
+                                        <td rowspan="{{ $maxSesiHari }}"
                                             class="py-3 px-5 border-r border-b border-zinc-200/80 dark:border-zinc-800 align-top bg-zinc-50/50 dark:bg-black/20 text-center">
                                             <div
                                                 class="font-black text-xs text-zinc-900 dark:text-white tracking-tight leading-tight mb-1">
@@ -189,14 +202,23 @@
                                     <!-- KOLOM SESI & CHECKBOX -->
                                     <td
                                         class="py-2.5 px-3 border-r border-zinc-200/80 dark:border-zinc-800 text-center font-black text-zinc-400 dark:text-zinc-500 text-xs">
+                                        <input type="hidden" name="jadwal[{{ $date }}][{{ $sesi }}][id]"
+                                            value="{{ $jadwal->id ?? '' }}" class="input-target" {{ $disabledAttr }}>
                                         <div class="flex flex-col items-center justify-center gap-1">
                                             <span
                                                 class="w-6 h-6 rounded-lg bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-xs font-black">{{ $sesi }}</span>
-                                            @if ($sesi == 2)
+                                            @if ($sesi >= 2)
                                                 <input type="checkbox"
                                                     class="toggle-sesi w-4 h-4 rounded-md border-zinc-300 dark:border-zinc-600 text-primary focus:ring-primary cursor-pointer"
-                                                    data-row="{{ $rowId }}" title="Aktifkan Sesi 2"
+                                                    data-row="{{ $rowId }}" title="Aktifkan Sesi {{ $sesi }}"
                                                     {{ $isSesiAktif ? 'checked' : '' }}>
+                                            @endif
+                                            @if ($jumlahNilaiRow > 0 || $jumlahPresensiRow > 0)
+                                                <span
+                                                    class="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[9px] font-bold"
+                                                    title="Data nilai & presensi terlindungi saat jadwal diupdate">
+                                                    {{ $jumlahNilaiRow > 0 ? $jumlahNilaiRow . ' Nilai' : 'Ada Presensi' }}
+                                                </span>
                                             @endif
                                         </div>
                                     </td>

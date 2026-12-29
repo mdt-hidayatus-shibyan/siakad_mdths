@@ -275,14 +275,24 @@ class JadwalUjianController extends Controller
             }
 
             if ($isValidForLevel) {
-                // Tarik jadwal yang sudah ada berdasarkan LEVEL
-                $existingJadwal = JadwalUjian::where('ujian_id', $ujian_id)
+                // Tarik jadwal yang sudah ada berdasarkan LEVEL beserta hitungan nilai/presensi
+                $existingJadwal = JadwalUjian::withCount(['nilaiUjians', 'presensiUjians', 'presensiPengawas'])
+                    ->where('ujian_id', $ujian_id)
                     ->where('level_id', $level_id)
                     ->orderBy('waktu_mulai', 'asc')
+                    ->orderBy('id', 'asc')
                     ->get()
                     ->groupBy(function ($item) {
                         return Carbon::parse($item->tanggal_ujian)->format('Y-m-d');
                     });
+
+                // Sertakan tanggal jadwal eksisting yang berada di luar rentang baru agar tetap bisa dilihat/diedit
+                foreach ($existingJadwal->keys() as $existingDate) {
+                    if (!in_array($existingDate, $dates, true)) {
+                        $dates[] = $existingDate;
+                    }
+                }
+                sort($dates);
 
                 // Ambil Mapel langsung dari level_id
                 $mapels = MataPelajaran::where('level_id', $level_id)
@@ -326,30 +336,23 @@ class JadwalUjianController extends Controller
             return back()->with('error', 'Kelas akhir (' . $level->nama_level . ') tidak mengikuti ujian IMDA 2/3.');
         }
 
-        DB::transaction(function () use ($request) {
-            // Hapus jadwal lama untuk ujian & LEVEL ini
-            JadwalUjian::where('ujian_id', $request->ujian_id)
-                ->where('level_id', $request->level_id)
-                ->delete();
-
-            foreach ($request->jadwal as $tanggal => $sesions) {
-                foreach ($sesions as $sesi => $data) {
-                    if (!empty($data['waktu_mulai']) && (!empty($data['mata_pelajaran_id']) || !empty($data['nama_mata_pelajaran_custom']))) {
-                        JadwalUjian::create([
-                            'ujian_id'                   => $request->ujian_id,
-                            'level_id'                   => $request->level_id, // <-- UBAH KE LEVEL
-                            'tanggal_ujian'              => $tanggal,
-                            'waktu_mulai'                => $data['waktu_mulai'],
-                            'waktu_selesai'              => $data['waktu_selesai'] ?? null,
-                            'mata_pelajaran_id'          => $data['mata_pelajaran_id'],
-                            'nama_mata_pelajaran_custom' => $data['nama_mata_pelajaran_custom'],
-                            'ustadz_id'                  => $data['ustadz_id'] ?? null,
-                        ]);
-                    }
-                }
-            }
+        $syncResult = DB::transaction(function () use ($request) {
+            return JadwalUjian::syncForLevel(
+                (int) $request->ujian_id,
+                [(int) $request->ujian_id],
+                (int) $request->level_id,
+                $request->jadwal
+            );
         });
 
-        return back()->with('success', 'Leger Jadwal Ujian berhasil disimpan massal!');
+        $response = back()->with('success', 'Leger Jadwal Ujian berhasil disimpan tanpa menghapus nilai atau presensi yang sudah terinput!');
+        if (!empty($syncResult['protected'])) {
+            $response->with(
+                'warning',
+                'Sebagian jadwal tetap dipertahankan karena sudah memiliki nilai/presensi: ' . implode(', ', $syncResult['protected']) . '.'
+            );
+        }
+
+        return $response;
     }
 }
