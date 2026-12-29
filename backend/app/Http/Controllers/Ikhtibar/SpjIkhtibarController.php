@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Ikhtibar\DivisiIkhtibar;
 use App\Models\Ikhtibar\KegiatanIkhtibar;
 use App\Models\Ikhtibar\PanitiaIkhtibar;
+use App\Models\Ikhtibar\PembayaranTagihanIkhtibar;
 use App\Models\Ikhtibar\PengeluaranIkhtibar;
 use App\Models\Ikhtibar\PenyaluranDanaIkhtibar;
 use App\Models\TahunPelajaran;
@@ -31,28 +32,72 @@ class SpjIkhtibarController extends Controller
 
         $divisis = DivisiIkhtibar::where('kegiatan_ikhtibar_id', $kegiatan->id)->orderBy('urutan')->get();
 
+        // Statistik keseluruhan kegiatan (tidak terpotong pagination/filter tabel)
+        $baseSpjQuery = PengeluaranIkhtibar::where('kegiatan_ikhtibar_id', $kegiatan->id);
+        $totalNominalSpj = (float) (clone $baseSpjQuery)->sum('nominal');
+        $totalCountSpj = (int) (clone $baseSpjQuery)->count();
+        $totalNotaCount = (int) (clone $baseSpjQuery)->whereNotNull('bukti_nota')->where('bukti_nota', '!=', '')->count();
+
+        // Query terfilter untuk tabel Daftar SPJ Belanja
         $query = PengeluaranIkhtibar::where('kegiatan_ikhtibar_id', $kegiatan->id)
             ->with(['divisi', 'diinputOleh.ustadz', 'diverifikasiOleh.ustadz']);
 
         if ($request->filled('divisi_id')) {
-            $query->where('divisi_ikhtibar_id', $request->divisi_id);
+            if ($request->divisi_id === 'bph_umum') {
+                $query->whereNull('divisi_ikhtibar_id');
+            } else {
+                $query->where('divisi_ikhtibar_id', $request->divisi_id);
+            }
+        }
+
+        if ($request->filled('metode_pembayaran') && in_array($request->metode_pembayaran, ['Tunai', 'Transfer'], true)) {
+            $query->where('metode_pembayaran', $request->metode_pembayaran);
+        }
+
+        if ($request->filled('status_nota')) {
+            if ($request->status_nota === 'ada') {
+                $query->whereNotNull('bukti_nota')->where('bukti_nota', '!=', '');
+            } elseif ($request->status_nota === 'kosong') {
+                $query->where(function ($q) {
+                    $q->whereNull('bukti_nota')->orWhere('bukti_nota', '');
+                });
+            }
         }
 
         if ($request->filled('search')) {
-            $search = $request->search;
+            $search = trim($request->search);
             $query->where(function ($q) use ($search) {
                 $q->where('judul_pengeluaran', 'like', "%{$search}%")
                   ->orWhere('kode_spj', 'like', "%{$search}%")
-                  ->orWhere('nama_toko_penerima', 'like', "%{$search}%");
+                  ->orWhere('nama_toko_penerima', 'like', "%{$search}%")
+                  ->orWhere('rincian_item', 'like', "%{$search}%");
             });
         }
 
-        $spjList = $query->orderBy('tanggal_nota', 'desc')->orderBy('id', 'desc')->get();
+        $totalFilteredSpj = (float) (clone $query)->sum('nominal');
 
-        $totalNominalSpj = $spjList->sum('nominal');
+        $allowedPerPage = [10, 15, 25, 50];
+        $perPage = (int) $request->input('per_page', 10);
+        if (!in_array($perPage, $allowedPerPage, true)) {
+            $perPage = 10;
+        }
+
+        $spjList = $query->orderBy('tanggal_nota', 'desc')
+            ->orderBy('id', 'desc')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        $rekapBphInfo = PembayaranTagihanIkhtibar::rekapPenerimaanBph((int) $selectedTahunId, (int) $kegiatan->id);
 
         if ($request->ajax()) {
-            return view('ikhtibar.spj.list', compact('spjList', 'kegiatan'));
+            return view('ikhtibar.spj.list', compact(
+                'spjList',
+                'kegiatan',
+                'divisis',
+                'selectedTahunId',
+                'totalFilteredSpj',
+                'perPage'
+            ));
         }
 
         return view('ikhtibar.spj.index', compact(
@@ -60,6 +105,11 @@ class SpjIkhtibarController extends Controller
             'divisis',
             'spjList',
             'totalNominalSpj',
+            'totalCountSpj',
+            'totalNotaCount',
+            'totalFilteredSpj',
+            'perPage',
+            'rekapBphInfo',
             'tahunPelajarans',
             'tahunAktif',
             'selectedTahunId'
@@ -252,10 +302,16 @@ class SpjIkhtibarController extends Controller
             ? \App\Models\Kepengurusan\Pengurus::getAktifByJabatan('Pengasuh') 
             : null;
 
+        $rekapBphInfo = PembayaranTagihanIkhtibar::rekapPenerimaanBph(
+            (int) $kegiatan->tahun_pelajaran_id,
+            (int) $kegiatan->id
+        );
+
         return view('ikhtibar.spj.cetak-lpj', compact(
             'kegiatan',
             'divisis',
             'pengeluaranList',
+            'rekapBphInfo',
             'ketua',
             'sekretaris',
             'bendahara',

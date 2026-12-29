@@ -173,12 +173,12 @@
                                 {{ $trx->jenis_transaksi === 'Penyaluran Pagu' ? '-' : '+' }} Rp {{ number_format($trx->nominal, 0, ',', '.') }}
                             </td>
                             <td class="py-3 px-3">
-                                <div class="font-bold text-zinc-900 dark:text-white">{{ $trx->disalurkanOleh?->nama_tampil ?? '-' }}</div>
-                                <div class="text-[10px] text-zinc-400">{{ $trx->disalurkanOleh?->jabatan }}</div>
+                                <div class="font-bold text-zinc-900 dark:text-white">{{ $trx->nama_penyalur_tampil }}</div>
+                                <div class="text-[10px] text-zinc-400">{{ $trx->jabatan_penyalur_tampil }}</div>
                             </td>
                             <td class="py-3 px-3">
-                                <div class="font-bold text-zinc-900 dark:text-white">{{ $trx->penerima?->nama_tampil ?? '-' }}</div>
-                                <div class="text-[10px] text-zinc-400">{{ $trx->penerima?->jabatan }}</div>
+                                <div class="font-bold text-zinc-900 dark:text-white">{{ $trx->nama_penerima_tampil }}</div>
+                                <div class="text-[10px] text-zinc-400">{{ $trx->jabatan_penerima_tampil }}</div>
                             </td>
                             <td class="py-3 px-3 text-center text-[11px] text-zinc-500">
                                 {{ $trx->tanggal_penyaluran?->format('d/m/Y') }}

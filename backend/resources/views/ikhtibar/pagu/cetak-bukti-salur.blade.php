@@ -313,7 +313,7 @@
                 </tr>
                 <tr>
                     <td>Diserahkan Oleh</td>
-                    <td class="val">: {{ strtoupper($transaksi->disalurkanOleh?->nama_tampil ?? 'Bendahara BPH') }}
+                    <td class="val">: {{ strtoupper($transaksi->nama_penyalur_tampil ?: 'Bendahara BPH') }}
                     </td>
                 </tr>
                 <tr>
@@ -449,7 +449,7 @@
                         <div style="height: 50px;"></div>
                     @endif
                 </div>
-                <span class="sign-name">{{ $transaksi->disalurkanOleh?->nama_tampil ?? 'Bendahara Panitia' }}</span>
+                <span class="sign-name">{{ $transaksi->nama_penyalur_tampil ?: 'Bendahara Panitia' }}</span>
             </div>
 
             <!-- Kolom Mengetahui (Ketua Panitia) -->

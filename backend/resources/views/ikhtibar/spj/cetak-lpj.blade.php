@@ -302,26 +302,58 @@
         $totalSpj = $pengeluaranList->sum('nominal');
         $sisaKasDivisi = $divisis->sum(fn($d) => $d->sisa_kas_di_divisi);
         $sisaBelumCair = $divisis->sum(fn($d) => $d->sisa_pagu_belum_cair);
+
+        $bphRows = $rekapBphInfo['rekap_bph_only'] ?? collect();
+        $adminRows = $rekapBphInfo['rekap_admin_only'] ?? collect();
+        $totalLewatBph = (float) ($rekapBphInfo['total_lewat_bph'] ?? 0);
+        $trxLewatBph = (int) ($rekapBphInfo['transaksi_lewat_bph'] ?? 0);
+        $totalDistribusiBph = (float) ($rekapBphInfo['total_distribusi_bph'] ?? 0);
+        $totalTarikKasBph = (float) ($rekapBphInfo['total_tarik_kas_bph'] ?? 0);
+        $totalSisaDiBph = (float) ($rekapBphInfo['total_sisa_di_bph'] ?? 0);
+
+        $totalAdminTunai = (float) ($rekapBphInfo['total_admin_tunai'] ?? 0);
+        $totalAdminSah = (float) ($rekapBphInfo['total_admin_sah'] ?? 0);
+        $trxAdmin = (int) ($rekapBphInfo['transaksi_admin'] ?? 0);
+        $totalDistribusiAdmin = (float) ($rekapBphInfo['total_distribusi_admin'] ?? 0);
+        $totalTarikKasAdmin = (float) ($rekapBphInfo['total_tarik_kas_admin'] ?? 0);
+        $totalSisaDiAdmin = (float) ($rekapBphInfo['total_sisa_di_admin'] ?? 0);
+
+        $tabunganVerifiedNominal = (float) ($rekapBphInfo['tabungan_verified_nominal'] ?? 0);
+        $tabunganVerifiedCount = (int) ($rekapBphInfo['tabungan_verified_count'] ?? 0);
+        $tabunganPendingNominal = (float) ($rekapBphInfo['tabungan_pending_nominal'] ?? 0);
+        $tabunganPendingCount = (int) ($rekapBphInfo['tabungan_pending_count'] ?? 0);
+        $nominalLunasLama = (float) ($rekapBphInfo['nominal_lunas_lama'] ?? 0);
+
+        $totalPenerimaanSah = (float) ($rekapBphInfo['total_penerimaan_sah'] ?? 0);
+        $totalDistribusiSemua = (float) ($rekapBphInfo['total_distribusi_semua'] ?? 0);
+        $totalTarikKasSemua = (float) ($rekapBphInfo['total_tarik_kas_semua'] ?? 0);
+        $totalSisaBphAdmin = (float) ($rekapBphInfo['total_sisa_bph_admin'] ?? 0);
+        $saldoKasBersih = $totalPenerimaanSah - (float) $totalSpj;
     @endphp
 
     <!-- Card Ringkasan Eksekutif -->
     <div class="stat-grid">
-        <div class="stat-card">
-            <div class="label">Total Plafon Pagu</div>
-            <div class="stat-card value">Rp {{ number_format($totalPagu, 0, ',', '.') }}</div>
+        <div class="stat-card" style="background: #f0fdf4; border-color: #bbf7d0;">
+            <div class="label" style="color: #15803d;">Bayar Tagihan via BPH</div>
+            <div class="value" style="color: #15803d;">Rp {{ number_format($totalLewatBph, 0, ',', '.') }}</div>
+            <div style="font-size: 7pt; color: #475569; margin-top: 2px;">{{ $trxLewatBph }} transaksi kasir BPH</div>
         </div>
         <div class="stat-card">
-            <div class="label">Dana Dicairkan</div>
-            <div class="stat-card value" style="color: #0284c7;">Rp {{ number_format($totalSalur, 0, ',', '.') }}</div>
+            <div class="label">Total Penerimaan Sah</div>
+            <div class="value" style="color: #0284c7;">Rp {{ number_format($totalPenerimaanSah, 0, ',', '.') }}</div>
+            <div style="font-size: 7pt; color: #64748b; margin-top: 2px;">BPH + Admin / Tabungan</div>
         </div>
         <div class="stat-card">
             <div class="label">Realisasi SPJ Sah</div>
-            <div class="stat-card value" style="color: #b91c1c;">Rp {{ number_format($totalSpj, 0, ',', '.') }}</div>
+            <div class="value" style="color: #b91c1c;">Rp {{ number_format($totalSpj, 0, ',', '.') }}</div>
+            <div style="font-size: 7pt; color: #64748b; margin-top: 2px;">{{ $pengeluaranList->count() }} nota belanja</div>
         </div>
-        <div class="stat-card">
-            <div class="label">Sisa Kas di Divisi</div>
-            <div class="stat-card value" style="color: #059669;">Rp {{ number_format($sisaKasDivisi, 0, ',', '.') }}
+        <div class="stat-card" style="background: #f0fdfa; border-color: #99f6e4;">
+            <div class="label" style="color: #0f766e;">Sisa Uang di BPH / Admin</div>
+            <div class="value" style="color: {{ $totalSisaBphAdmin >= 0 ? '#0f766e' : '#b91c1c' }};">
+                Rp {{ number_format($totalSisaBphAdmin, 0, ',', '.') }}
             </div>
+            <div style="font-size: 7pt; color: #475569; margin-top: 2px;">Setelah distribusi Rp {{ number_format($totalDistribusiSemua, 0, ',', '.') }}</div>
         </div>
     </div>
 
@@ -331,7 +363,7 @@
         <thead>
             <tr>
                 <th style="width: 40px; text-align: center;">No</th>
-                <th style="text-align: left;">Uraian Rekapitulasi Kas & Anggaran</th>
+                <th style="text-align: left;">Uraian Rekapitulasi Kas &amp; Anggaran</th>
                 <th style="width: 160px; text-align: right;">Penerimaan / Masuk (Rp)</th>
                 <th style="width: 160px; text-align: right;">Pengeluaran / Keluar (Rp)</th>
             </tr>
@@ -339,39 +371,70 @@
         <tbody>
             <tr>
                 <td align="center" style="font-weight: bold;">1</td>
+                <td>Penerimaan Uang Tagihan Ikhtibar Dibayar lewat Petugas BPH ({{ $trxLewatBph }} transaksi)</td>
+                <td align="right" style="font-weight: bold; color: #15803d;">Rp
+                    {{ number_format($totalLewatBph, 0, ',', '.') }}</td>
+                <td align="right">-</td>
+            </tr>
+            <tr>
+                <td align="center" style="font-weight: bold;">2</td>
+                <td>Penerimaan Tagihan Ikhtibar via Administrator &amp; Potong Tabungan Terverifikasi</td>
+                <td align="right" style="font-weight: bold; color: #0284c7;">Rp
+                    {{ number_format($totalAdminSah, 0, ',', '.') }}</td>
+                <td align="right">-</td>
+            </tr>
+            <tr style="background-color: #f0fdf4; font-weight: bold;">
+                <td colspan="2" align="right">SUBTOTAL PENERIMAAN KAS TAGIHAN IKHTIBAR SAH:</td>
+                <td align="right" style="color: #15803d;">Rp {{ number_format($totalPenerimaanSah, 0, ',', '.') }}</td>
+                <td align="right">-</td>
+            </tr>
+            <tr>
+                <td align="center" style="font-weight: bold;">3</td>
                 <td>Total Plafon Pagu Anggaran Kepanitiaan (Alokasi Keseluruhan)</td>
                 <td align="right">-</td>
                 <td align="right" style="font-weight: bold;">Rp {{ number_format($totalPagu, 0, ',', '.') }}</td>
             </tr>
             <tr>
-                <td align="center" style="font-weight: bold;">2</td>
-                <td>Realisasi Dana Pagu Tersalurkan / Dicairkan ke Divisi</td>
+                <td align="center" style="font-weight: bold;">4</td>
+                <td>Realisasi Dana Pagu Tersalurkan / Distribusi Anggaran ke Divisi</td>
                 <td align="right">-</td>
-                <td align="right">Rp {{ number_format($totalSalur, 0, ',', '.') }}</td>
+                <td align="right" style="font-weight: bold; color: #0284c7;">Rp {{ number_format($totalSalur, 0, ',', '.') }}</td>
             </tr>
             <tr>
-                <td align="center" style="font-weight: bold;">3</td>
+                <td align="center" style="font-weight: bold;">5</td>
                 <td>Total Realisasi Belanja Operasional (SPJ Sah Terverifikasi)</td>
                 <td align="right">-</td>
                 <td align="right" style="font-weight: bold; color: #b91c1c;">Rp
                     {{ number_format($totalSpj, 0, ',', '.') }}</td>
             </tr>
             <tr>
-                <td align="center" style="font-weight: bold;">4</td>
-                <td>Total Penarikan Sisa Pagu / Refund Kas ke Bendahara BPH</td>
+                <td align="center" style="font-weight: bold;">6</td>
+                <td>Total Penarikan Sisa Pagu / Refund Kas Fisik ke BPH</td>
                 <td align="right" style="font-weight: bold; color: #059669;">Rp
                     {{ number_format($totalTarik, 0, ',', '.') }}</td>
                 <td align="right">-</td>
             </tr>
-            <tr class="total-row">
+            <tr class="total-row" style="background: #f0fdfa; border-top-color: #0d9488;">
+                <td colspan="2" align="right">SISA UANG DI TANGAN BPH / ADMIN (PENERIMAAN SAH &minus; DISTRIBUSI + REFUND KAS):</td>
+                <td colspan="2" align="right" style="color: {{ $totalSisaBphAdmin >= 0 ? '#0f766e' : '#b91c1c' }}; font-size: 9.5pt;">
+                    Rp {{ number_format($totalSisaBphAdmin, 0, ',', '.') }}
+                </td>
+            </tr>
+            <tr style="background-color: #f8fafc; font-weight: bold;">
                 <td colspan="2" align="right">SISA KAS FISIK DI DIVISI (BELUM DITARIK):</td>
-                <td colspan="2" align="right" style="color: #059669; font-size: 9.5pt;">
+                <td colspan="2" align="right" style="color: #059669; font-size: 9pt;">
                     Rp {{ number_format($sisaKasDivisi, 0, ',', '.') }}
+                </td>
+            </tr>
+            <tr class="total-row">
+                <td colspan="2" align="right">SALDO KAS BERSIH KEPANITIAAN (SISA BPH/ADMIN + SISA KAS DIVISI):</td>
+                <td colspan="2" align="right" style="color: {{ $saldoKasBersih >= 0 ? '#059669' : '#b91c1c' }}; font-size: 9.5pt;">
+                    Rp {{ number_format($saldoKasBersih, 0, ',', '.') }}
                 </td>
             </tr>
             <tr style="background-color: #f8fafc; font-weight: bold;">
                 <td colspan="2" align="right">SISA ALOKASI PAGU BELUM DICAIRKAN:</td>
-                <td colspan="2" align="right" style="color: #64748b; font-size: 9.5pt;">
+                <td colspan="2" align="right" style="color: #64748b; font-size: 9pt;">
                     Rp {{ number_format($sisaBelumCair, 0, ',', '.') }}
                 </td>
             </tr>
@@ -379,12 +442,126 @@
     </table>
 
     <div class="terbilang-box">
+        <strong>Terbilang Sisa Uang di BPH / Admin:</strong>
+        <span># {{ terbilang(max(0, $totalSisaBphAdmin)) }} Rupiah #</span>
+        <br>
         <strong>Terbilang Realisasi SPJ Belanja:</strong>
         <span># {{ terbilang($totalSpj) }} Rupiah #</span>
     </div>
 
-    <!-- II. REKAPITULASI PAGU & REALISASI PER DIVISI -->
-    <div class="section-title">II. REKAPITULASI PENYERAPAN PAGU PER DIVISI</div>
+    <!-- II. RINCIAN PENERIMAAN UANG TAGIHAN IKHTIBAR & SISA KAS DI BPH / ADMIN -->
+    <div class="section-title">II. RINCIAN UANG TAGIHAN IKHTIBAR &amp; SISA KAS DI BPH / ADMIN</div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th style="width: 28px; text-align: center;">No</th>
+                <th style="text-align: left;">Nama Petugas BPH / Admin</th>
+                <th style="width: 105px; text-align: left;">Jabatan</th>
+                <th style="width: 60px; text-align: center;">Trx</th>
+                <th style="width: 115px; text-align: right;">Tagihan Masuk (Rp)</th>
+                <th style="width: 115px; text-align: right;">Distribusi (Rp)</th>
+                @if ($totalTarikKasSemua > 0)
+                    <th style="width: 95px; text-align: right;">Refund (Rp)</th>
+                @endif
+                <th style="width: 120px; text-align: right;">Sisa Uang (Rp)</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($bphRows as $idx => $bph)
+                <tr>
+                    <td align="center" style="font-weight: bold;">{{ $idx + 1 }}</td>
+                    <td><strong>{{ $bph['nama'] }}</strong></td>
+                    <td>{{ $bph['jabatan'] }}</td>
+                    <td align="center">{{ $bph['total_transaksi'] }}</td>
+                    <td align="right" style="font-weight: bold; color: #15803d;">
+                        Rp {{ number_format($bph['nominal_sah'], 0, ',', '.') }}
+                    </td>
+                    <td align="right" style="color: #0284c7;">
+                        {{ $bph['distribusi_keluar'] > 0 ? '- Rp ' . number_format($bph['distribusi_keluar'], 0, ',', '.') : 'Rp 0' }}
+                    </td>
+                    @if ($totalTarikKasSemua > 0)
+                        <td align="right" style="color: #059669;">
+                            {{ $bph['tarik_kas_masuk'] > 0 ? '+ Rp ' . number_format($bph['tarik_kas_masuk'], 0, ',', '.') : 'Rp 0' }}
+                        </td>
+                    @endif
+                    <td align="right" style="font-weight: 800; color: {{ $bph['sisa_uang'] >= 0 ? '#0f766e' : '#b91c1c' }};">
+                        Rp {{ number_format($bph['sisa_uang'], 0, ',', '.') }}
+                    </td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="{{ $totalTarikKasSemua > 0 ? 8 : 7 }}" align="center" style="padding: 12px; color: #94a3b8; font-style: italic;">
+                        Belum ada data penerimaan pembayaran tagihan Ikhtibar melalui BPH.
+                    </td>
+                </tr>
+            @endforelse
+            <tr class="total-row">
+                <td colspan="3" align="right">SUBTOTAL PETUGAS BPH:</td>
+                <td align="center">{{ $trxLewatBph }}</td>
+                <td align="right" style="color: #15803d;">Rp {{ number_format($totalLewatBph, 0, ',', '.') }}</td>
+                <td align="right" style="color: #0284c7;">- Rp {{ number_format($totalDistribusiBph, 0, ',', '.') }}</td>
+                @if ($totalTarikKasSemua > 0)
+                    <td align="right" style="color: #059669;">+ Rp {{ number_format($totalTarikKasBph, 0, ',', '.') }}</td>
+                @endif
+                <td align="right" style="color: {{ $totalSisaDiBph >= 0 ? '#0f766e' : '#b91c1c' }};">
+                    Rp {{ number_format($totalSisaDiBph, 0, ',', '.') }}
+                </td>
+            </tr>
+            @if ($totalAdminSah > 0 || $totalDistribusiAdmin > 0 || $tabunganPendingCount > 0)
+                <tr style="background-color: #f8fafc;">
+                    <td align="center" style="font-weight: bold;">&bull;</td>
+                    <td colspan="2">
+                        <strong>Administrator &amp; Potong Tabungan (Sah)</strong>
+                        <br>
+                        <small style="color: #64748b;">
+                            Tunai Admin: Rp {{ number_format($totalAdminTunai, 0, ',', '.') }}
+                            | Tabungan Sah ({{ $tabunganVerifiedCount }} trx): Rp
+                            {{ number_format($tabunganVerifiedNominal, 0, ',', '.') }}
+                            @if ($nominalLunasLama > 0)
+                                | Lunas Reguler: Rp {{ number_format($nominalLunasLama, 0, ',', '.') }}
+                            @endif
+                            @if ($tabunganPendingCount > 0)
+                                | Pending ({{ $tabunganPendingCount }} trx): Rp
+                                {{ number_format($tabunganPendingNominal, 0, ',', '.') }}
+                            @endif
+                        </small>
+                    </td>
+                    <td align="center">{{ $trxAdmin }}</td>
+                    <td align="right" style="font-weight: bold; color: #0284c7;">
+                        Rp {{ number_format($totalAdminSah, 0, ',', '.') }}
+                    </td>
+                    <td align="right" style="color: #0284c7;">
+                        {{ $totalDistribusiAdmin > 0 ? '- Rp ' . number_format($totalDistribusiAdmin, 0, ',', '.') : 'Rp 0' }}
+                    </td>
+                    @if ($totalTarikKasSemua > 0)
+                        <td align="right" style="color: #059669;">
+                            {{ $totalTarikKasAdmin > 0 ? '+ Rp ' . number_format($totalTarikKasAdmin, 0, ',', '.') : 'Rp 0' }}
+                        </td>
+                    @endif
+                    <td align="right" style="font-weight: 800; color: {{ $totalSisaDiAdmin >= 0 ? '#0f766e' : '#b91c1c' }};">
+                        Rp {{ number_format($totalSisaDiAdmin, 0, ',', '.') }}
+                    </td>
+                </tr>
+            @endif
+        </tbody>
+        <tfoot>
+            <tr class="total-row" style="background: #f0fdfa; border-top-color: #0d9488;">
+                <td colspan="3" align="right">TOTAL KESELURUHAN (BPH + ADMIN):</td>
+                <td align="center">{{ $trxLewatBph + $trxAdmin }}</td>
+                <td align="right" style="color: #15803d;">Rp {{ number_format($totalPenerimaanSah, 0, ',', '.') }}</td>
+                <td align="right" style="color: #0284c7;">- Rp {{ number_format($totalDistribusiSemua, 0, ',', '.') }}</td>
+                @if ($totalTarikKasSemua > 0)
+                    <td align="right" style="color: #059669;">+ Rp {{ number_format($totalTarikKasSemua, 0, ',', '.') }}</td>
+                @endif
+                <td align="right" style="color: {{ $totalSisaBphAdmin >= 0 ? '#0f766e' : '#b91c1c' }}; font-size: 9.5pt;">
+                    Rp {{ number_format($totalSisaBphAdmin, 0, ',', '.') }}
+                </td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <!-- III. REKAPITULASI PAGU & REALISASI PER DIVISI -->
+    <div class="section-title">III. REKAPITULASI PENYERAPAN PAGU PER DIVISI</div>
     <table class="data-table">
         <thead>
             <tr>
@@ -425,8 +602,8 @@
 
     <div class="page-break"></div>
 
-    <!-- III. RINCIAN BUKTI PENGELUARAN (SPJ) DISAHKAN -->
-    <div class="section-title">III. DAFTAR RINCIAN NOTA PENGELUARAN (SPJ) SAH TERVERIFIKASI</div>
+    <!-- IV. RINCIAN BUKTI PENGELUARAN (SPJ) DISAHKAN -->
+    <div class="section-title">IV. DAFTAR RINCIAN NOTA PENGELUARAN (SPJ) SAH TERVERIFIKASI</div>
     <table class="data-table">
         <thead>
             <tr>
@@ -535,11 +712,6 @@
             <strong style="font-size: 9.5pt; text-transform: uppercase;">Pengasuh MDT Hidayatus Shibyan</strong>
             <div
                 style="height: 55px; margin: 5px auto; display: flex; align-items: center; justify-content: center; position: relative; width: 220px;">
-                @if (!empty($pengasuh?->id))
-                    {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(50)->generate(
-                        URL::signedRoute('profil.publik', ['tipe' => 'pengurus', 'id' => $pengasuh->id]),
-                    ) !!}
-                @endif
                 @if (!empty($pengasuh?->id))
                     {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(50)->generate(
                         URL::signedRoute('profil.publik', ['tipe' => 'pengurus', 'id' => $pengasuh->id]),

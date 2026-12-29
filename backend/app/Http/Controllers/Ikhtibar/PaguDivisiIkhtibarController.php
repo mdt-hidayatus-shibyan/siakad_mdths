@@ -8,8 +8,10 @@ use App\Models\Ikhtibar\KegiatanIkhtibar;
 use App\Models\Ikhtibar\PanitiaIkhtibar;
 use App\Models\Ikhtibar\PenyaluranDanaIkhtibar;
 use App\Models\TahunPelajaran;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 class PaguDivisiIkhtibarController extends Controller
@@ -43,7 +45,7 @@ class PaguDivisiIkhtibarController extends Controller
 
         // Riwayat Transaksi Distribusi & Penarikan
         $riwayatTransaksi = PenyaluranDanaIkhtibar::where('kegiatan_ikhtibar_id', $kegiatan->id)
-            ->with(['divisi', 'penerima.ustadz', 'disalurkanOleh.ustadz', 'divisiTujuanRealokasi'])
+            ->with(['divisi', 'penerima.ustadz', 'penerimaUser', 'disalurkanOleh.ustadz', 'disalurkanOlehUser', 'divisiTujuanRealokasi'])
             ->orderBy('tanggal_penyaluran', 'desc')
             ->orderBy('id', 'desc')
             ->get();
@@ -144,6 +146,7 @@ class PaguDivisiIkhtibarController extends Controller
             $terminKe = PenyaluranDanaIkhtibar::where('divisi_ikhtibar_id', $divisi->id)
                 ->where('jenis_transaksi', 'Penyaluran Pagu')
                 ->count() + 1;
+            $adminUser = $this->getAdminUser();
 
             return view('ikhtibar.pagu.modal-salur-dana', compact(
                 'divisi',
@@ -152,7 +155,8 @@ class PaguDivisiIkhtibarController extends Controller
                 'penerimas',
                 'defaultPenerimaId',
                 'kodeOtomatis',
-                'terminKe'
+                'terminKe',
+                'adminUser'
             ));
         }
         return redirect()->route('pagu-divisi-ikhtibar.index');
@@ -171,11 +175,17 @@ class PaguDivisiIkhtibarController extends Controller
             'tanggal_penyaluran'  => 'required|date',
             'metode_penyaluran'   => 'required|in:Tunai,Transfer',
             'penerima_panitia_id' => 'required|exists:panitia_ikhtibars,id',
-            'disalurkan_oleh_id'  => 'required|exists:panitia_ikhtibars,id',
+            'disalurkan_oleh_id'  => ['required', $this->panitiaOrAdminRule()],
             'disetujui_oleh_id'   => 'nullable|exists:panitia_ikhtibars,id',
             'catatan'             => 'nullable|string',
             'bukti_serah_terima'  => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
         ]);
+
+        $isAdminPenyalur = $validated['disalurkan_oleh_id'] === 'admin';
+        $validated['disalurkan_oleh_id'] = $isAdminPenyalur ? null : (int) $validated['disalurkan_oleh_id'];
+        if (Schema::hasColumn('penyaluran_dana_ikhtibars', 'disalurkan_oleh_user_id')) {
+            $validated['disalurkan_oleh_user_id'] = $isAdminPenyalur ? $this->getAdminUser()?->id : null;
+        }
 
         $validated['kegiatan_ikhtibar_id'] = $divisi->kegiatan_ikhtibar_id;
         $validated['divisi_ikhtibar_id']   = $divisi->id;
@@ -239,6 +249,7 @@ class PaguDivisiIkhtibarController extends Controller
                 ->get();
 
             $kodeOtomatis = PenyaluranDanaIkhtibar::generateKodePenarikan();
+            $adminUser = $this->getAdminUser();
 
             return view('ikhtibar.pagu.modal-tarik-sisa', compact(
                 'divisi',
@@ -249,7 +260,8 @@ class PaguDivisiIkhtibarController extends Controller
                 'penyerahs',
                 'defaultPenyerahId',
                 'divisiLain',
-                'kodeOtomatis'
+                'kodeOtomatis',
+                'adminUser'
             ));
         }
         return redirect()->route('pagu-divisi-ikhtibar.index');
@@ -268,7 +280,7 @@ class PaguDivisiIkhtibarController extends Controller
             'nominal'                    => 'required|numeric|min:1',
             'tanggal_penyaluran'         => 'required|date',
             'metode_penyaluran'          => 'required|in:Tunai,Transfer',
-            'penerima_panitia_id'        => 'required|exists:panitia_ikhtibars,id', // Bendahara/BPH penerima
+            'penerima_panitia_id'        => ['required', $this->panitiaOrAdminRule()], // Bendahara/BPH/Admin penerima
             'disalurkan_oleh_id'         => 'required|exists:panitia_ikhtibars,id', // Penyerah di divisi
             'divisi_tujuan_realokasi_id' => 'nullable|required_if:kategori_penarikan,Realokasi Antar Divisi|exists:divisi_ikhtibars,id',
             'catatan'                    => 'nullable|string',
@@ -276,15 +288,18 @@ class PaguDivisiIkhtibarController extends Controller
         ]);
 
         $nominal = (float) $request->nominal;
+        $isAdminPenerima = $request->penerima_panitia_id === 'admin';
+        $penerimaPanitiaId = $isAdminPenerima ? null : (int) $request->penerima_panitia_id;
+        $penerimaUserId = $isAdminPenerima ? $this->getAdminUser()?->id : null;
 
-        DB::transaction(function () use ($request, $divisi, $kegiatan, $nominal) {
+        DB::transaction(function () use ($request, $divisi, $kegiatan, $nominal, $penerimaPanitiaId, $penerimaUserId) {
             $buktiPath = null;
             if ($request->hasFile('bukti_serah_terima')) {
                 $buktiPath = $request->file('bukti_serah_terima')->store('ikhtibar/pengembalian_sisa', 'public');
             }
 
             // Catat mutasi penarikan
-            PenyaluranDanaIkhtibar::create([
+            $payload = [
                 'kegiatan_ikhtibar_id'       => $kegiatan->id,
                 'divisi_ikhtibar_id'         => $divisi->id,
                 'kode_penyaluran'            => PenyaluranDanaIkhtibar::generateKodePenarikan(),
@@ -294,11 +309,15 @@ class PaguDivisiIkhtibarController extends Controller
                 'nominal'                    => $nominal,
                 'tanggal_penyaluran'         => $request->tanggal_penyaluran,
                 'metode_penyaluran'          => $request->metode_penyaluran,
-                'penerima_panitia_id'        => $request->penerima_panitia_id,
+                'penerima_panitia_id'        => $penerimaPanitiaId,
                 'disalurkan_oleh_id'         => $request->disalurkan_oleh_id,
                 'bukti_serah_terima'         => $buktiPath,
                 'catatan'                    => $request->catatan,
-            ]);
+            ];
+            if (Schema::hasColumn('penyaluran_dana_ikhtibars', 'penerima_user_id')) {
+                $payload['penerima_user_id'] = $penerimaUserId;
+            }
+            PenyaluranDanaIkhtibar::create($payload);
 
             // Jika Kategori Tarik Sisa Alokasi: kurangi nominal pagu divisi
             if ($request->kategori_penarikan === 'Tarik Sisa Alokasi') {
@@ -393,6 +412,8 @@ class PaguDivisiIkhtibarController extends Controller
                 $divisiLain->push($transaksi->divisiTujuanRealokasi);
             }
 
+            $adminUser = $this->getAdminUser();
+
             return view('ikhtibar.pagu.modal-edit-transaksi', compact(
                 'transaksi',
                 'divisi',
@@ -400,7 +421,8 @@ class PaguDivisiIkhtibarController extends Controller
                 'isPenyaluran',
                 'bphPengelola',
                 'personelUmum',
-                'divisiLain'
+                'divisiLain',
+                'adminUser'
             ));
         }
 
@@ -420,8 +442,12 @@ class PaguDivisiIkhtibarController extends Controller
             'nominal'             => 'required|numeric|min:1',
             'tanggal_penyaluran'  => 'required|date',
             'metode_penyaluran'   => 'required|in:Tunai,Transfer',
-            'penerima_panitia_id' => 'required|exists:panitia_ikhtibars,id',
-            'disalurkan_oleh_id'  => 'required|exists:panitia_ikhtibars,id',
+            'penerima_panitia_id' => $isPenyaluran
+                ? 'required|exists:panitia_ikhtibars,id'
+                : ['required', $this->panitiaOrAdminRule()],
+            'disalurkan_oleh_id'  => $isPenyaluran
+                ? ['required', $this->panitiaOrAdminRule()]
+                : 'required|exists:panitia_ikhtibars,id',
             'catatan'             => 'nullable|string',
             'bukti_serah_terima'  => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
         ];
@@ -453,15 +479,20 @@ class PaguDivisiIkhtibarController extends Controller
             }
 
             if ($isPenyaluran) {
-                $transaksi->update([
+                $isAdminPenyalur = $validated['disalurkan_oleh_id'] === 'admin';
+                $updateData = [
                     'nominal'             => $nominalBaru,
                     'tanggal_penyaluran'  => $validated['tanggal_penyaluran'],
                     'metode_penyaluran'   => $validated['metode_penyaluran'],
                     'penerima_panitia_id' => $validated['penerima_panitia_id'],
-                    'disalurkan_oleh_id'  => $validated['disalurkan_oleh_id'],
+                    'disalurkan_oleh_id'  => $isAdminPenyalur ? null : (int) $validated['disalurkan_oleh_id'],
                     'bukti_serah_terima'  => $buktiPath,
                     'catatan'             => $validated['catatan'] ?? null,
-                ]);
+                ];
+                if (Schema::hasColumn('penyaluran_dana_ikhtibars', 'disalurkan_oleh_user_id')) {
+                    $updateData['disalurkan_oleh_user_id'] = $isAdminPenyalur ? $this->getAdminUser()?->id : null;
+                }
+                $transaksi->update($updateData);
                 return;
             }
 
@@ -503,18 +534,23 @@ class PaguDivisiIkhtibarController extends Controller
             }
 
             // 3. Simpan perubahan record mutasi
-            $transaksi->update([
+            $isAdminPenerima = $validated['penerima_panitia_id'] === 'admin';
+            $updateData = [
                 'jenis_transaksi'            => $kategoriBaru === 'Sisa Kas Fisik' ? 'Penarikan Sisa Kas' : 'Penyesuaian Pagu',
                 'kategori_penarikan'         => $kategoriBaru,
                 'divisi_tujuan_realokasi_id' => $tujuanBaruId,
                 'nominal'                    => $nominalBaru,
                 'tanggal_penyaluran'         => $validated['tanggal_penyaluran'],
                 'metode_penyaluran'          => $validated['metode_penyaluran'],
-                'penerima_panitia_id'        => $validated['penerima_panitia_id'],
+                'penerima_panitia_id'        => $isAdminPenerima ? null : (int) $validated['penerima_panitia_id'],
                 'disalurkan_oleh_id'         => $validated['disalurkan_oleh_id'],
                 'bukti_serah_terima'         => $buktiPath,
                 'catatan'                    => $validated['catatan'] ?? null,
-            ]);
+            ];
+            if (Schema::hasColumn('penyaluran_dana_ikhtibars', 'penerima_user_id')) {
+                $updateData['penerima_user_id'] = $isAdminPenerima ? $this->getAdminUser()?->id : null;
+            }
+            $transaksi->update($updateData);
         });
 
         return response()->json([
@@ -545,7 +581,7 @@ class PaguDivisiIkhtibarController extends Controller
      */
     public function cetakBuktiPenyaluran($id)
     {
-        $transaksi = PenyaluranDanaIkhtibar::with(['divisi', 'penerima.ustadz', 'disalurkanOleh.ustadz', 'kegiatanIkhtibar.tahunPelajaran'])->findOrFail($id);
+        $transaksi = PenyaluranDanaIkhtibar::with(['divisi', 'penerima.ustadz', 'penerimaUser', 'disalurkanOleh.ustadz', 'disalurkanOlehUser', 'kegiatanIkhtibar.tahunPelajaran'])->findOrFail($id);
         $kegiatan = $transaksi->kegiatanIkhtibar;
         $ketua = PanitiaIkhtibar::where('kegiatan_ikhtibar_id', $kegiatan->id)
             ->where('kelompok_jabatan', 'BPH')
@@ -562,7 +598,7 @@ class PaguDivisiIkhtibarController extends Controller
      */
     public function cetakBuktiPenarikan($id)
     {
-        $transaksi = PenyaluranDanaIkhtibar::with(['divisi', 'penerima.ustadz', 'disalurkanOleh.ustadz', 'divisiTujuanRealokasi', 'kegiatanIkhtibar.tahunPelajaran'])->findOrFail($id);
+        $transaksi = PenyaluranDanaIkhtibar::with(['divisi', 'penerima.ustadz', 'penerimaUser', 'disalurkanOleh.ustadz', 'disalurkanOlehUser', 'divisiTujuanRealokasi', 'kegiatanIkhtibar.tahunPelajaran'])->findOrFail($id);
         $kegiatan = $transaksi->kegiatanIkhtibar;
         $ketua = PanitiaIkhtibar::where('kegiatan_ikhtibar_id', $kegiatan->id)
             ->where('kelompok_jabatan', 'BPH')
@@ -572,6 +608,31 @@ class PaguDivisiIkhtibarController extends Controller
             ->first();
 
         return view('ikhtibar.pagu.cetak-bukti-tarik', compact('transaksi', 'kegiatan', 'ketua'));
+    }
+
+    /**
+     * Helper: Ambil akun Administrator utama
+     */
+    private function getAdminUser(): ?User
+    {
+        return User::whereHas('roles', function ($q) {
+            $q->where('name', 'administrator');
+        })->first() ?? User::first();
+    }
+
+    /**
+     * Helper: Validasi nilai berupa 'admin' atau ID panitia_ikhtibars yang valid
+     */
+    private function panitiaOrAdminRule(): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) {
+            if ($value === 'admin') {
+                return;
+            }
+            if (!is_numeric($value) || !PanitiaIkhtibar::where('id', (int) $value)->exists()) {
+                $fail('Pilihan petugas penyalur/penerima tidak valid.');
+            }
+        };
     }
 }
 

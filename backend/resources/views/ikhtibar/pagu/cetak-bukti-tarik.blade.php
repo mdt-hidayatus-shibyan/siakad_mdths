@@ -325,7 +325,7 @@
                 </tr>
                 <tr>
                     <td>Diterima Oleh (BPH)</td>
-                    <td class="val">: {{ strtoupper($transaksi->penerima?->nama_tampil ?? 'Bendahara Panitia') }}
+                    <td class="val">: {{ strtoupper($transaksi->nama_penerima_tampil ?: 'Bendahara Panitia') }}
                     </td>
                 </tr>
             </table>
@@ -486,7 +486,7 @@
                         <div style="height: 50px;"></div>
                     @endif
                 </div>
-                <span class="sign-name">{{ $transaksi->penerima?->nama_tampil ?? 'Bendahara Panitia' }}</span>
+                <span class="sign-name">{{ $transaksi->nama_penerima_tampil ?: 'Bendahara Panitia' }}</span>
             </div>
         </div>
     </div>

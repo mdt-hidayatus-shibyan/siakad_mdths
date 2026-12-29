@@ -2,6 +2,7 @@
 
 namespace App\Models\Ikhtibar;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -23,7 +24,9 @@ class PenyaluranDanaIkhtibar extends Model
         'tanggal_penyaluran',
         'metode_penyaluran',
         'penerima_panitia_id',
+        'penerima_user_id',
         'disalurkan_oleh_id',
+        'disalurkan_oleh_user_id',
         'disetujui_oleh_id',
         'bukti_serah_terima',
         'catatan',
@@ -54,14 +57,86 @@ class PenyaluranDanaIkhtibar extends Model
         return $this->belongsTo(PanitiaIkhtibar::class, 'penerima_panitia_id');
     }
 
+    public function penerimaUser()
+    {
+        return $this->belongsTo(User::class, 'penerima_user_id');
+    }
+
     public function disalurkanOleh()
     {
         return $this->belongsTo(PanitiaIkhtibar::class, 'disalurkan_oleh_id');
     }
 
+    public function disalurkanOlehUser()
+    {
+        return $this->belongsTo(User::class, 'disalurkan_oleh_user_id');
+    }
+
     public function disetujuiOleh()
     {
         return $this->belongsTo(PanitiaIkhtibar::class, 'disetujui_oleh_id');
+    }
+
+    public function getIsDisalurkanAdminAttribute(): bool
+    {
+        return $this->jenis_transaksi === 'Penyaluran Pagu'
+            && empty($this->disalurkan_oleh_id);
+    }
+
+    public function getIsDiterimaAdminAttribute(): bool
+    {
+        return $this->jenis_transaksi !== 'Penyaluran Pagu'
+            && empty($this->penerima_panitia_id);
+    }
+
+    public function getNamaPenyalurTampilAttribute(): string
+    {
+        if ($this->disalurkanOleh) {
+            return $this->disalurkanOleh->nama_tampil;
+        }
+        if ($this->disalurkanOlehUser) {
+            return $this->disalurkanOlehUser->name;
+        }
+        if ($this->is_disalurkan_admin) {
+            return 'Administrator';
+        }
+        return '-';
+    }
+
+    public function getJabatanPenyalurTampilAttribute(): string
+    {
+        if ($this->disalurkanOleh) {
+            return (string) $this->disalurkanOleh->jabatan;
+        }
+        if ($this->disalurkanOlehUser || $this->is_disalurkan_admin) {
+            return 'Administrator';
+        }
+        return '';
+    }
+
+    public function getNamaPenerimaTampilAttribute(): string
+    {
+        if ($this->penerima) {
+            return $this->penerima->nama_tampil;
+        }
+        if ($this->penerimaUser) {
+            return $this->penerimaUser->name;
+        }
+        if ($this->is_diterima_admin) {
+            return 'Administrator';
+        }
+        return '-';
+    }
+
+    public function getJabatanPenerimaTampilAttribute(): string
+    {
+        if ($this->penerima) {
+            return (string) $this->penerima->jabatan;
+        }
+        if ($this->penerimaUser || $this->is_diterima_admin) {
+            return 'Administrator';
+        }
+        return '';
     }
 
     /**

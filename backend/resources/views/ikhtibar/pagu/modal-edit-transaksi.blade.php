@@ -170,11 +170,11 @@
         <!-- Penyalur/Penyerah & Penerima -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             @if ($isPenyaluran)
-                <!-- Disalurkan Oleh (BPH) -->
+                <!-- Disalurkan Oleh (BPH / Admin) -->
                 <div class="space-y-1.5">
                     <label for="editDisalurkanOleh"
                         class="block font-bold text-zinc-700 dark:text-zinc-300 uppercase tracking-wider text-[11px]">
-                        Disalurkan Oleh (BPH) <span class="text-rose-500">*</span>
+                        Disalurkan Oleh (BPH / Admin) <span class="text-rose-500">*</span>
                     </label>
                     <div class="relative">
                         <select name="disalurkan_oleh_id" id="editDisalurkanOleh"
@@ -185,6 +185,10 @@
                                     {{ $bph->nama_tampil }} ({{ $bph->jabatan }})
                                 </option>
                             @endforeach
+                            <option value="admin" class="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100"
+                                {{ $transaksi->is_disalurkan_admin ? 'selected' : '' }}>
+                                {{ $adminUser?->name ?? 'Administrator' }} (Administrator / Kas Tabungan)
+                            </option>
                         </select>
                         <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-zinc-400">
                             <i class="bi bi-chevron-down text-xs font-bold"></i>
@@ -236,11 +240,11 @@
                     </div>
                 </div>
 
-                <!-- Diterima Kembali Oleh (BPH) -->
+                <!-- Diterima Kembali Oleh (BPH / Admin) -->
                 <div class="space-y-1.5">
                     <label for="editDiterimaOleh"
                         class="block font-bold text-zinc-700 dark:text-zinc-300 uppercase tracking-wider text-[11px]">
-                        Diterima Kembali Oleh (BPH) <span class="text-rose-500">*</span>
+                        Diterima Kembali Oleh (BPH / Admin) <span class="text-rose-500">*</span>
                     </label>
                     <div class="relative">
                         <select name="penerima_panitia_id" id="editDiterimaOleh"
@@ -251,6 +255,10 @@
                                     {{ $bph->nama_tampil }} ({{ $bph->jabatan }})
                                 </option>
                             @endforeach
+                            <option value="admin" class="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100"
+                                {{ $transaksi->is_diterima_admin ? 'selected' : '' }}>
+                                {{ $adminUser?->name ?? 'Administrator' }} (Administrator)
+                            </option>
                         </select>
                         <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-zinc-400">
                             <i class="bi bi-chevron-down text-xs font-bold"></i>

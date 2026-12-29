@@ -139,10 +139,10 @@
                 </select>
             </div>
 
-            <!-- Diterima Kembali Oleh (BPH Bendahara) -->
+            <!-- Diterima Kembali Oleh (BPH / Admin) -->
             <div class="space-y-1.5">
                 <label class="block font-bold text-zinc-700 dark:text-zinc-300 uppercase tracking-wider text-[11px]">
-                    Diterima Kembali Oleh (BPH) <span class="text-rose-500">*</span>
+                    Diterima Kembali Oleh (BPH / Admin) <span class="text-rose-500">*</span>
                 </label>
                 <select name="penerima_panitia_id" class="m3-input-glass w-full font-bold" required>
                     @foreach ($bendaharas as $bph)
@@ -150,6 +150,9 @@
                             {{ $bph->nama_tampil }} ({{ $bph->jabatan }})
                         </option>
                     @endforeach
+                    <option value="admin">
+                        {{ $adminUser?->name ?? 'Administrator' }} (Administrator)
+                    </option>
                 </select>
             </div>
         </div>
