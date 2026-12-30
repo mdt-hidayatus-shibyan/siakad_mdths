@@ -106,7 +106,10 @@ class DashboardIkhtibarController extends Controller
         $persenLunas = $targetPenerimaanKk > 0 ? round(($totalPenerimaanKk / $targetPenerimaanKk) * 100, 1) : 0;
 
         // 2. Data Pagu & Serapan Dana Divisi
-        $divisis = DivisiIkhtibar::where('kegiatan_ikhtibar_id', $kegiatan->id)->orderBy('urutan')->get();
+        $divisis = DivisiIkhtibar::where('kegiatan_ikhtibar_id', $kegiatan->id)
+            ->with(['koordinator.ustadz', 'penyaluranDanas', 'pengeluarans'])
+            ->orderBy('urutan')
+            ->get();
         $totalPaguAnggaran = (float) $divisis->sum('nominal_pagu');
 
         $totalDanaTersalurkan = (float) PenyaluranDanaIkhtibar::where('kegiatan_ikhtibar_id', $kegiatan->id)
@@ -213,83 +216,10 @@ class DashboardIkhtibarController extends Controller
             'pending_count'    => (clone $tabunganQuery)->where('is_verified', false)->count(),
         ];
 
-        // 7. Rekapitulasi Penerimaan Kasir per Petugas BPH
-        // Aturan: Pembayaran via potongan tabungan manual dihitung ke Administrator meskipun diinput oleh Bendahara atau BPH lain
-        $bphUserMap = [];
-        foreach ($bphList as $bp) {
-            if ($bp->ustadz?->user_id) {
-                $bphUserMap[$bp->ustadz->user_id] = $bp->jabatan;
-            }
-        }
-
-        $adminUser = \App\Models\User::whereHas('roles', function ($q) {
-            $q->where('name', 'administrator');
-        })->first() ?? \App\Models\User::first();
-        $adminUserId = $adminUser?->id;
-
-        $semuaPembayaran = PembayaranTagihanIkhtibar::where('tahun_pelajaran_id', $selectedTahunId)
-            ->with(['diterimaOleh.ustadz'])
-            ->get();
-
-        $rekapBphGrouped = [];
-
-        foreach ($semuaPembayaran as $p) {
-            $isTabungan = in_array($p->metode_pembayaran, ['Potong Tabungan', 'Tabungan Murid', 'Tabungan Santri', 'Potong Tabungan Manual'])
-                || !empty($p->nomor_tabungan);
-
-            // Jika potong tabungan, selalu diatribusikan ke Administrator
-            $effectiveUserId = $isTabungan ? $adminUserId : $p->diterima_oleh_id;
-            $effectiveKey = $effectiveUserId ?? 0;
-
-            if (!isset($rekapBphGrouped[$effectiveKey])) {
-                $user = ($effectiveUserId && $effectiveUserId == $adminUserId)
-                    ? $adminUser
-                    : $p->diterimaOleh;
-
-                $isUserAdmin = ($effectiveKey === $adminUserId) || ($effectiveKey === 0)
-                    || ($user && method_exists($user, 'hasAnyRole') && $user->hasAnyRole(['administrator', 'staff']));
-
-                $jabatan = $isUserAdmin
-                    ? 'Administrator'
-                    : ($bphUserMap[$effectiveUserId] ?? 'BPH Panitia');
-
-                $nama = $isUserAdmin
-                    ? ($user?->name ?? 'Administrator')
-                    : ($user?->ustadz?->nama_lengkap ?? ($user?->name ?? 'Kasir BPH'));
-
-                $rekapBphGrouped[$effectiveKey] = [
-                    'user_id'          => $effectiveUserId,
-                    'nama'             => $nama,
-                    'jabatan'          => $jabatan,
-                    'total_transaksi'  => 0,
-                    'total_nominal'    => 0,
-                    'nominal_tunai'    => 0,
-                    'nominal_tabungan' => 0,
-                ];
-            }
-
-            $rekapBphGrouped[$effectiveKey]['total_transaksi'] += 1;
-            $rekapBphGrouped[$effectiveKey]['total_nominal'] += (float) $p->nominal_bayar;
-            if ($isTabungan) {
-                $rekapBphGrouped[$effectiveKey]['nominal_tabungan'] += (float) $p->nominal_bayar;
-            } else {
-                $rekapBphGrouped[$effectiveKey]['nominal_tunai'] += (float) $p->nominal_bayar;
-            }
-        }
-
-        $rekapPenerimaanBph = collect(array_values($rekapBphGrouped))->sortBy(function ($item) {
-            return match ($item['jabatan']) {
-                'Ketua'           => 1,
-                'Wakil Ketua'     => 2,
-                'Sekretaris'      => 3,
-                'Wakil Sekretaris'=> 4,
-                'Bendahara'       => 5,
-                'Wakil Bendahara' => 6,
-                'Administrator'   => 7,
-                'Admin Kasir'     => 8,
-                default           => 9,
-            };
-        })->values();
+        // 7. Rekapitulasi Penerimaan & Sisa Kas per Petugas BPH / Admin (konsisten dengan SPJ & LPJ)
+        $rekapBphInfo = PembayaranTagihanIkhtibar::rekapPenerimaanBph((int) $selectedTahunId, (int) $kegiatan->id);
+        $rekapPenerimaanBph = $rekapBphInfo['rekap_semua'];
+        $saldoKasBersihBph = (float) $rekapBphInfo['total_sisa_bph_admin'];
 
         return view('ikhtibar.dashboard.index', compact(
             'kegiatan',
@@ -302,6 +232,7 @@ class DashboardIkhtibarController extends Controller
             'targetPenerimaanKk',
             'totalTagihanKkTerbit',
             'totalTagihanKkLunas',
+            'totalTagihanKkBelumLunas',
             'totalPenerimaanKk',
             'sisaPiutangKk',
             'persenLunas',
@@ -328,7 +259,8 @@ class DashboardIkhtibarController extends Controller
             'pengeluaranTerbaru',
             'transaksiPenyaluranTerbaru',
             'rekapPotongTabungan',
-            'rekapPenerimaanBph'
+            'rekapPenerimaanBph',
+            'rekapBphInfo'
         ));
     }
 }
