@@ -1,0 +1,40 @@
+name: app_koperasi
+description: "Aplikasi Mobile POS Kasir Koperasi Madrasah - MDT Hidayatus Shibyan"
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  provider: ^6.1.5+1
+  dio: ^5.11.0
+  shared_preferences: ^2.5.5
+  google_fonts: ^8.1.0
+  intl: ^0.20.3
+  shimmer: ^3.0.0
+  image_picker: ^1.1.2
+  url_launcher: ^6.3.1
+  path_provider: ^2.1.5
+  open_filex: ^4.7.0
+  cached_network_image: ^4.0.4
+  mobile_scanner: ^6.0.2
+  print_bluetooth_thermal: ^1.1.6
+  esc_pos_utils_plus: ^2.0.4
+  pdf: ^3.11.1
+  printing: ^5.13.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/logo_mdt.png
+    - assets/kop.png
+    - assets/kop_dark.png

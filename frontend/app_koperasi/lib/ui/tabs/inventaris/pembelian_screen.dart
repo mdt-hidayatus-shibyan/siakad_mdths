@@ -1,0 +1,253 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../../core/utils/currency_helper.dart';
+import '../../../data/models/pembelian_koperasi_model.dart';
+import '../../../providers/pembelian_provider.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/glass_card.dart';
+import '../../widgets/shimmer_loading.dart';
+import '../../widgets/status_badge_chip.dart';
+
+class PembelianScreen extends StatefulWidget {
+  const PembelianScreen({super.key});
+
+  @override
+  State<PembelianScreen> createState() => _PembelianScreenState();
+}
+
+class _PembelianScreenState extends State<PembelianScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<PembelianProvider>().fetchList();
+    });
+  }
+
+  Future<void> _lunasiSupplier(PembelianKoperasiModel pb) async {
+    String metode = 'Tunai_Kas';
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          title: Text('Lunasi Hutang ${pb.supplier}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Sisa hutang: ${CurrencyHelper.formatRupiah(pb.sisaHutang)}',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: metode,
+                decoration: const InputDecoration(labelText: 'Metode Pelunasan'),
+                items: const [
+                  DropdownMenuItem(value: 'Tunai_Kas', child: Text('Tunai Kas')),
+                  DropdownMenuItem(
+                    value: 'Transfer_Bank',
+                    child: Text('Transfer Bank'),
+                  ),
+                ],
+                onChanged: (v) => setDlgState(() => metode = v ?? 'Tunai_Kas'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                final msg = await context.read<PembelianProvider>().lunasi(
+                  id: pb.id,
+                  metodePelunasan: metode,
+                  nominalBayar: pb.sisaHutang,
+                );
+                if (!ctx.mounted) return;
+                Navigator.pop(ctx);
+                if (msg != null && mounted) {
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(SnackBar(content: Text(msg)));
+                }
+              },
+              child: const Text('Lunasi'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final prov = context.watch<PembelianProvider>();
+    final cs = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'Kulakan / Pembelian Supplier',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: GlassCard(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Kulakan Bulan Ini',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          CurrencyHelper.formatCompact(
+                            prov.totalBelanjaBulanIni,
+                          ),
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: cs.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: GlassCard(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Hutang Supplier (${prov.countHutangSupplier})',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          CurrencyHelper.formatCompact(prov.totalHutangSupplier),
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFFF59E0B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: prov.isLoading && prov.items.isEmpty
+                ? const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: ShimmerLoadingList(count: 4),
+                  )
+                : prov.items.isEmpty
+                ? const EmptyStateView(
+                    icon: Icons.local_shipping_outlined,
+                    title: 'Belum Ada Faktur Kulakan',
+                    description:
+                        'Riwayat pengadaan barang supplier akan muncul di sini.',
+                  )
+                : RefreshIndicator(
+                    onRefresh: prov.fetchList,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                      itemCount: prov.items.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
+                      itemBuilder: (ctx, i) {
+                        final pb = prov.items[i];
+                        return GlassCard(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      pb.supplier,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ),
+                                  StatusBadgeChip(
+                                    label: pb.isDibatalkan
+                                        ? 'Batal'
+                                        : (pb.isHutang
+                                              ? 'Hutang Tempo'
+                                              : 'Lunas'),
+                                    tone: pb.isDibatalkan
+                                        ? BadgeTone.danger
+                                        : (pb.isHutang
+                                              ? BadgeTone.warning
+                                              : BadgeTone.success),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${pb.nomorFaktur} • ${pb.totalItem} item • ${CurrencyHelper.formatRupiah(pb.grandTotal)}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
+                              if (pb.isHutang) ...[
+                                const SizedBox(height: 8),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      'Sisa: ${CurrencyHelper.formatRupiah(pb.sisaHutang)}',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFFB45309),
+                                      ),
+                                    ),
+                                    FilledButton.tonal(
+                                      onPressed: () => _lunasiSupplier(pb),
+                                      child: const Text('Lunasi'),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}

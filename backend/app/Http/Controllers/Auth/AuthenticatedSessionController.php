@@ -39,7 +39,17 @@ class AuthenticatedSessionController extends Controller
             // Catat log aktivitas login Web Admin
             ActivityLogService::recordLogin($request, $user, 'web');
 
-            // Arahkan ke route sesuai role (misal: petugas-tabungan -> tabungan.index)
+            // Role petugas-koperasi (non-administrator) langsung diarahkan ke koperasi/dashboard
+            if ($user->hasRole('petugas-koperasi') && !$user->hasRole('administrator')) {
+                $request->session()->forget('url.intended');
+                return redirect()->route('koperasi.dashboard');
+            }
+            if ($user->hasRole('petugas-tabungan') && !$user->hasRole('administrator')) {
+                $request->session()->forget('url.intended');
+                return redirect()->route('tabungan.dashboard');
+            }
+
+            // Arahkan ke route sesuai role (misal: petugas-tabungan -> tabungan.dashboard)
             return redirect()->intended($request->redirectRoute());
         }
 

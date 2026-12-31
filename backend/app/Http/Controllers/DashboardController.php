@@ -20,6 +20,11 @@ class DashboardController extends Controller
 {
     public function index(Request $request)
     {
+        $user = $request->user();
+        if ($user && $user->hasRole('petugas-koperasi') && !$user->hasRole('administrator')) {
+            return redirect()->route('koperasi.dashboard');
+        }
+
         $tahunPelajarans = TahunPelajaran::orderBy('id', 'asc')->get();
         $tahunAktif = TahunPelajaran::tahunAktif()->first();
         $selectedTahunId = $request->tahun_pelajaran_id ?? ($tahunAktif ? $tahunAktif->id : null);

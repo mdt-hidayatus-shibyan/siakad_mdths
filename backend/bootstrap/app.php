@@ -15,12 +15,24 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->redirectUsersTo(function (Request $request) {
+            $user = $request->user();
+            if ($user && $user->hasRole('petugas-koperasi') && !$user->hasRole('administrator')) {
+                return route('koperasi.dashboard');
+            }
+            if ($user && $user->hasRole('petugas-tabungan') && !$user->hasRole('administrator')) {
+                return route('tabungan.dashboard');
+            }
+            return route('dashboard');
+        });
         $middleware->alias([
             'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
             'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
             'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
             'reject_sekretaris' => \App\Http\Middleware\RejectSekretarisRole::class,
             'reject_wali_murid' => \App\Http\Middleware\RejectWaliMuridRole::class,
+            'only_petugas_koperasi' => \App\Http\Middleware\EnsurePetugasKoperasiRole::class,
+            'reject_petugas_koperasi' => \App\Http\Middleware\RejectPetugasKoperasiRole::class,
             'check_mobile_maintenance' => \App\Http\Middleware\CheckMobileMaintenance::class,
         ]);
         $middleware->web(append: [

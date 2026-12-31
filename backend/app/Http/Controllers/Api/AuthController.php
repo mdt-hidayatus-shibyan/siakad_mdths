@@ -47,7 +47,7 @@ class AuthController extends Controller
         // 2. Deteksi Cerdas: Apakah ini Email atau Username?
         $login_type = filter_var($request->login_id, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
         $appSource = $request->input('app_source') ?? $request->header('X-App-Source', 'app_ustadz');
-        $logPlatform = in_array($appSource, ['app_ustadz', 'app_sekretaris', 'app_murid'], true)
+        $logPlatform = in_array($appSource, ['app_ustadz', 'app_sekretaris', 'app_murid', 'app_koperasi'], true)
             ? $appSource
             : 'app_ustadz';
 
@@ -165,8 +165,25 @@ class AuthController extends Controller
                         'message' => 'Penugasan Sekretaris Ruangan Anda belum aktif pada Tahun Pelajaran ini.',
                     ], 403);
                 }
+            }
+            // Gerbang Khusus Aplikasi Koperasi Madrasah (POS Kasir)
+            elseif ($appSource === 'app_koperasi') {
+                if (!$user->hasRole('petugas-koperasi')) {
+                    ActivityLogService::recordFailedLogin(
+                        $request,
+                        'app_koperasi',
+                        $request->login_id,
+                        'Akun tidak memiliki role petugas-koperasi.',
+                        $user->id
+                    );
+
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Akses Ditolak! Akun ini tidak terdaftar dengan role Petugas Koperasi.',
+                    ], 403);
+                }
             } else {
-                // Gerbang Aplikasi Ustadz: tolak akun yang hanya sekretaris atau hanya wali-murid
+                // Gerbang Aplikasi Ustadz: tolak akun yang hanya sekretaris, wali-murid, atau petugas-koperasi
                 if ($user->hasRole('sekretaris') && !$user->ustadz) {
                     return response()->json([
                         'success' => false,
@@ -180,10 +197,21 @@ class AuthController extends Controller
                         'message' => 'Akun Wali Murid silakan login melalui aplikasi Wali MDTHS.',
                     ], 403);
                 }
+
+                if ($user->hasRole('petugas-koperasi') && !$user->ustadz) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Akun Petugas Koperasi silakan login melalui aplikasi Koperasi MDTHS.',
+                    ], 403);
+                }
             }
 
             $userPayload = $this->buildMobileUserPayload($user, $tahunAktif);
-            $tokenName = $appSource === 'app_murid' ? 'WaliAppToken' : 'MobileAppToken';
+            $tokenName = match ($appSource) {
+                'app_murid' => 'WaliAppToken',
+                'app_koperasi' => 'KoperasiAppToken',
+                default => 'MobileAppToken',
+            };
             $token = $user->createToken($tokenName)->plainTextToken;
 
             // Update status online & last_seen_at
@@ -204,6 +232,10 @@ class AuthController extends Controller
                     'ruangan_sekretaris'    => $userPayload['ruangan_sekretaris'],
                     'ruangan_sekretaris_id' => $userPayload['ruangan_sekretaris_id'],
                     'nism'                  => $userPayload['nism'],
+                ]);
+            } elseif ($appSource === 'app_koperasi') {
+                ActivityLogService::recordLogin($request, $user, 'app_koperasi', "Login berhasil ke Aplikasi POS Koperasi ({$userPayload['name']})", [
+                    'role' => $userPayload['role'],
                 ]);
             } else {
                 ActivityLogService::recordLogin($request, $user, 'app_ustadz', "Login berhasil ke Aplikasi Mobile Ustadz ({$user->name})", [
@@ -977,9 +1009,11 @@ class AuthController extends Controller
             ?? $waliMurid?->nama_kepala_keluarga
             ?? $user->name;
 
+        $isPetugasKoperasi = $user->hasRole('petugas-koperasi');
         $rolesList = $user->getRoleNames()->values()->toArray();
+        $permissionsList = $user->getAllPermissions()->pluck('name')->values()->toArray();
         $primaryRole = $user->roles->first()->name
-            ?? ($isWaliMurid ? 'wali-murid' : ($isSekretaris ? 'sekretaris' : 'ustadz'));
+            ?? ($isPetugasKoperasi ? 'petugas-koperasi' : ($isWaliMurid ? 'wali-murid' : ($isSekretaris ? 'sekretaris' : 'ustadz')));
 
         return [
             'id' => $user->id,
@@ -989,6 +1023,8 @@ class AuthController extends Controller
             'username' => $user->username,
             'role' => $primaryRole,
             'roles' => $rolesList,
+            'permissions' => $permissionsList,
+            'is_petugas_koperasi' => $isPetugasKoperasi,
             'photo' => $photoUrl,
             'foto_url' => $photoUrl,
             'kode_ustadz' => $user->ustadz->kode_ustadz ?? null,

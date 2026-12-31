@@ -20,6 +20,13 @@ use App\Http\Controllers\Api\AppVersionApiController;
 use App\Http\Controllers\Api\PanitiaImniApiController;
 use App\Http\Controllers\Api\PanitiaIkhtibarApiController;
 use App\Http\Controllers\Api\SpmbApiController;
+use App\Http\Controllers\Api\Koperasi\KoperasiDashboardApiController;
+use App\Http\Controllers\Api\Koperasi\KoperasiPosApiController;
+use App\Http\Controllers\Api\Koperasi\KoperasiTransaksiApiController;
+use App\Http\Controllers\Api\Koperasi\KoperasiInventarisApiController;
+use App\Http\Controllers\Api\Koperasi\KoperasiStokApiController;
+use App\Http\Controllers\Api\Koperasi\KoperasiPembelianApiController;
+use App\Http\Controllers\Api\Koperasi\KoperasiLaporanApiController;
 
 /*
 |--------------------------------------------------------------------------
@@ -75,9 +82,9 @@ Route::middleware(['auth:sanctum', 'throttle:120,1', 'check_mobile_maintenance']
     Route::get('/bantuan/riwayat', [\App\Http\Controllers\Api\BantuanController::class, 'getRiwayat']);
 
     // =========================================================================
-    // 2A. RUTE OPERASIONAL USTADZ & SEKRETARIS (DITOLAK 403 UNTUK WALI MURID)
+    // 2A. RUTE OPERASIONAL USTADZ & SEKRETARIS (DITOLAK 403 UNTUK WALI MURID & PETUGAS KOPERASI)
     // =========================================================================
-    Route::middleware(['reject_wali_murid'])->group(function () {
+    Route::middleware(['reject_wali_murid', 'reject_petugas_koperasi'])->group(function () {
         // 2.2 Dashboard & Pengumuman
         Route::get('/dashboard', [DashboardController::class, 'index']);
         Route::get('/pengumuman', [DashboardController::class, 'pengumuman']);
@@ -252,5 +259,52 @@ Route::middleware(['auth:sanctum', 'throttle:120,1', 'check_mobile_maintenance']
         Route::get('/koperasi/{id}', [\App\Http\Controllers\Api\WaliMuridApiController::class, 'getKoperasiAnak']);
         Route::get('/kas-ruangan/{id}', [\App\Http\Controllers\Api\WaliMuridApiController::class, 'getKasRuanganAnak']);
         Route::get('/spmb', [SpmbApiController::class, 'getWaliSpmbList']);
+    });
+
+    // =========================================================================
+    // 4. APLIKASI KOPERASI MADRASAH — POS KASIR (app_koperasi, role: petugas-koperasi)
+    // =========================================================================
+    Route::prefix('koperasi')->middleware(['only_petugas_koperasi'])->group(function () {
+        // Dashboard Koperasi
+        Route::get('/dashboard', [KoperasiDashboardApiController::class, 'index']);
+
+        // Kasir POS
+        Route::get('/pos/katalog', [KoperasiPosApiController::class, 'getKatalog']);
+        Route::get('/pos/cari-barcode', [KoperasiPosApiController::class, 'cariBarcode']);
+        Route::get('/pos/cari-pelanggan', [KoperasiPosApiController::class, 'cariPelanggan']);
+        Route::get('/pos/paket-rekomendasi', [KoperasiPosApiController::class, 'getPaketRekomendasi']);
+        Route::post('/pos/checkout', [KoperasiPosApiController::class, 'checkout']);
+        Route::get('/pos/struk/{id}', [KoperasiPosApiController::class, 'getStruk']);
+
+        // Riwayat Transaksi, Piutang & Void
+        Route::get('/transaksi', [KoperasiTransaksiApiController::class, 'index']);
+        Route::get('/transaksi/{id}', [KoperasiTransaksiApiController::class, 'show']);
+        Route::post('/transaksi/{id}/lunasi', [KoperasiTransaksiApiController::class, 'lunasiHutang']);
+        Route::post('/transaksi/{id}/batal', [KoperasiTransaksiApiController::class, 'batal']);
+
+        // Master Kategori, Produk & Paket Bundling
+        Route::get('/kategori', [KoperasiInventarisApiController::class, 'getKategori']);
+        Route::post('/kategori', [KoperasiInventarisApiController::class, 'storeKategori']);
+        Route::post('/kategori/{id}/toggle-status', [KoperasiInventarisApiController::class, 'toggleKategori']);
+        Route::get('/produk', [KoperasiInventarisApiController::class, 'getProduk']);
+        Route::post('/produk', [KoperasiInventarisApiController::class, 'storeProduk']);
+        Route::post('/produk/{id}', [KoperasiInventarisApiController::class, 'updateProduk']);
+        Route::post('/produk/{id}/toggle-status', [KoperasiInventarisApiController::class, 'toggleProduk']);
+        Route::get('/paket', [KoperasiInventarisApiController::class, 'getPaket']);
+
+        // Stok, Kartu Mutasi, Restock & Opname
+        Route::get('/stok/mutasi', [KoperasiStokApiController::class, 'getMutasi']);
+        Route::post('/stok/restock', [KoperasiStokApiController::class, 'restock']);
+        Route::post('/stok/opname', [KoperasiStokApiController::class, 'opname']);
+
+        // Pembelian / Kulakan Supplier
+        Route::get('/pembelian', [KoperasiPembelianApiController::class, 'index']);
+        Route::get('/pembelian/{id}', [KoperasiPembelianApiController::class, 'show']);
+        Route::post('/pembelian', [KoperasiPembelianApiController::class, 'store']);
+        Route::post('/pembelian/{id}/lunasi', [KoperasiPembelianApiController::class, 'lunasi']);
+        Route::post('/pembelian/{id}/batal', [KoperasiPembelianApiController::class, 'batal']);
+
+        // Laporan Omzet, HPP & Laba Kotor
+        Route::get('/laporan', [KoperasiLaporanApiController::class, 'index']);
     });
 });
