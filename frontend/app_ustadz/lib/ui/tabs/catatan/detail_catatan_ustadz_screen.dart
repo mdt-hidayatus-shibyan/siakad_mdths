@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/catatan_ustadz_model.dart';
 import '../../../providers/catatan_ustadz_provider.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -155,11 +156,10 @@ class _DetailCatatanUstadzScreenState extends State<DetailCatatanUstadzScreen> {
             onPressed: () async {
               HapticHelper.light();
               final catatanProvider = context.read<CatatanUstadzProvider>();
-              final result = await Navigator.push<bool>(
+              final result = await ResponsiveLayout.openFormScreen<bool>(
                 context,
-                MaterialPageRoute(
-                  builder: (_) => FormCatatanUstadzScreen(existingItem: _item),
-                ),
+                maxWidth: 560,
+                builder: (_) => FormCatatanUstadzScreen(existingItem: _item),
               );
               if (result == true && mounted) {
                 final found = catatanProvider.catatanList

@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../core/services/bell_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/utils/haptic_helper.dart';
+import '../../core/utils/responsive_layout.dart';
 import '../../providers/akademik_provider.dart';
 import '../tabs/home/home_tab.dart';
 import '../tabs/presensi/presensi_tab.dart';
@@ -37,6 +39,27 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   int _presensiSubTab = 0;
   int _ujianSubTab = 0;
   StreamSubscription<BellEvent>? _bellSub;
+  final List<GlobalKey<NavigatorState>> _secondaryNavKeys = List.generate(
+    5,
+    (_) => GlobalKey<NavigatorState>(),
+  );
+
+  Future<T?> _openInSecondaryPane<T>(
+    WidgetBuilder builder, {
+    bool replaceRoot = true,
+  }) {
+    final nav = _secondaryNavKeys[_currentIndex].currentState;
+    if (nav == null) {
+      return Navigator.push<T>(
+        context,
+        MaterialPageRoute<T>(builder: builder),
+      );
+    }
+    if (replaceRoot) {
+      nav.popUntil((route) => route.isFirst);
+    }
+    return nav.push<T>(MaterialPageRoute<T>(builder: builder));
+  }
 
   void navigateToTab(int tabIndex, {int? subTabIndex}) {
     HapticHelper.segmentTick();
@@ -237,10 +260,244 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     final isDark = theme.brightness == Brightness.dark;
     final colorScheme = theme.colorScheme;
 
-    return Scaffold(
-      extendBody: true,
-      body: IndexedStack(index: _currentIndex, children: _tabs),
-      bottomNavigationBar: _buildFloatingBottomBar(context, colorScheme, isDark),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isTablet = constraints.maxWidth >= ResponsiveBreakpoints.tablet;
+        final isThreePane =
+            constraints.maxWidth >= ResponsiveBreakpoints.threePane;
+        final isExtended =
+            constraints.maxWidth >= ResponsiveBreakpoints.extendedRail;
+        final bodyStack = IndexedStack(index: _currentIndex, children: _tabs);
+
+        if (!isTablet) {
+          return TabletWorkspaceScope(
+            isThreePane: false,
+            isInsideSecondaryPane: false,
+            openInSecondaryPane: null,
+            child: Scaffold(
+              extendBody: true,
+              body: bodyStack,
+              bottomNavigationBar: _buildFloatingBottomBar(
+                context,
+                colorScheme,
+                isDark,
+              ),
+            ),
+          );
+        }
+
+        // Layer 1 (Menu): NavigationRail di sisi kiri
+        final menuRail = Material(
+          color: colorScheme.surfaceContainerLow,
+          child: SafeArea(
+            right: false,
+            child: NavigationRail(
+              selectedIndex: _currentIndex,
+              onDestinationSelected: _onTabSelected,
+              extended: isExtended,
+              minWidth: 80,
+              minExtendedWidth: 196,
+              labelType: isExtended
+                  ? NavigationRailLabelType.none
+                  : NavigationRailLabelType.all,
+              backgroundColor: colorScheme.surfaceContainerLow,
+              indicatorColor: colorScheme.primaryContainer,
+              leading: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  isExtended ? 14 : 8,
+                  12,
+                  isExtended ? 14 : 8,
+                  18,
+                ),
+                child: isExtended
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Image.asset(
+                            'assets/logo_app_ustadz.png',
+                            width: 40,
+                            height: 40,
+                            fit: BoxFit.contain,
+                          ),
+                          const SizedBox(width: 10),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text(
+                                'Ustadz',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1.1,
+                                ),
+                              ),
+                              Text(
+                                'MDTHS',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      )
+                    : Image.asset(
+                        'assets/logo_app_ustadz.png',
+                        width: 42,
+                        height: 42,
+                        fit: BoxFit.contain,
+                      ),
+              ),
+              destinations: const [
+                NavigationRailDestination(
+                  icon: Icon(Icons.home_outlined),
+                  selectedIcon: Icon(Icons.home_rounded),
+                  label: Text('Beranda'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.how_to_reg_outlined),
+                  selectedIcon: Icon(Icons.how_to_reg_rounded),
+                  label: Text('Presensi'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.warning_amber_outlined),
+                  selectedIcon: Icon(Icons.warning_amber_rounded),
+                  label: Text('Pelanggaran'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.assignment_outlined),
+                  selectedIcon: Icon(Icons.assignment_turned_in_rounded),
+                  label: Text('Ujian'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.person_outline_rounded),
+                  selectedIcon: Icon(Icons.person_rounded),
+                  label: Text('Akun'),
+                ),
+              ],
+            ),
+          ),
+        );
+
+        // Mode Tablet Portrait (2 Layer: Menu + Halaman 1)
+        if (!isThreePane) {
+          return TabletWorkspaceScope(
+            isThreePane: false,
+            isInsideSecondaryPane: false,
+            openInSecondaryPane: null,
+            child: Scaffold(
+              body: Row(
+                children: [
+                  menuRail,
+                  VerticalDivider(
+                    thickness: 1,
+                    width: 1,
+                    color: colorScheme.outlineVariant.withValues(alpha: 0.45),
+                  ),
+                  Expanded(child: bodyStack),
+                ],
+              ),
+            ),
+          );
+        }
+
+        // Mode Tablet 3-Layer (Layer 1: Menu | Layer 2: Halaman 1 | Layer 3: Halaman 2)
+        final rootMq = MediaQuery.of(context);
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, result) {
+            if (didPop) return;
+            final activeSecondaryNav =
+                _secondaryNavKeys[_currentIndex].currentState;
+            if (activeSecondaryNav != null && activeSecondaryNav.canPop()) {
+              activeSecondaryNav.pop();
+            } else if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else {
+              SystemNavigator.pop();
+            }
+          },
+          child: Scaffold(
+            body: Row(
+              children: [
+                // LAYER 1: MENU
+                menuRail,
+                VerticalDivider(
+                  thickness: 1,
+                  width: 1,
+                  color: colorScheme.outlineVariant.withValues(alpha: 0.45),
+                ),
+
+                // LAYER 2: HALAMAN 1 (Tab Utama)
+                Expanded(
+                  flex: 5,
+                  child: LayoutBuilder(
+                    builder: (ctx, pane1Box) {
+                      return MediaQuery(
+                        data: rootMq.copyWith(
+                          size: Size(pane1Box.maxWidth, pane1Box.maxHeight),
+                        ),
+                        child: TabletWorkspaceScope(
+                          isThreePane: true,
+                          isInsideSecondaryPane: false,
+                          openInSecondaryPane: _openInSecondaryPane,
+                          child: bodyStack,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                VerticalDivider(
+                  thickness: 1,
+                  width: 1,
+                  color: colorScheme.outlineVariant.withValues(alpha: 0.45),
+                ),
+
+                // LAYER 3: HALAMAN 2 (Detail / Form / Sub-Modul Aktif)
+                Expanded(
+                  flex: 6,
+                  child: Material(
+                    color: colorScheme.surfaceContainerLowest,
+                    child: LayoutBuilder(
+                      builder: (ctx, pane2Box) {
+                        return MediaQuery(
+                          data: rootMq.copyWith(
+                            size: Size(pane2Box.maxWidth, pane2Box.maxHeight),
+                          ),
+                          child: TabletWorkspaceScope(
+                            isThreePane: true,
+                            isInsideSecondaryPane: true,
+                            openInSecondaryPane: _openInSecondaryPane,
+                            child: IndexedStack(
+                              index: _currentIndex,
+                              children: List.generate(5, (tabIdx) {
+                                return ClipRect(
+                                  child: Navigator(
+                                    key: _secondaryNavKeys[tabIdx],
+                                    onGenerateRoute: (_) => MaterialPageRoute(
+                                      builder: (_) =>
+                                          _SecondaryPanePlaceholder(
+                                            tabIndex: tabIdx,
+                                          ),
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -453,6 +710,90 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                 child: Text(label),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tampilan default Layer 3 (Halaman 2) saat belum ada menu, form, atau detail yang dipilih.
+class _SecondaryPanePlaceholder extends StatelessWidget {
+  final int tabIndex;
+  const _SecondaryPanePlaceholder({required this.tabIndex});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final (IconData icon, String title, String subtitle) = switch (tabIndex) {
+      0 => (
+        Icons.dashboard_customize_outlined,
+        'Area Kerja & Detail',
+        'Pilih pengumuman, jadwal presensi, menu cepat, atau modul kepanitiaan di Halaman 1 untuk langsung membukanya di sini.',
+      ),
+      1 => (
+        Icons.how_to_reg_outlined,
+        'Form Presensi & Badal',
+        'Ketuk sesi kelas di sebelah kiri untuk langsung mengisi atau mengubah presensi murid di panel ini.',
+      ),
+      2 => (
+        Icons.gavel_outlined,
+        'Detail & Catatan Pelanggaran',
+        'Pilih data pelanggaran atau referensi di sebelah kiri untuk melihat rincian di sini.',
+      ),
+      3 => (
+        Icons.assignment_turned_in_outlined,
+        'Form Penilaian & Ujian',
+        'Pilih mata pelajaran pada tab Input Nilai di sebelah kiri untuk langsung menginput nilai ujian di sini.',
+      ),
+      _ => (
+        Icons.tune_rounded,
+        'Pengaturan & Pusat Laporan',
+        'Pilih Laporan, Pengingat Bel, Izin Aplikasi, Bantuan, atau Tentang Aplikasi di sebelah kiri untuk membukanya di sini.',
+      ),
+    };
+
+    return Scaffold(
+      backgroundColor: cs.surfaceContainerLowest,
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 72,
+                  height: 72,
+                  decoration: BoxDecoration(
+                    color: cs.primaryContainer.withValues(alpha: 0.65),
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Icon(icon, size: 34, color: cs.primary),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  subtitle,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.5,
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

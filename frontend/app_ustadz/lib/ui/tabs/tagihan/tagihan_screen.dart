@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_helper.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/tagihan_model.dart';
 import '../../../providers/tagihan_provider.dart';
 import '../../widgets/app_avatar.dart';
@@ -2143,12 +2144,15 @@ class _TagihanScreenState extends State<TagihanScreen>
 
           // 2. Tab Bar Views
           Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildSppTabView(isDark, tagihan),
-                _buildNonSppTabView(isDark, tagihan),
-              ],
+            child: ResponsiveCenter(
+              maxWidth: 1100,
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  _buildSppTabView(isDark, tagihan),
+                  _buildNonSppTabView(isDark, tagihan),
+                ],
+              ),
             ),
           ),
         ],

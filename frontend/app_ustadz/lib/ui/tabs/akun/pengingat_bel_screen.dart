@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../providers/akademik_provider.dart';
 import '../../../providers/bell_provider.dart';
 import '../../../providers/theme_provider.dart';
@@ -47,8 +48,10 @@ class _PengingatBelScreenState extends State<PengingatBelScreen> {
 
     return Scaffold(
       appBar: const CustomAppBar(titleText: 'Pengingat Bel Masuk'),
-      body: Consumer<BellProvider>(
-        builder: (context, bell, _) {
+      body: ResponsiveCenter(
+        maxWidth: 840,
+        child: Consumer<BellProvider>(
+          builder: (context, bell, _) {
           return ListView(
             padding: EdgeInsets.fromLTRB(
               16,
@@ -122,6 +125,7 @@ class _PengingatBelScreenState extends State<PengingatBelScreen> {
             ],
           );
         },
+        ),
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/panitia_ikhtibar_model.dart';
 import '../../../providers/panitia_ikhtibar_provider.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -140,10 +141,12 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
             ],
           ),
           Expanded(
-            child: RefreshIndicator(
-              color: primaryColor,
-              onRefresh: () => provider.fetchEvaluasiList(),
-              child: ListView(
+            child: ResponsiveCenter(
+              maxWidth: 1140,
+              child: RefreshIndicator(
+                color: primaryColor,
+                onRefresh: () => provider.fetchEvaluasiList(),
+                child: ListView(
                 padding: EdgeInsets.fromLTRB(
                   16,
                   8,
@@ -243,18 +246,35 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
                         ),
                       )
                     else
-                      ...items.map(
-                        (item) => _buildEvaluasiCard(
-                          context: context,
-                          provider: provider,
-                          item: item,
-                          primaryColor: primaryColor,
-                          mutedColor: mutedColor,
-                          isDark: isDark,
-                        ),
+                      LayoutBuilder(
+                        builder: (ctx, box) {
+                          final cols = ResponsiveLayout.gridColumns(
+                            box.maxWidth,
+                            minCardWidth: 380,
+                            maxColumns: 2,
+                          );
+                          return ResponsiveCardGrid(
+                            columns: cols,
+                            rowSpacing: 10,
+                            columnSpacing: 12,
+                            children: items
+                                .map(
+                                  (item) => _buildEvaluasiCard(
+                                    context: context,
+                                    provider: provider,
+                                    item: item,
+                                    primaryColor: primaryColor,
+                                    mutedColor: mutedColor,
+                                    isDark: isDark,
+                                  ),
+                                )
+                                .toList(),
+                          );
+                        },
                       ),
                   ],
                 ],
+              ),
               ),
             ),
           ),
@@ -528,22 +548,21 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
           borderRadius: BorderRadius.circular(16),
           onTap: () {
             HapticHelper.light();
-            Navigator.push(
+            ResponsiveLayout.openFormScreen(
               context,
-              MaterialPageRoute(
-                builder: (_) => DetailEvaluasiIkhtibarScreen(
-                  initialItem: item,
-                  onEdit: (detailCtx, latestItem) {
-                    _showFormEvaluasiSheet(
-                      context: detailCtx,
-                      provider: provider,
-                      initialTahap: latestItem.tahap,
-                      editingItem: latestItem,
-                    );
-                  },
-                  onDelete: (detailCtx, latestItem) =>
-                      _confirmDeleteEvaluasi(detailCtx, provider, latestItem),
-                ),
+              maxWidth: 600,
+              builder: (_) => DetailEvaluasiIkhtibarScreen(
+                initialItem: item,
+                onEdit: (detailCtx, latestItem) {
+                  _showFormEvaluasiSheet(
+                    context: detailCtx,
+                    provider: provider,
+                    initialTahap: latestItem.tahap,
+                    editingItem: latestItem,
+                  );
+                },
+                onDelete: (detailCtx, latestItem) =>
+                    _confirmDeleteEvaluasi(detailCtx, provider, latestItem),
               ),
             );
           },
@@ -889,9 +908,9 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
     );
     bool isSubmitting = false;
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
+    ResponsiveLayout.openFormSheet(
+      context,
+      maxWidth: 580,
       backgroundColor: isDark ? const Color(0xFF161F16) : Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../providers/laporan_provider.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/glass_card.dart';
@@ -430,19 +431,18 @@ class _LaporanPresensiMuridScreenState
                     InkWell(
                       onTap: () {
                         HapticHelper.medium();
-                        Navigator.push(
+                        ResponsiveLayout.openFormScreen(
                           context,
-                          MaterialPageRoute(
-                            builder: (_) => DetailRekapPresensiMuridScreen(
-                              ruanganId: _selectedRuanganId,
-                              semesterId: _selectedSemesterId,
-                              bulanHijriyahId: _selectedBulanId,
-                              jadwalId: null,
-                              title: data?.isWaliRuangan == false
-                                  ? 'Rekap Santri Diampu'
-                                  : 'Rekap Keseluruhan Kelas',
-                              namaRuangan: data?.namaRuangan,
-                            ),
+                          maxWidth: 640,
+                          builder: (_) => DetailRekapPresensiMuridScreen(
+                            ruanganId: _selectedRuanganId,
+                            semesterId: _selectedSemesterId,
+                            bulanHijriyahId: _selectedBulanId,
+                            jadwalId: null,
+                            title: data?.isWaliRuangan == false
+                                ? 'Rekap Santri Diampu'
+                                : 'Rekap Keseluruhan Kelas',
+                            namaRuangan: data?.namaRuangan,
                           ),
                         );
                       },
@@ -579,20 +579,19 @@ class _LaporanPresensiMuridScreenState
                   child: InkWell(
                     onTap: () {
                       HapticHelper.light();
-                      Navigator.push(
+                      ResponsiveLayout.openFormScreen(
                         context,
-                        MaterialPageRoute(
-                          builder: (_) => DetailRekapPresensiMuridScreen(
-                            ruanganId: _selectedRuanganId,
-                            semesterId: _selectedSemesterId,
-                            bulanHijriyahId: _selectedBulanId,
-                            jadwalId: jadwal.id,
-                            title: '${jadwal.namaMapel} (${jadwal.hari})',
-                            namaMapel: jadwal.namaMapel,
-                            namaUstadz: jadwal.namaUstadz,
-                            namaRuangan: data?.namaRuangan,
-                            jadwalInfo: '${jadwal.hari} • ${jadwal.jamText}',
-                          ),
+                        maxWidth: 640,
+                        builder: (_) => DetailRekapPresensiMuridScreen(
+                          ruanganId: _selectedRuanganId,
+                          semesterId: _selectedSemesterId,
+                          bulanHijriyahId: _selectedBulanId,
+                          jadwalId: jadwal.id,
+                          title: '${jadwal.namaMapel} (${jadwal.hari})',
+                          namaMapel: jadwal.namaMapel,
+                          namaUstadz: jadwal.namaUstadz,
+                          namaRuangan: data?.namaRuangan,
+                          jadwalInfo: '${jadwal.hari} • ${jadwal.jamText}',
                         ),
                       );
                     },

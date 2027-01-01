@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_helper.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/tabungan_model.dart';
 import '../../../providers/tabungan_provider.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -49,7 +50,10 @@ class _TabunganScreenState extends State<TabunganScreen> {
           ),
         ],
       ),
-      body: _buildTabunganPribadiView(provider, isDark),
+      body: ResponsiveCenter(
+        maxWidth: 960,
+        child: _buildTabunganPribadiView(provider, isDark),
+      ),
     );
   }
 
@@ -364,13 +368,12 @@ class _TabunganScreenState extends State<TabunganScreen> {
               InkWell(
                 onTap: () {
                   HapticHelper.light();
-                  Navigator.push(
+                  ResponsiveLayout.openFormScreen(
                     context,
-                    MaterialPageRoute(
-                      builder: (_) => DetailTabunganScreen(
-                        tabunganId: rekening.id,
-                        initialNama: rekening.namaNasabah,
-                      ),
+                    maxWidth: 600,
+                    builder: (_) => DetailTabunganScreen(
+                      tabunganId: rekening.id,
+                      initialNama: rekening.namaNasabah,
                     ),
                   );
                 },

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/segmented_tab_bar.dart';
 import 'input_nilai_tab_view.dart';
@@ -104,14 +105,17 @@ class _UjianTabState extends State<UjianTab>
 
           // Tab Views
           Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: const [
-                JadwalUjianTabView(),
-                PersyaratanUjianTabView(),
-                PresensiUjianTabView(),
-                InputNilaiTabView(),
-              ],
+            child: ResponsiveCenter(
+              maxWidth: 1140,
+              child: TabBarView(
+                controller: _tabController,
+                children: const [
+                  JadwalUjianTabView(),
+                  PersyaratanUjianTabView(),
+                  PresensiUjianTabView(),
+                  InputNilaiTabView(),
+                ],
+              ),
             ),
           ),
         ],

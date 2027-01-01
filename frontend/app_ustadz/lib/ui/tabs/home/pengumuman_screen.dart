@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/dashboard_model.dart';
 import '../../../providers/dashboard_provider.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -32,58 +33,79 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
 
     return Scaffold(
       appBar: const CustomAppBar(titleText: 'Pengumuman Madrasah'),
-      body: RefreshIndicator(
-        onRefresh: () => context.read<DashboardProvider>().fetchPengumuman(),
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            16,
-            16,
-            40 + MediaQuery.of(context).padding.bottom,
-          ),
-          children: [
-            if (dashboard.isLoading)
-              const ShimmerLoadingList(count: 3, height: 100)
-            else if (dashboard.allPengumumanList.isEmpty)
-              GlassCard(
-                padding: const EdgeInsets.all(32),
-                child: Center(
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.campaign_outlined,
-                        size: 48,
-                        color: isDark ? Colors.white24 : Colors.black26,
-                      ),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'Tidak ada pengumuman saat ini.',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Informasi dan pemberitahuan madrasah akan muncul di sini.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: isDark
-                              ? const Color(0xFF8D9387)
-                              : const Color(0xFF73796E),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              )
-            else
-              ...dashboard.allPengumumanList.map(
-                (p) => _buildItemCard(context, p, isDark),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final hPad = ResponsiveLayout.horizontalPadding(constraints.maxWidth);
+          final effectiveWidth = constraints.maxWidth.clamp(0.0, 1120.0);
+          final columns = ResponsiveLayout.gridColumns(
+            effectiveWidth - hPad * 2,
+            minCardWidth: 380,
+            maxColumns: 2,
+          );
+
+          return RefreshIndicator(
+            onRefresh: () => context.read<DashboardProvider>().fetchPengumuman(),
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(
+                hPad,
+                16,
+                hPad,
+                40 + MediaQuery.of(context).padding.bottom,
               ),
-          ],
-        ),
+              children: [
+                ResponsiveCenter(
+                  maxWidth: 1120,
+                  child: dashboard.isLoading
+                      ? const ShimmerLoadingList(count: 3, height: 100)
+                      : dashboard.allPengumumanList.isEmpty
+                      ? GlassCard(
+                          padding: const EdgeInsets.all(32),
+                          child: Center(
+                            child: Column(
+                              children: [
+                                Icon(
+                                  Icons.campaign_outlined,
+                                  size: 48,
+                                  color: isDark
+                                      ? Colors.white24
+                                      : Colors.black26,
+                                ),
+                                const SizedBox(height: 12),
+                                const Text(
+                                  'Tidak ada pengumuman saat ini.',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Informasi dan pemberitahuan madrasah akan muncul di sini.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: isDark
+                                        ? const Color(0xFF8D9387)
+                                        : const Color(0xFF73796E),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      : ResponsiveCardGrid(
+                          columns: columns,
+                          rowSpacing: 12,
+                          columnSpacing: 14,
+                          children: dashboard.allPengumumanList
+                              .map((p) => _buildItemCard(context, p, isDark))
+                              .toList(),
+                        ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -122,11 +144,10 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
       padding: const EdgeInsets.all(16),
       onTap: () {
         HapticHelper.light();
-        Navigator.push(
+        ResponsiveLayout.openFormScreen(
           context,
-          MaterialPageRoute(
-            builder: (_) => DetailPengumumanScreen(pengumuman: p),
-          ),
+          maxWidth: 600,
+          builder: (_) => DetailPengumumanScreen(pengumuman: p),
         );
       },
       child: Column(

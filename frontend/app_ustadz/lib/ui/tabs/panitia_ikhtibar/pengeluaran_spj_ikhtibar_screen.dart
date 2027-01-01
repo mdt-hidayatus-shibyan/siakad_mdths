@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/panitia_ikhtibar_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/panitia_ikhtibar_provider.dart';
@@ -103,9 +104,9 @@ class _PengeluaranSpjIkhtibarScreenState
     bool isSubmitting = false;
     final ImagePicker picker = ImagePicker();
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
+    ResponsiveLayout.openFormSheet(
+      context,
+      maxWidth: 580,
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setModalState) {
@@ -817,11 +818,14 @@ class _PengeluaranSpjIkhtibarScreenState
         icon: const Icon(Icons.add_rounded),
         label: const Text('Input SPJ'),
       ),
-      body: RefreshIndicator(
-        onRefresh: () async => _loadData(),
-        child: isBph
-            ? _buildBphLayout(provider, ringkasan, isDark)
-            : _buildDivisiLayout(provider, ringkasan, isDark),
+      body: ResponsiveCenter(
+        maxWidth: 1140,
+        child: RefreshIndicator(
+          onRefresh: () async => _loadData(),
+          child: isBph
+              ? _buildBphLayout(provider, ringkasan, isDark)
+              : _buildDivisiLayout(provider, ringkasan, isDark),
+        ),
       ),
     );
   }

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_helper.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/panitia_ikhtibar_model.dart';
 import '../../../providers/panitia_ikhtibar_provider.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -88,25 +89,24 @@ class _LaporanIkhtibarScreenState extends State<LaporanIkhtibarScreen>
         : 'Ikhtibar';
     final tglBayar = r.tanggal != null ? DateTime.tryParse(r.tanggal!) : null;
 
-    Navigator.push(
+    ResponsiveLayout.openFormScreen(
       context,
-      MaterialPageRoute(
-        builder: (_) => KwitansiPembayaranScreen(
-          judulKegiatan: judulKegiatan,
-          subJudul: 'Riwayat Setoran Panitia Ikhtibar',
-          noTransaksi: r.noTransaksi,
-          status: r.tipePembayaran,
-          nominalBayar: r.nominal,
-          namaPembayar: r.namaPenyetor,
-          kampung: r.kampung,
-          metodePembayaran: r.metode,
-          nomorTabungan: r.nomorTabungan,
-          namaNasabah: r.namaNasabah,
-          ruanganNasabah: r.ruanganNasabah,
-          tanggalBayar: tglBayar,
-          kasir: r.diterimaOleh,
-          kwitansiUrl: r.kwitansiUrl ?? r.kwitansiTagihanUrl,
-        ),
+      maxWidth: 540,
+      builder: (_) => KwitansiPembayaranScreen(
+        judulKegiatan: judulKegiatan,
+        subJudul: 'Riwayat Setoran Panitia Ikhtibar',
+        noTransaksi: r.noTransaksi,
+        status: r.tipePembayaran,
+        nominalBayar: r.nominal,
+        namaPembayar: r.namaPenyetor,
+        kampung: r.kampung,
+        metodePembayaran: r.metode,
+        nomorTabungan: r.nomorTabungan,
+        namaNasabah: r.namaNasabah,
+        ruanganNasabah: r.ruanganNasabah,
+        tanggalBayar: tglBayar,
+        kasir: r.diterimaOleh,
+        kwitansiUrl: r.kwitansiUrl ?? r.kwitansiTagihanUrl,
       ),
     );
   }
@@ -123,9 +123,11 @@ class _LaporanIkhtibarScreenState extends State<LaporanIkhtibarScreen>
         titleText: 'Laporan Pembayaran Ikhtibar',
         showBackButton: true,
       ),
-      body: RefreshIndicator(
-        onRefresh: () async => _loadData(),
-        child: NestedScrollView(
+      body: ResponsiveCenter(
+        maxWidth: 1140,
+        child: RefreshIndicator(
+          onRefresh: () async => _loadData(),
+          child: NestedScrollView(
           headerSliverBuilder: (context, innerBoxIsScrolled) {
             return [
               SliverToBoxAdapter(
@@ -309,6 +311,7 @@ class _LaporanIkhtibarScreenState extends State<LaporanIkhtibarScreen>
               _buildTabRiwayat(provider, isDark),
             ],
           ),
+        ),
         ),
       ),
     );

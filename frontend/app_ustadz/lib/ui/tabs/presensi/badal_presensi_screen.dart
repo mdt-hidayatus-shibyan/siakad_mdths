@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_helper.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/badal_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/badal_provider.dart';
@@ -652,22 +653,22 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                         final alasanText = textController.text.trim();
                         Navigator.pop(ctx);
 
-                        final updated = await Navigator.push<bool>(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => FormPresensiScreen(
-                              jadwalId: item.jadwalId,
-                              mapel: item.mapel,
-                              ruangan: ruanganName,
-                              jam: item.jam,
-                              tanggal: badal.selectedDate,
-                              isBadal: true,
-                              guruUtama: item.guruPengampu,
-                              statusUstadz: selectedStatus,
-                              alasanBadal: alasanText,
-                            ),
-                          ),
-                        );
+                        final updated =
+                            await ResponsiveLayout.openFormScreen<bool>(
+                              context,
+                              maxWidth: 620,
+                              builder: (_) => FormPresensiScreen(
+                                jadwalId: item.jadwalId,
+                                mapel: item.mapel,
+                                ruangan: ruanganName,
+                                jam: item.jam,
+                                tanggal: badal.selectedDate,
+                                isBadal: true,
+                                guruUtama: item.guruPengampu,
+                                statusUstadz: selectedStatus,
+                                alasanBadal: alasanText,
+                              ),
+                            );
                         if (updated == true && mounted) {
                           badal.fetchJadwalRuangan();
                         }

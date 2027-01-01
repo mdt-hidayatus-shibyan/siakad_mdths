@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../providers/nilai_provider.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/shimmer_loading.dart';
@@ -230,15 +231,13 @@ class _InputNilaiTabViewState extends State<InputNilaiTabView> {
                 customBorderColor: AppColors.amberAccent.withValues(alpha: 0.5),
                 onTap: () {
                   HapticHelper.light();
-                  Navigator.push(
+                  ResponsiveLayout.openSecondaryPage(
                     context,
-                    MaterialPageRoute(
-                      builder: (_) => LegerRuanganScreen(
-                        ruanganId: provider.selectedRuanganId!,
-                        ujianId: provider.selectedUjianId!,
-                        ruanganName: provider.selectedRuanganNama,
-                        ujianName: provider.currentUjian?.namaUjian,
-                      ),
+                    builder: (_) => LegerRuanganScreen(
+                      ruanganId: provider.selectedRuanganId!,
+                      ujianId: provider.selectedUjianId!,
+                      ruanganName: provider.selectedRuanganNama,
+                      ujianName: provider.currentUjian?.namaUjian,
                     ),
                   );
                 },
@@ -393,17 +392,16 @@ class _InputNilaiTabViewState extends State<InputNilaiTabView> {
                 padding: const EdgeInsets.all(14),
                 onTap: () {
                   HapticHelper.light();
-                  Navigator.push(
+                  ResponsiveLayout.openFormScreen(
                     context,
-                    MaterialPageRoute(
-                      builder: (_) => FormNilaiScreen(
-                        ruanganId: provider.selectedRuanganId!,
-                        ujianId: provider.selectedUjianId!,
-                        jadwalUjianId: j.id,
-                        mapelName: j.namaMapel,
-                        ruanganName: provider.selectedRuanganNama,
-                        ujianName: provider.currentUjian?.namaUjian,
-                      ),
+                    maxWidth: 620,
+                    builder: (_) => FormNilaiScreen(
+                      ruanganId: provider.selectedRuanganId!,
+                      ujianId: provider.selectedUjianId!,
+                      jadwalUjianId: j.id,
+                      mapelName: j.namaMapel,
+                      ruanganName: provider.selectedRuanganNama,
+                      ujianName: provider.currentUjian?.namaUjian,
                     ),
                   ).then((_) {
                     // Refresh data after returning from grading screen

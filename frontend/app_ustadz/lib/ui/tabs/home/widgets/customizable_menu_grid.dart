@@ -140,11 +140,17 @@ class CustomizableMenuGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxWidth = constraints.maxWidth;
-        final unitWidth = (maxWidth - 3 * spacing) / 4;
-        final normalWidth = (maxWidth - spacing) / 2;
-        // 3x1: 3 unit lebar (lebar ~75% baris, muat 1 kartu 3x1 + 1 kartu 1x1 berdampingan)
-        // Kurangi 0.05px untuk toleransi rounding float agar Wrap tidak patah baris
-        final largeWidth = (3 * unitWidth + 2 * spacing) - 0.05;
+        // Adaptif jumlah kolom dasar: 4 unit (HP), 6 unit (Tablet Portrait), 8 unit (Tablet Landscape)
+        final int baseUnits = maxWidth >= 960
+            ? 8
+            : (maxWidth >= 600 ? 6 : 4);
+        final unitWidth = (maxWidth - (baseUnits - 1) * spacing) / baseUnits;
+        final normalUnits = 2;
+        final largeUnits = baseUnits == 4 ? 3 : (baseUnits == 6 ? 3 : 4);
+        final normalWidth =
+            (normalUnits * unitWidth + (normalUnits - 1) * spacing) - 0.05;
+        final largeWidth =
+            (largeUnits * unitWidth + (largeUnits - 1) * spacing) - 0.05;
 
         return Wrap(
           spacing: spacing,

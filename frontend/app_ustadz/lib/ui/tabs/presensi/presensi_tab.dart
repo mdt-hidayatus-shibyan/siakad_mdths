@@ -4,6 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/utils/date_helper.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/presensi_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/presensi_provider.dart';
@@ -217,9 +218,9 @@ class _PresensiTabState extends State<PresensiTab>
             FilledButton.icon(
               onPressed: () {
                 HapticHelper.medium();
-                Navigator.push(
+                ResponsiveLayout.openSecondaryPage(
                   context,
-                  MaterialPageRoute(builder: (_) => const PresensiImniScreen()),
+                  builder: (_) => const PresensiImniScreen(),
                 );
               },
               icon: const Icon(Icons.arrow_forward_rounded, size: 16),
@@ -294,9 +295,9 @@ class _PresensiTabState extends State<PresensiTab>
           ? () {
               HapticHelper.light();
               if (isImni) {
-                Navigator.push(
+                ResponsiveLayout.openSecondaryPage(
                   context,
-                  MaterialPageRoute(builder: (_) => const PresensiImniScreen()),
+                  builder: (_) => const PresensiImniScreen(),
                 );
               } else {
                 widget.onNavigateToUjian?.call();
@@ -577,9 +578,11 @@ class _PresensiTabState extends State<PresensiTab>
 
           // Tab Views
           Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
+            child: ResponsiveCenter(
+              maxWidth: 1080,
+              child: TabBarView(
+                controller: _tabController,
+                children: [
                 // ===================================================================
                 // SUB-TAB 1: PRESENSI MURID (KBM)
                 // ===================================================================
@@ -590,7 +593,7 @@ class _PresensiTabState extends State<PresensiTab>
                       16,
                       16,
                       16,
-                      MediaQuery.of(context).padding.bottom + 84,
+                      ResponsiveLayout.shellBottomPadding(context),
                     ),
                     children: [
                       // 1. DATE PICKER SELECTOR BAR
@@ -653,11 +656,9 @@ class _PresensiTabState extends State<PresensiTab>
                         M3ScaleOnPress(
                           onTap: () {
                             HapticHelper.medium();
-                            Navigator.push(
+                            ResponsiveLayout.openSecondaryPage(
                               context,
-                              MaterialPageRoute(
-                                builder: (_) => const BadalPresensiScreen(),
-                              ),
+                              builder: (_) => const BadalPresensiScreen(),
                             );
                           },
                           pressedScale: 0.96,
@@ -1435,47 +1436,45 @@ class _PresensiTabState extends State<PresensiTab>
                                                 onPressed: () {
                                                   HapticHelper.light();
                                                   if (sesi.isEvent) {
-                                                    Navigator.push(
+                                                    ResponsiveLayout.openFormScreen(
                                                       context,
-                                                      MaterialPageRoute(
-                                                        builder: (_) => FormPresensiScreen(
-                                                          isEvent: true,
-                                                          kalendarId: sesi
-                                                              .kalendarPendidikanId,
-                                                          ruanganId:
-                                                              sesi.ruanganId,
-                                                          sesi: sesi.sesi,
-                                                          mapel:
-                                                              sesi.namaKegiatan ??
-                                                              sesi.pelajaran,
-                                                          ruangan: sesi.kelas,
-                                                          jam:
-                                                              'Sesi ${sesi.sesi ?? ""}',
-                                                          tanggal: presensi
-                                                              .selectedDate,
-                                                          sudahAbsen:
-                                                              sesi.sudahAbsen,
-                                                        ),
-                                                      ),
+                                                      maxWidth: 620,
+                                                      builder: (_) =>
+                                                          FormPresensiScreen(
+                                                            isEvent: true,
+                                                            kalendarId: sesi
+                                                                .kalendarPendidikanId,
+                                                            ruanganId:
+                                                                sesi.ruanganId,
+                                                            sesi: sesi.sesi,
+                                                            mapel:
+                                                                sesi.namaKegiatan ??
+                                                                sesi.pelajaran,
+                                                            ruangan: sesi.kelas,
+                                                            jam:
+                                                                'Sesi ${sesi.sesi ?? ""}',
+                                                            tanggal: presensi
+                                                                .selectedDate,
+                                                            sudahAbsen:
+                                                                sesi.sudahAbsen,
+                                                          ),
                                                     );
                                                   } else {
-                                                    Navigator.push(
+                                                    ResponsiveLayout.openFormScreen(
                                                       context,
-                                                      MaterialPageRoute(
-                                                        builder: (_) =>
-                                                            FormPresensiScreen(
-                                                              jadwalId: sesi.id,
-                                                              mapel: sesi
-                                                                  .pelajaran,
-                                                              ruangan:
-                                                                  sesi.kelas,
-                                                              jam: sesi.jam,
-                                                              tanggal: presensi
-                                                                  .selectedDate,
-                                                              sudahAbsen: sesi
-                                                                  .sudahAbsen,
-                                                            ),
-                                                      ),
+                                                      maxWidth: 620,
+                                                      builder: (_) =>
+                                                          FormPresensiScreen(
+                                                            jadwalId: sesi.id,
+                                                            mapel:
+                                                                sesi.pelajaran,
+                                                            ruangan: sesi.kelas,
+                                                            jam: sesi.jam,
+                                                            tanggal: presensi
+                                                                .selectedDate,
+                                                            sudahAbsen:
+                                                                sesi.sudahAbsen,
+                                                          ),
                                                     );
                                                   }
                                                 },
@@ -1521,7 +1520,7 @@ class _PresensiTabState extends State<PresensiTab>
                       16,
                       16,
                       16,
-                      MediaQuery.of(context).padding.bottom + 84,
+                      ResponsiveLayout.shellBottomPadding(context),
                     ),
                     children: [
                       // 1. DATE PICKER SELECTOR BAR
@@ -1584,11 +1583,9 @@ class _PresensiTabState extends State<PresensiTab>
                         M3ScaleOnPress(
                           onTap: () {
                             HapticHelper.medium();
-                            Navigator.push(
+                            ResponsiveLayout.openSecondaryPage(
                               context,
-                              MaterialPageRoute(
-                                builder: (_) => const BadalPresensiScreen(),
-                              ),
+                              builder: (_) => const BadalPresensiScreen(),
                             );
                           },
                           pressedScale: 0.96,
@@ -2494,6 +2491,7 @@ class _PresensiTabState extends State<PresensiTab>
                   ),
                 ),
               ],
+            ),
             ),
           ),
         ],

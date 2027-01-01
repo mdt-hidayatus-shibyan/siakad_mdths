@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_helper.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/kas_ruangan_model.dart';
 import '../../../providers/kas_provider.dart';
 import '../../widgets/app_avatar.dart';
@@ -2443,13 +2444,16 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
 
           // 2. Tab Bar Views
           Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildBayarTabView(isDark, kas),
-                _buildPengeluaranTabView(isDark, kas),
-                _buildSetorTabView(isDark, kas),
-              ],
+            child: ResponsiveCenter(
+              maxWidth: 1120,
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  _buildBayarTabView(isDark, kas),
+                  _buildPengeluaranTabView(isDark, kas),
+                  _buildSetorTabView(isDark, kas),
+                ],
+              ),
             ),
           ),
         ],

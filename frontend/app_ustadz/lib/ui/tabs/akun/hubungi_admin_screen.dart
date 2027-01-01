@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../providers/app_version_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/bantuan_provider.dart';
@@ -185,46 +186,49 @@ class _HubungiAdminScreenState extends State<HubungiAdminScreen>
 
     return Scaffold(
       appBar: const CustomAppBar(titleText: 'Pusat Bantuan & Hubungi Admin'),
-      body: Column(
-        children: [
-          // Segmented Navigation Tab Bar (Konsisten dengan modul lain)
-          SegmentedTabBar(
-            selectedIndex: _tabController.index,
-            onTabChanged: (idx) {
-              _tabController.animateTo(idx);
-              setState(() {});
-            },
-            items: const [
-              SegmentedTabItem(
-                activeIcon: Icons.edit_note_rounded,
-                inactiveIcon: Icons.edit_note_outlined,
-                label: 'Buat Laporan',
-              ),
-              SegmentedTabItem(
-                activeIcon: Icons.support_agent_rounded,
-                inactiveIcon: Icons.support_agent_outlined,
-                label: 'Kontak Admin',
-              ),
-              SegmentedTabItem(
-                activeIcon: Icons.history_rounded,
-                inactiveIcon: Icons.history_outlined,
-                label: 'Riwayat Tiket',
-              ),
-            ],
-          ),
-
-          // Content Tab Views
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildTabForm(isDark),
-                _buildTabKontak(isDark),
-                _buildTabRiwayat(isDark),
+      body: ResponsiveCenter(
+        maxWidth: 840,
+        child: Column(
+          children: [
+            // Segmented Navigation Tab Bar (Konsisten dengan modul lain)
+            SegmentedTabBar(
+              selectedIndex: _tabController.index,
+              onTabChanged: (idx) {
+                _tabController.animateTo(idx);
+                setState(() {});
+              },
+              items: const [
+                SegmentedTabItem(
+                  activeIcon: Icons.edit_note_rounded,
+                  inactiveIcon: Icons.edit_note_outlined,
+                  label: 'Buat Laporan',
+                ),
+                SegmentedTabItem(
+                  activeIcon: Icons.support_agent_rounded,
+                  inactiveIcon: Icons.support_agent_outlined,
+                  label: 'Kontak Admin',
+                ),
+                SegmentedTabItem(
+                  activeIcon: Icons.history_rounded,
+                  inactiveIcon: Icons.history_outlined,
+                  label: 'Riwayat Tiket',
+                ),
               ],
             ),
-          ),
-        ],
+
+            // Content Tab Views
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  _buildTabForm(isDark),
+                  _buildTabKontak(isDark),
+                  _buildTabRiwayat(isDark),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

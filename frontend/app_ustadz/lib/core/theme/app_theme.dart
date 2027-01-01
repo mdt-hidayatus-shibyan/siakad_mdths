@@ -74,7 +74,8 @@ class AppTheme {
         backgroundColor: AppColors.surfaceContainerLowestLight,
         modalBackgroundColor: AppColors.surfaceContainerLowestLight,
         elevation: 0,
-        shape: RoundedRectangleBorder(
+        constraints: const BoxConstraints(maxWidth: 620),
+        shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         showDragHandle: false,
@@ -155,6 +156,28 @@ class AppTheme {
           );
         }),
       ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: AppColors.surfaceContainerLowLight,
+        indicatorColor: AppColors.primaryContainerLight,
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        selectedIconTheme: IconThemeData(color: primaryColor, size: 22),
+        unselectedIconTheme: const IconThemeData(
+          color: Color(0xFF49454F),
+          size: 22,
+        ),
+        selectedLabelTextStyle: GoogleFonts.plusJakartaSans(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: primaryColor,
+        ),
+        unselectedLabelTextStyle: GoogleFonts.plusJakartaSans(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w500,
+          color: const Color(0xFF49454F),
+        ),
+      ),
       chipTheme: ChipThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         side: BorderSide.none,
@@ -229,7 +252,8 @@ class AppTheme {
         backgroundColor: AppColors.surfaceContainerLowDark,
         modalBackgroundColor: AppColors.surfaceContainerLowDark,
         elevation: 0,
-        shape: RoundedRectangleBorder(
+        constraints: const BoxConstraints(maxWidth: 620),
+        shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         showDragHandle: false,
@@ -309,6 +333,28 @@ class AppTheme {
             color: isSelected ? primaryColor : const Color(0xFFCAC4D0),
           );
         }),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: AppColors.surfaceContainerLowDark,
+        indicatorColor: AppColors.primaryContainerDark,
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        selectedIconTheme: IconThemeData(color: primaryColor, size: 22),
+        unselectedIconTheme: const IconThemeData(
+          color: Color(0xFFCAC4D0),
+          size: 22,
+        ),
+        selectedLabelTextStyle: GoogleFonts.plusJakartaSans(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: primaryColor,
+        ),
+        unselectedLabelTextStyle: GoogleFonts.plusJakartaSans(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w500,
+          color: const Color(0xFFCAC4D0),
+        ),
       ),
       chipTheme: ChipThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

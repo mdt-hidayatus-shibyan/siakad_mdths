@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/murid_model.dart';
 import '../../../providers/murid_provider.dart';
 import '../../widgets/app_avatar.dart';
@@ -128,9 +129,9 @@ class _DirektoriMuridScreenState extends State<DirektoriMuridScreen> {
 
   void _showDetailSantri(MuridModel murid) {
     HapticHelper.light();
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
+    ResponsiveLayout.openFormSheet(
+      context,
+      maxWidth: 560,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -373,134 +374,171 @@ class _DirektoriMuridScreenState extends State<DirektoriMuridScreen> {
             ? provider.namaRuangan
             : null,
       ),
-      body: RefreshIndicator(
-        onRefresh: () => context.read<MuridProvider>().fetchMuridRuangan(
-          ruanganId: widget.ruanganId,
-        ),
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            16,
-            16,
-            40 + MediaQuery.of(context).padding.bottom,
-          ),
-          children: [
-            // Search Bar
-            TextField(
-              decoration: InputDecoration(
-                hintText: 'Cari murid berdasarkan nama / NISM...',
-                prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                contentPadding: const EdgeInsets.symmetric(
-                  vertical: 10,
-                  horizontal: 14,
-                ),
-              ),
-              onChanged: (val) {
-                setState(() => _searchQuery = val);
-              },
-            ),
-            const SizedBox(height: 16),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final hPad = ResponsiveLayout.horizontalPadding(constraints.maxWidth);
+          final effectiveWidth = constraints.maxWidth.clamp(0.0, 1160.0);
+          final columns = ResponsiveLayout.gridColumns(
+            effectiveWidth - hPad * 2,
+            minCardWidth: 330,
+            maxColumns: 3,
+          );
 
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          return RefreshIndicator(
+            onRefresh: () => context.read<MuridProvider>().fetchMuridRuangan(
+              ruanganId: widget.ruanganId,
+            ),
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(
+                hPad,
+                16,
+                hPad,
+                40 + MediaQuery.of(context).padding.bottom,
+              ),
               children: [
-                const Text(
-                  'Daftar Murid Kelas',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                ),
-                Text(
-                  '${filteredMurids.length} Murid',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: isDark
-                        ? AppColors.primaryDark
-                        : AppColors.primaryLight,
+                ResponsiveCenter(
+                  maxWidth: 1160,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Search Bar
+                      TextField(
+                        decoration: const InputDecoration(
+                          hintText: 'Cari murid berdasarkan nama / NISM...',
+                          prefixIcon: Icon(Icons.search_rounded, size: 20),
+                          contentPadding: EdgeInsets.symmetric(
+                            vertical: 10,
+                            horizontal: 14,
+                          ),
+                        ),
+                        onChanged: (val) {
+                          setState(() => _searchQuery = val);
+                        },
+                      ),
+                      const SizedBox(height: 16),
+
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Daftar Murid Kelas',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Text(
+                            '${filteredMurids.length} Murid',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: isDark
+                                  ? AppColors.primaryDark
+                                  : AppColors.primaryLight,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+
+                      if (provider.isLoading)
+                        const ShimmerLoadingList(count: 5, height: 74)
+                      else if (filteredMurids.isEmpty)
+                        const GlassCard(
+                          padding: EdgeInsets.all(24),
+                          child: Center(
+                            child: Text('Tidak ada murid ditemukan.'),
+                          ),
+                        )
+                      else
+                        ResponsiveCardGrid(
+                          columns: columns,
+                          rowSpacing: 10,
+                          columnSpacing: 12,
+                          children: filteredMurids.map((murid) {
+                            return GlassCard(
+                              padding: const EdgeInsets.all(14),
+                              onTap: () => _showDetailSantri(murid),
+                              child: Row(
+                                children: [
+                                  AppAvatar(
+                                    radius: 23,
+                                    name: murid.namaLengkap,
+                                    imageUrl: murid.foto,
+                                    shape: BoxShape.rectangle,
+                                    borderRadius: BorderRadius.circular(13),
+                                    fit: BoxFit.cover,
+                                    alignment: Alignment.topCenter,
+                                    cacheDimension: 120,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          murid.namaLengkap,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          'NISM: ${murid.nism} • ${murid.jenisKelamin == "L" ? "Putra" : "Putri"}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: isDark
+                                                ? const Color(0xFF8D9387)
+                                                : const Color(0xFF73796E),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (murid.isYatim)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isDark
+                                            ? const Color(0xFF382305)
+                                            : const Color(0xFFFEF3C7),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: const Text(
+                                        'Yatim',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                          color: AppColors.amberAccent,
+                                        ),
+                                      ),
+                                    ),
+                                  const SizedBox(width: 6),
+                                  const Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 20,
+                                  ),
+                                ],
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                    ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-
-            if (provider.isLoading)
-              const ShimmerLoadingList(count: 5, height: 74)
-            else if (filteredMurids.isEmpty)
-              const GlassCard(
-                padding: EdgeInsets.all(24),
-                child: Center(child: Text('Tidak ada murid ditemukan.')),
-              )
-            else
-              ...filteredMurids.map((murid) {
-                return GlassCard(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(14),
-                  onTap: () => _showDetailSantri(murid),
-                  child: Row(
-                    children: [
-                      AppAvatar(
-                        radius: 23,
-                        name: murid.namaLengkap,
-                        imageUrl: murid.foto,
-                        shape: BoxShape.rectangle,
-                        borderRadius: BorderRadius.circular(13),
-                        fit: BoxFit.cover,
-                        alignment: Alignment.topCenter,
-                        cacheDimension: 120,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              murid.namaLengkap,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'NISM: ${murid.nism} • ${murid.jenisKelamin == "L" ? "Putra" : "Putri"}',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: isDark
-                                    ? const Color(0xFF8D9387)
-                                    : const Color(0xFF73796E),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (murid.isYatim)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? const Color(0xFF382305)
-                                : const Color(0xFFFEF3C7),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: const Text(
-                            'Yatim',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.amberAccent,
-                            ),
-                          ),
-                        ),
-                      const SizedBox(width: 6),
-                      const Icon(Icons.chevron_right_rounded, size: 20),
-                    ],
-                  ),
-                );
-              }),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

@@ -41,7 +41,7 @@ class AppVersionConfig {
   // ---------------------------------------------------------------------------
   static const String appTitle = 'Ustadz - MDTHS';
   static const String appSubtitle = 'MDT Hidayatus Shibyan';
-  static const String version = '3.7.3';
+  static const String version = '3.8.0';
   static const String buildNumber = '2027.01.01';
   static const String releaseDate = 'Desember 2027';
   static const String statusBadge = 'Versi Stabil';
@@ -55,6 +55,11 @@ class AppVersionConfig {
 
   /// Ubah / tambahkan fitur baru di sini:
   static const List<ChangelogEntry> newFeatures = [
+    ChangelogEntry(
+      title: 'Mode Tablet',
+      description:
+          'Tampilan aplikasi kini mendukung mode tablet dengan tata letak yang lebih luas dan responsif, memberikan pengalaman pengguna yang lebih baik pada perangkat layar besar.',
+    ),
     ChangelogEntry(
       title: 'Perbaikan Presensi Kegiatan',
       description:

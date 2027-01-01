@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../providers/bell_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -141,13 +142,15 @@ class _PengaturanIzinScreenState extends State<PengaturanIzinScreen>
 
     return Scaffold(
       appBar: const CustomAppBar(titleText: 'Pengaturan Izin Aplikasi'),
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          12,
-          16,
-          40 + MediaQuery.of(context).padding.bottom,
-        ),
+      body: ResponsiveCenter(
+        maxWidth: 840,
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            12,
+            16,
+            40 + MediaQuery.of(context).padding.bottom,
+          ),
         children: [
           // ===================================================================
           // 1. HERO CARD: AKTIVASI 1-KLIK OTOMATIS BERDASARKAN WARNA TEMA
@@ -466,6 +469,7 @@ class _PengaturanIzinScreenState extends State<PengaturanIzinScreen>
           ),
           const SizedBox(height: 24),
         ],
+      ),
       ),
     );
   }

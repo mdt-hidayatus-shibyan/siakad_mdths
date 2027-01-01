@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../providers/presensi_provider.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/glass_card.dart';
@@ -443,8 +444,10 @@ class _FormPresensiScreenState extends State<FormPresensiScreen> {
           ),
         ],
       ),
-      body: Stack(
-        children: [
+      body: ResponsiveCenter(
+        maxWidth: 960,
+        child: Stack(
+          children: [
           // Murid List
           if (presensi.isLoading)
             const Padding(
@@ -956,6 +959,7 @@ class _FormPresensiScreenState extends State<FormPresensiScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

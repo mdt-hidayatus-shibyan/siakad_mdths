@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/dashboard_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/dashboard_provider.dart';
@@ -370,15 +371,14 @@ class _HomeTabState extends State<HomeTab> {
       return;
     }
 
-    await Navigator.push(
+    await ResponsiveLayout.openFormScreen(
       context,
-      MaterialPageRoute(
-        builder: (_) => FormPresensiScreen(
-          jadwalId: j.id,
-          mapel: j.mapel,
-          ruangan: j.kelas,
-          jam: j.jam,
-        ),
+      maxWidth: 620,
+      builder: (_) => FormPresensiScreen(
+        jadwalId: j.id,
+        mapel: j.mapel,
+        ruangan: j.kelas,
+        jam: j.jam,
       ),
     );
     if (!mounted) return;
@@ -395,168 +395,15 @@ class _HomeTabState extends State<HomeTab> {
 
     return SafeArea(
       bottom: false,
-      child: RefreshIndicator(
-        onRefresh: _refreshData,
-        color: isDark ? AppColors.primaryDark : AppColors.primaryLight,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(
-            16,
-            12,
-            16,
-            MediaQuery.of(context).padding.bottom + 84,
-          ),
-          child: Column(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final maxWidth = constraints.maxWidth;
+          final hPad = ResponsiveLayout.horizontalPadding(maxWidth);
+          final isWide = maxWidth >= 860;
+
+          final pengumumanSection = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 1. Header Bar: Profile, Salam, & Action Buttons
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  AppAvatar(
-                    name: user?.name ?? 'Ustadz',
-                    imageUrl: user?.photo,
-                    radius: 22,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          user?.name ?? '-',
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: -0.2,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 3),
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color:
-                                    (isDark
-                                            ? AppColors.primaryDark
-                                            : AppColors.primaryLight)
-                                        .withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                (user?.isWaliRuangan == true &&
-                                        (user?.ruanganWali?.isNotEmpty ??
-                                            false))
-                                    ? 'Wali Ruangan : ${user?.ruanganWali}'
-                                    : 'Ustadz',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: isDark
-                                      ? AppColors.primaryDark
-                                      : AppColors.primaryLight,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  const SignalIndicatorWidget(size: 34),
-                  const SizedBox(width: 6),
-                  Tooltip(
-                    message: 'Perbarui & Sinkronisasi Data',
-                    child: M3ScaleOnPress(
-                      onTap: (_isRefreshing || dashboard.isLoading)
-                          ? null
-                          : _refreshData,
-                      pressedScale: 0.90,
-                      borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color:
-                              (isDark
-                                      ? AppColors.primaryDark
-                                      : AppColors.primaryLight)
-                                  .withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Center(
-                          child: _isRefreshing || dashboard.isLoading
-                              ? SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: isDark
-                                        ? AppColors.primaryDark
-                                        : AppColors.primaryLight,
-                                  ),
-                                )
-                              : Icon(
-                                  Icons.refresh_rounded,
-                                  size: 18,
-                                  color: isDark
-                                      ? AppColors.primaryDark
-                                      : AppColors.primaryLight,
-                                ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Tooltip(
-                    message: 'Hubungi Admin & Pusat Bantuan',
-                    child: M3ScaleOnPress(
-                      onTap: () {
-                        HapticHelper.light();
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const HubungiAdminScreen(),
-                          ),
-                        );
-                      },
-                      pressedScale: 0.90,
-                      borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color:
-                              (isDark
-                                      ? AppColors.primaryDark
-                                      : AppColors.primaryLight)
-                                  .withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Center(
-                          child: Icon(
-                            Icons.support_agent_rounded,
-                            size: 18,
-                            color: isDark
-                                ? AppColors.primaryDark
-                                : AppColors.primaryLight,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -619,9 +466,12 @@ class _HomeTabState extends State<HomeTab> {
                 ...dashboard.dashboardData!.pengumumanList.map(
                   (p) => _buildPengumumanCard(context, p, isDark),
                 ),
-              const SizedBox(height: 14),
+            ],
+          );
 
-              // 2. Jadwal Mengajar Hari Ini
+          final jadwalSection = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -647,7 +497,6 @@ class _HomeTabState extends State<HomeTab> {
                 ],
               ),
               const SizedBox(height: 10),
-
               if (dashboard.isLoading)
                 const ShimmerLoadingList(count: 2)
               else if (dashboard.dashboardData?.isLiburHariIni ?? false)
@@ -710,7 +559,6 @@ class _HomeTabState extends State<HomeTab> {
                     final data = dashboard.dashboardData!;
                     final isImni = data.isUjianImniHariIni;
                     final isPanitia = user?.isPanitiaImni ?? false;
-                    final colorScheme = Theme.of(context).colorScheme;
                     final accentColor = colorScheme.primary;
                     return GlassCard(
                       padding: const EdgeInsets.symmetric(
@@ -868,11 +716,9 @@ class _HomeTabState extends State<HomeTab> {
                       HapticHelper.medium();
                       if (j.isUjianImni) {
                         if (user?.isPanitiaImni ?? false) {
-                          Navigator.push(
+                          ResponsiveLayout.openSecondaryPage(
                             context,
-                            MaterialPageRoute(
-                              builder: (_) => const PresensiImniScreen(),
-                            ),
+                            builder: (_) => const PresensiImniScreen(),
                           );
                         }
                       } else {
@@ -881,6 +727,186 @@ class _HomeTabState extends State<HomeTab> {
                     },
                   ),
                 ),
+            ],
+          );
+
+          return RefreshIndicator(
+            onRefresh: _refreshData,
+            color: isDark ? AppColors.primaryDark : AppColors.primaryLight,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(
+                hPad,
+                12,
+                hPad,
+                ResponsiveLayout.shellBottomPadding(context),
+              ),
+              child: ResponsiveCenter(
+                maxWidth: 1200,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // 1. Header Bar: Profile, Salam, & Action Buttons
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        AppAvatar(
+                          name: user?.name ?? 'Ustadz',
+                          imageUrl: user?.photo,
+                          radius: 22,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                user?.name ?? '-',
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: -0.2,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 3),
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          (isDark
+                                                  ? AppColors.primaryDark
+                                                  : AppColors.primaryLight)
+                                              .withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Text(
+                                      (user?.isWaliRuangan == true &&
+                                              (user?.ruanganWali?.isNotEmpty ??
+                                                  false))
+                                          ? 'Wali Ruangan : ${user?.ruanganWali}'
+                                          : 'Ustadz',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDark
+                                            ? AppColors.primaryDark
+                                            : AppColors.primaryLight,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        const SignalIndicatorWidget(size: 34),
+                        const SizedBox(width: 6),
+                        Tooltip(
+                          message: 'Perbarui & Sinkronisasi Data',
+                          child: M3ScaleOnPress(
+                            onTap: (_isRefreshing || dashboard.isLoading)
+                                ? null
+                                : _refreshData,
+                            pressedScale: 0.90,
+                            borderRadius: BorderRadius.circular(14),
+                            child: Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                color:
+                                    (isDark
+                                            ? AppColors.primaryDark
+                                            : AppColors.primaryLight)
+                                        .withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Center(
+                                child: _isRefreshing || dashboard.isLoading
+                                    ? SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: isDark
+                                              ? AppColors.primaryDark
+                                              : AppColors.primaryLight,
+                                        ),
+                                      )
+                                    : Icon(
+                                        Icons.refresh_rounded,
+                                        size: 18,
+                                        color: isDark
+                                            ? AppColors.primaryDark
+                                            : AppColors.primaryLight,
+                                      ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Tooltip(
+                          message: 'Hubungi Admin & Pusat Bantuan',
+                          child: M3ScaleOnPress(
+                            onTap: () {
+                              HapticHelper.light();
+                              ResponsiveLayout.openSecondaryPage(
+                                context,
+                                builder: (_) => const HubungiAdminScreen(),
+                              );
+                            },
+                            pressedScale: 0.90,
+                            borderRadius: BorderRadius.circular(14),
+                            child: Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                color:
+                                    (isDark
+                                            ? AppColors.primaryDark
+                                            : AppColors.primaryLight)
+                                        .withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Center(
+                                child: Icon(
+                                  Icons.support_agent_rounded,
+                                  size: 18,
+                                  color: isDark
+                                      ? AppColors.primaryDark
+                                      : AppColors.primaryLight,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+
+                    // 2. Pengumuman Terkini & Jadwal Mengajar Hari Ini (2 kolom di Tablet Landscape)
+                    if (isWide)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(flex: 6, child: jadwalSection),
+                          const SizedBox(width: 18),
+                          Expanded(flex: 5, child: pengumumanSection),
+                        ],
+                      )
+                    else ...[
+                      pengumumanSection,
+                      const SizedBox(height: 14),
+                      jadwalSection,
+                    ],
 
               // 2.1 Jadwal Mengawas Ujian Hari Ini (IMDA aktif & IMNI TPQ bila ada tugas mengawas)
               if (!(dashboard.dashboardData?.isLiburHariIni ?? false) &&
@@ -1292,7 +1318,10 @@ class _HomeTabState extends State<HomeTab> {
               ],
             ],
           ),
-        ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -1333,9 +1362,9 @@ class _HomeTabState extends State<HomeTab> {
         subtitle: 'Agenda & Libur',
         accentColor: AppColors.amberAccent,
         onTap: () {
-          Navigator.push(
+          ResponsiveLayout.openSecondaryPage(
             context,
-            MaterialPageRoute(builder: (_) => const KalendarScreen()),
+            builder: (_) => const KalendarScreen(),
           );
         },
       ),
@@ -1347,9 +1376,9 @@ class _HomeTabState extends State<HomeTab> {
         subtitle: 'Sesi Pelajaran',
         accentColor: primaryColor,
         onTap: () {
-          Navigator.push(
+          ResponsiveLayout.openSecondaryPage(
             context,
-            MaterialPageRoute(builder: (_) => const JadwalPelajaranScreen()),
+            builder: (_) => const JadwalPelajaranScreen(),
           );
         },
       ),
@@ -1361,9 +1390,9 @@ class _HomeTabState extends State<HomeTab> {
         subtitle: 'Daftar Kurikulum',
         accentColor: AppColors.skyBlueAccent,
         onTap: () {
-          Navigator.push(
+          ResponsiveLayout.openSecondaryPage(
             context,
-            MaterialPageRoute(builder: (_) => const MataPelajaranScreen()),
+            builder: (_) => const MataPelajaranScreen(),
           );
         },
       ),
@@ -1375,11 +1404,9 @@ class _HomeTabState extends State<HomeTab> {
         subtitle: 'Poin Pelanggaran Murid',
         accentColor: AppColors.roseDanger,
         onTap: () {
-          Navigator.push(
+          ResponsiveLayout.openSecondaryPage(
             context,
-            MaterialPageRoute(
-              builder: (_) => const ReferensiPelanggaranScreen(),
-            ),
+            builder: (_) => const ReferensiPelanggaranScreen(),
           );
         },
       ),
@@ -1391,9 +1418,9 @@ class _HomeTabState extends State<HomeTab> {
         subtitle: 'Jurnal Harian',
         accentColor: const Color(0xFF8B5CF6),
         onTap: () {
-          Navigator.push(
+          ResponsiveLayout.openSecondaryPage(
             context,
-            MaterialPageRoute(builder: (_) => const CatatanUstadzScreen()),
+            builder: (_) => const CatatanUstadzScreen(),
           );
         },
       ),
@@ -1405,9 +1432,9 @@ class _HomeTabState extends State<HomeTab> {
         subtitle: 'Informasi Madrasah',
         accentColor: const Color(0xFFF97316),
         onTap: () {
-          Navigator.push(
+          ResponsiveLayout.openSecondaryPage(
             context,
-            MaterialPageRoute(builder: (_) => const PengumumanScreen()),
+            builder: (_) => const PengumumanScreen(),
           );
         },
       ),
@@ -1419,9 +1446,9 @@ class _HomeTabState extends State<HomeTab> {
         subtitle: 'Presensi & Nilai',
         accentColor: const Color(0xFF6366F1),
         onTap: () {
-          Navigator.push(
+          ResponsiveLayout.openSecondaryPage(
             context,
-            MaterialPageRoute(builder: (_) => const LaporanPengampuScreen()),
+            builder: (_) => const LaporanPengampuScreen(),
           );
         },
       ),
@@ -1433,9 +1460,9 @@ class _HomeTabState extends State<HomeTab> {
         subtitle: 'Tabungan Madrasah',
         accentColor: const Color(0xFF0D9488),
         onTap: () {
-          Navigator.push(
+          ResponsiveLayout.openSecondaryPage(
             context,
-            MaterialPageRoute(builder: (_) => const TabunganScreen()),
+            builder: (_) => const TabunganScreen(),
           );
         },
       ),
@@ -1448,9 +1475,9 @@ class _HomeTabState extends State<HomeTab> {
           subtitle: 'Tukar Jadwal / Piket',
           accentColor: const Color(0xFFD946EF),
           onTap: () {
-            Navigator.push(
+            ResponsiveLayout.openSecondaryPage(
               context,
-              MaterialPageRoute(builder: (_) => const BadalPresensiScreen()),
+              builder: (_) => const BadalPresensiScreen(),
             );
           },
         ),
@@ -1462,9 +1489,9 @@ class _HomeTabState extends State<HomeTab> {
         subtitle: 'Alarm Jam KBM',
         accentColor: const Color(0xFFEAB308),
         onTap: () {
-          Navigator.push(
+          ResponsiveLayout.openSecondaryPage(
             context,
-            MaterialPageRoute(builder: (_) => const PengingatBelScreen()),
+            builder: (_) => const PengingatBelScreen(),
           );
         },
       ),
@@ -1481,9 +1508,9 @@ class _HomeTabState extends State<HomeTab> {
         subtitle: 'Saldo & Mutasi',
         accentColor: const Color(0xFF10B981),
         onTap: () {
-          Navigator.push(
+          ResponsiveLayout.openSecondaryPage(
             context,
-            MaterialPageRoute(builder: (_) => const KasRuanganScreen()),
+            builder: (_) => const KasRuanganScreen(),
           );
         },
       ),
@@ -1495,12 +1522,10 @@ class _HomeTabState extends State<HomeTab> {
         subtitle: 'SPP & Iuran Ruangan',
         accentColor: const Color(0xFFF43F5E),
         onTap: () {
-          Navigator.push(
+          ResponsiveLayout.openSecondaryPage(
             context,
-            MaterialPageRoute(
-              builder: (_) =>
-                  TagihanScreen(initialRuanganId: user?.ruanganWaliId),
-            ),
+            builder: (_) =>
+                TagihanScreen(initialRuanganId: user?.ruanganWaliId),
           );
         },
       ),
@@ -1512,12 +1537,10 @@ class _HomeTabState extends State<HomeTab> {
         subtitle: 'Rombongan Belajar',
         accentColor: const Color(0xFF6366F1),
         onTap: () {
-          Navigator.push(
+          ResponsiveLayout.openSecondaryPage(
             context,
-            MaterialPageRoute(
-              builder: (_) =>
-                  DirektoriMuridScreen(ruanganId: user?.ruanganWaliId),
-            ),
+            builder: (_) =>
+                DirektoriMuridScreen(ruanganId: user?.ruanganWaliId),
           );
         },
       ),
@@ -1529,9 +1552,9 @@ class _HomeTabState extends State<HomeTab> {
         subtitle: 'Presensi & Nilai',
         accentColor: const Color(0xFF8B5CF6),
         onTap: () {
-          Navigator.push(
+          ResponsiveLayout.openSecondaryPage(
             context,
-            MaterialPageRoute(builder: (_) => const LaporanRuanganScreen()),
+            builder: (_) => const LaporanRuanganScreen(),
           );
         },
       ),
@@ -1548,9 +1571,9 @@ class _HomeTabState extends State<HomeTab> {
         subtitle: 'Iuran Peserta IMNI',
         accentColor: AppColors.amberAccent,
         onTap: () {
-          Navigator.push(
+          ResponsiveLayout.openSecondaryPage(
             context,
-            MaterialPageRoute(builder: (_) => const PembayaranImniScreen()),
+            builder: (_) => const PembayaranImniScreen(),
           );
         },
       ),
@@ -1562,9 +1585,9 @@ class _HomeTabState extends State<HomeTab> {
         subtitle: 'Arus Kas Keluar',
         accentColor: AppColors.roseDanger,
         onTap: () {
-          Navigator.push(
+          ResponsiveLayout.openSecondaryPage(
             context,
-            MaterialPageRoute(builder: (_) => const PengeluaranImniScreen()),
+            builder: (_) => const PengeluaranImniScreen(),
           );
         },
       ),
@@ -1576,9 +1599,9 @@ class _HomeTabState extends State<HomeTab> {
         subtitle: 'Absensi Acara',
         accentColor: AppColors.skyBlueAccent,
         onTap: () {
-          Navigator.push(
+          ResponsiveLayout.openSecondaryPage(
             context,
-            MaterialPageRoute(builder: (_) => const PresensiImniScreen()),
+            builder: (_) => const PresensiImniScreen(),
           );
         },
       ),
@@ -1590,9 +1613,9 @@ class _HomeTabState extends State<HomeTab> {
         subtitle: 'Rekapitulasi Nilai',
         accentColor: const Color(0xFF10B981),
         onTap: () {
-          Navigator.push(
+          ResponsiveLayout.openSecondaryPage(
             context,
-            MaterialPageRoute(builder: (_) => const NilaiImniScreen()),
+            builder: (_) => const NilaiImniScreen(),
           );
         },
       ),
@@ -1612,9 +1635,9 @@ class _HomeTabState extends State<HomeTab> {
           subtitle: 'Bayar Tagihan KK',
           accentColor: AppColors.primaryLight,
           onTap: () {
-            Navigator.push(
+            ResponsiveLayout.openSecondaryPage(
               context,
-              MaterialPageRoute(builder: (_) => const KasirIkhtibarScreen()),
+              builder: (_) => const KasirIkhtibarScreen(),
             );
           },
         ),
@@ -1626,9 +1649,9 @@ class _HomeTabState extends State<HomeTab> {
           subtitle: 'Kas Masuk & Dusun',
           accentColor: AppColors.skyBlueAccent,
           onTap: () {
-            Navigator.push(
+            ResponsiveLayout.openSecondaryPage(
               context,
-              MaterialPageRoute(builder: (_) => const LaporanIkhtibarScreen()),
+              builder: (_) => const LaporanIkhtibarScreen(),
             );
           },
         ),
@@ -1642,11 +1665,9 @@ class _HomeTabState extends State<HomeTab> {
           subtitle: isBph ? '16 Pos & LPJ Divisi' : 'Pagu & Nota SPJ',
           accentColor: AppColors.roseDanger,
           onTap: () {
-            Navigator.push(
+            ResponsiveLayout.openSecondaryPage(
               context,
-              MaterialPageRoute(
-                builder: (_) => const PengeluaranSpjIkhtibarScreen(),
-              ),
+              builder: (_) => const PengeluaranSpjIkhtibarScreen(),
             );
           },
         ),
@@ -1658,11 +1679,9 @@ class _HomeTabState extends State<HomeTab> {
         subtitle: 'Pra, Saat & Pasca Acara',
         accentColor: AppColors.amberAccent,
         onTap: () {
-          Navigator.push(
+          ResponsiveLayout.openSecondaryPage(
             context,
-            MaterialPageRoute(
-              builder: (_) => const EvaluasiIkhtibarScreen(),
-            ),
+            builder: (_) => const EvaluasiIkhtibarScreen(),
           );
         },
       ),
@@ -1751,11 +1770,10 @@ class _HomeTabState extends State<HomeTab> {
       padding: const EdgeInsets.all(14),
       onTap: () {
         HapticHelper.light();
-        Navigator.push(
+        ResponsiveLayout.openFormScreen(
           context,
-          MaterialPageRoute(
-            builder: (_) => DetailPengumumanScreen(pengumuman: p),
-          ),
+          maxWidth: 600,
+          builder: (_) => DetailPengumumanScreen(pengumuman: p),
         );
       },
       child: Column(
@@ -1968,9 +1986,9 @@ class _HomeTabState extends State<HomeTab> {
                   ruanganId: task.ruanganId,
                   jadwalUjianId: task.id,
                 );
-                Navigator.push(
+                ResponsiveLayout.openSecondaryPage(
                   context,
-                  MaterialPageRoute(builder: (_) => const PresensiImniScreen()),
+                  builder: (_) => const PresensiImniScreen(),
                 );
                 return;
               }

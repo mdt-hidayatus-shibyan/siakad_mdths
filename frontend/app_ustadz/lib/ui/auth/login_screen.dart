@@ -211,6 +211,40 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Widget _buildBrandLogo(bool isDark, {double size = 116}) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: size * 0.76,
+            height: size * 0.76,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(
+                    0xFFC27A0E,
+                  ).withValues(alpha: isDark ? 0.35 : 0.2),
+                  blurRadius: 20,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+          ),
+          Image.asset(
+            'assets/logo_app_ustadz.png',
+            width: size,
+            height: size,
+            fit: BoxFit.contain,
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -218,345 +252,316 @@ class _LoginScreenState extends State<LoginScreen> {
     final colorScheme = theme.colorScheme;
     final authProvider = context.watch<AuthProvider>();
 
+    final sessionBanner =
+        (widget.sessionExpiredMessage != null &&
+            widget.sessionExpiredMessage!.isNotEmpty)
+        ? M3StaggeredFadeSlide(
+            index: 1,
+            child: Container(
+              margin: const EdgeInsets.only(bottom: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: (isDark ? AppColors.roseDanger : AppColors.amberAccent)
+                    .withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: (isDark ? AppColors.roseDanger : AppColors.amberAccent)
+                      .withValues(alpha: 0.35),
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.lock_clock_rounded,
+                    size: 20,
+                    color: isDark
+                        ? const Color(0xFFF87171)
+                        : const Color(0xFFD97706),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      widget.sessionExpiredMessage!,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        height: 1.4,
+                        color: isDark
+                            ? const Color(0xFFFCA5A5)
+                            : const Color(0xFFB45309),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+        : null;
+
+    final loginCard = M3StaggeredFadeSlide(
+      index: 1,
+      child: GlassCard(
+        padding: const EdgeInsets.all(22),
+        borderRadius: 24,
+        enablePressAnimation: false,
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextFormField(
+                controller: _loginIdController,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Username atau Email',
+                  hintText: 'nama_ustadz@madrasah.com',
+                  prefixIcon: Icon(Icons.person_outline_rounded),
+                ),
+                validator: (val) {
+                  if (val == null || val.trim().isEmpty) {
+                    return 'Username / Email wajib diisi';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _passwordController,
+                obscureText: _obscurePassword,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _handleLogin(),
+                decoration: InputDecoration(
+                  labelText: 'Kata Sandi',
+                  prefixIcon: const Icon(Icons.lock_outline_rounded),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _obscurePassword = !_obscurePassword;
+                      });
+                    },
+                  ),
+                ),
+                validator: (val) {
+                  if (val == null || val.trim().isEmpty) {
+                    return 'Kata sandi wajib diisi';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () {
+                    HapticHelper.light();
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ForgotPasswordScreen(
+                          initialLoginId: _loginIdController.text.trim(),
+                        ),
+                      ),
+                    );
+                  },
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  child: Text(
+                    'Lupa Kata Sandi?',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: colorScheme.primary,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: M3ScaleOnPress(
+                  onTap: authProvider.isLoading ? null : _handleLogin,
+                  pressedScale: 0.96,
+                  borderRadius: BorderRadius.circular(16),
+                  child: FilledButton(
+                    onPressed: authProvider.isLoading ? null : _handleLogin,
+                    style: FilledButton.styleFrom(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: authProvider.isLoading
+                        ? SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: isDark
+                                  ? AppColors.onPrimaryDark
+                                  : Colors.white,
+                            ),
+                          )
+                        : const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'Masuk Sekarang',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.2,
+                                ),
+                              ),
+                              SizedBox(width: 8),
+                              Icon(Icons.arrow_forward_rounded, size: 19),
+                            ],
+                          ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 12),
-                  // Logo & App Title with M3E Staggered Entrance
-                  M3StaggeredFadeSlide(
-                    index: 0,
-                    child: Column(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth >= 820;
+
+            if (isWide) {
+              return Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(32),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 940),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Center(
-                          child: SizedBox(
-                            width: 116,
-                            height: 116,
-                            child: Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                Container(
-                                  width: 88,
-                                  height: 88,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(22),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: const Color(0xFFC27A0E)
-                                            .withValues(
-                                              alpha: isDark ? 0.35 : 0.2,
-                                            ),
-                                        blurRadius: 20,
-                                        offset: const Offset(0, 6),
-                                      ),
-                                    ],
+                        Expanded(
+                          flex: 5,
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 36),
+                            child: M3StaggeredFadeSlide(
+                              index: 0,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _buildBrandLogo(isDark, size: 110),
+                                  const SizedBox(height: 18),
+                                  Text(
+                                    'Ustadz - MDTHS',
+                                    style: TextStyle(
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: -0.5,
+                                      color: isDark
+                                          ? const Color(0xFFE2E3DD)
+                                          : const Color(0xFF191C19),
+                                    ),
                                   ),
-                                ),
-                                Image.asset(
-                                  'assets/logo_app_ustadz.png',
-                                  width: 116,
-                                  height: 116,
-                                  fit: BoxFit.contain,
-                                ),
-                              ],
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    'Aplikasi Terpadu Ustadz, Wali Ruangan, & Panitia Ujian MDT Hidayatus Shibyan.',
+                                    style: TextStyle(
+                                      fontSize: 14.5,
+                                      height: 1.45,
+                                      fontWeight: FontWeight.w500,
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                        const SizedBox(height: 18),
-                        Text(
-                          'Ustadz - MDTHS',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.5,
-                            color: isDark
-                                ? const Color(0xFFE2E3DD)
-                                : const Color(0xFF191C19),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Aplikasi Khusus Ustadz & Wali Ruangan',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: isDark
-                                ? colorScheme.onSurfaceVariant
-                                : colorScheme.onSurfaceVariant,
+                        Expanded(
+                          flex: 5,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (sessionBanner != null) sessionBanner,
+                              loginCard,
+                            ],
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 28),
+                ),
+              );
+            }
 
-                  // Banner pemberitahuan sesi berakhir (jika diarahkan dari logout otomatis)
-                  if (widget.sessionExpiredMessage != null &&
-                      widget.sessionExpiredMessage!.isNotEmpty) ...[
-                    M3StaggeredFadeSlide(
-                      index: 1,
-                      child: Container(
-                        margin: const EdgeInsets.only(bottom: 16),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        decoration: BoxDecoration(
-                          color:
-                              (isDark
-                                      ? AppColors.roseDanger
-                                      : AppColors.amberAccent)
-                                  .withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color:
-                                (isDark
-                                        ? AppColors.roseDanger
-                                        : AppColors.amberAccent)
-                                    .withValues(alpha: 0.35),
-                          ),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+            return Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 16,
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 12),
+                      M3StaggeredFadeSlide(
+                        index: 0,
+                        child: Column(
                           children: [
-                            Icon(
-                              Icons.lock_clock_rounded,
-                              size: 20,
-                              color: isDark
-                                  ? const Color(0xFFF87171)
-                                  : const Color(0xFFD97706),
+                            Center(child: _buildBrandLogo(isDark)),
+                            const SizedBox(height: 18),
+                            Text(
+                              'Ustadz - MDTHS',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.5,
+                                color: isDark
+                                    ? const Color(0xFFE2E3DD)
+                                    : const Color(0xFF191C19),
+                              ),
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                widget.sessionExpiredMessage!,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  height: 1.4,
-                                  color: isDark
-                                      ? const Color(0xFFFCA5A5)
-                                      : const Color(0xFFB45309),
-                                ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Aplikasi Khusus Ustadz & Wali Ruangan',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                                color: colorScheme.onSurfaceVariant,
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ),
-                  ],
-
-                  // Login Form Card
-                  M3StaggeredFadeSlide(
-                    index: 1,
-                    child: GlassCard(
-                      padding: const EdgeInsets.all(22),
-                      borderRadius: 24,
-                      enablePressAnimation: false,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Login ID Field (Email / Username)
-                          TextFormField(
-                            controller: _loginIdController,
-                            keyboardType: TextInputType.emailAddress,
-                            decoration: const InputDecoration(
-                              labelText: 'Username atau Email',
-                              hintText: 'nama_ustadz@madrasah.com',
-                              prefixIcon: Icon(Icons.person_outline_rounded),
-                            ),
-                            validator: (val) {
-                              if (val == null || val.trim().isEmpty) {
-                                return 'Username / Email wajib diisi';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 16),
-
-                          // Password Field
-                          TextFormField(
-                            controller: _passwordController,
-                            obscureText: _obscurePassword,
-                            decoration: InputDecoration(
-                              labelText: 'Kata Sandi',
-                              prefixIcon: const Icon(
-                                Icons.lock_outline_rounded,
-                              ),
-                              suffixIcon: IconButton(
-                                icon: Icon(
-                                  _obscurePassword
-                                      ? Icons.visibility_outlined
-                                      : Icons.visibility_off_outlined,
-                                ),
-                                onPressed: () {
-                                  setState(() {
-                                    _obscurePassword = !_obscurePassword;
-                                  });
-                                },
-                              ),
-                            ),
-                            validator: (val) {
-                              if (val == null || val.trim().isEmpty) {
-                                return 'Kata sandi wajib diisi';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 8),
-
-                          // Lupa Kata Sandi Button
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: TextButton(
-                              onPressed: () {
-                                HapticHelper.light();
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => ForgotPasswordScreen(
-                                      initialLoginId: _loginIdController.text
-                                          .trim(),
-                                    ),
-                                  ),
-                                );
-                              },
-                              style: TextButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                  vertical: 2,
-                                ),
-                                visualDensity: VisualDensity.compact,
-                              ),
-                              child: Text(
-                                'Lupa Kata Sandi?',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: colorScheme.primary,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-
-                          // Submit Button with M3E Tactile Scale
-                          SizedBox(
-                            width: double.infinity,
-                            height: 52,
-                            child: M3ScaleOnPress(
-                              onTap: authProvider.isLoading
-                                  ? null
-                                  : _handleLogin,
-                              pressedScale: 0.96,
-                              borderRadius: BorderRadius.circular(16),
-                              child: FilledButton(
-                                onPressed: authProvider.isLoading
-                                    ? null
-                                    : _handleLogin,
-                                style: FilledButton.styleFrom(
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                ),
-                                child: authProvider.isLoading
-                                    ? SizedBox(
-                                        width: 22,
-                                        height: 22,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2.5,
-                                          color: isDark
-                                              ? AppColors.onPrimaryDark
-                                              : Colors.white,
-                                        ),
-                                      )
-                                    : const Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Text(
-                                            'Masuk Sekarang',
-                                            style: TextStyle(
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.w800,
-                                              letterSpacing: 0.2,
-                                            ),
-                                          ),
-                                          SizedBox(width: 8),
-                                          Icon(
-                                            Icons.arrow_forward_rounded,
-                                            size: 19,
-                                          ),
-                                        ],
-                                      ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                      const SizedBox(height: 28),
+                      if (sessionBanner != null) sessionBanner,
+                      loginCard,
+                      const SizedBox(height: 20),
+                    ],
                   ),
-                  const SizedBox(height: 20),
-
-                  // Info Role Lock Notice
-                  // M3StaggeredFadeSlide(
-                  //   index: 2,
-                  //   child: Container(
-                  //     padding: const EdgeInsets.symmetric(
-                  //       horizontal: 14,
-                  //       vertical: 10,
-                  //     ),
-                  //     decoration: BoxDecoration(
-                  //       color: isDark
-                  //           ? colorScheme.surfaceContainerHigh
-                  //           : colorScheme.surfaceContainer,
-                  //       borderRadius: BorderRadius.circular(14),
-                  //       border: Border.all(
-                  //         color: isDark
-                  //             ? colorScheme.outlineVariant.withValues(
-                  //                 alpha: 0.3,
-                  //               )
-                  //             : colorScheme.outlineVariant.withValues(
-                  //                 alpha: 0.6,
-                  //               ),
-                  //         width: 0.8,
-                  //       ),
-                  //     ),
-                  //     child: Row(
-                  //       children: [
-                  //         Icon(
-                  //           Icons.verified_user_rounded,
-                  //           size: 18,
-                  //           color: colorScheme.primary,
-                  //         ),
-                  //         const SizedBox(width: 8),
-                  //         Expanded(
-                  //           child: Text(
-                  //             'Hak akses server dikunci khusus untuk Ustadz terdaftar.',
-                  //             style: TextStyle(
-                  //               fontSize: 11,
-                  //               fontWeight: FontWeight.w500,
-                  //               color: colorScheme.onSurfaceVariant,
-                  //             ),
-                  //           ),
-                  //         ),
-                  //       ],
-                  //     ),
-                  //   ),
-                  // ),
-                ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );

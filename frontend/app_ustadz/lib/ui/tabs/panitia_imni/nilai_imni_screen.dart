@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/panitia_imni_model.dart';
 import '../../../providers/panitia_imni_provider.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -364,16 +365,15 @@ class _NilaiImniScreenState extends State<NilaiImniScreen> {
                 padding: const EdgeInsets.all(14),
                 onTap: () {
                   HapticHelper.light();
-                  Navigator.push(
+                  ResponsiveLayout.openFormScreen(
                     context,
-                    MaterialPageRoute(
-                      builder: (_) => FormNilaiImniScreen(
-                        ruanganId: selectedRuanganId,
-                        jadwalUjianId: j.id,
-                        mapelName: j.namaMapel,
-                        ruanganName: selectedRuanganName,
-                        ujianName: ujianName,
-                      ),
+                    maxWidth: 620,
+                    builder: (_) => FormNilaiImniScreen(
+                      ruanganId: selectedRuanganId,
+                      jadwalUjianId: j.id,
+                      mapelName: j.namaMapel,
+                      ruanganName: selectedRuanganName,
+                      ujianName: ujianName,
                     ),
                   ).then((_) {
                     provider.fetchNilaiData(ruanganId: provider.nilaiRuanganId);
@@ -1304,16 +1304,15 @@ class _NilaiImniScreenState extends State<NilaiImniScreen> {
     ProgresMapelImniItem mapel,
   ) {
     HapticHelper.light();
-    Navigator.push(
+    ResponsiveLayout.openFormScreen(
       context,
-      MaterialPageRoute(
-        builder: (_) => FormNilaiImniScreen(
-          ruanganId: ruangan.ruanganId,
-          jadwalUjianId: mapel.jadwalUjianId,
-          mapelName: mapel.namaMapel,
-          ruanganName: ruangan.namaRuangan,
-          ujianName: mapel.namaUjian,
-        ),
+      maxWidth: 620,
+      builder: (_) => FormNilaiImniScreen(
+        ruanganId: ruangan.ruanganId,
+        jadwalUjianId: mapel.jadwalUjianId,
+        mapelName: mapel.namaMapel,
+        ruanganName: ruangan.namaRuangan,
+        ujianName: mapel.namaUjian,
       ),
     ).then((_) {
       provider.fetchProgresData();

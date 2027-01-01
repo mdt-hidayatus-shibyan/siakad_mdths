@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/panitia_imni_model.dart';
 import '../../../providers/panitia_imni_provider.dart';
 import '../../widgets/app_avatar.dart';
@@ -495,27 +496,26 @@ class _PembayaranImniScreenState extends State<PembayaranImniScreen> {
     final sisaTagihan = (data['sisa_tagihan'] as num?)?.toDouble() ?? 0.0;
     final statusBayar = data['status_pembayaran'] as String? ?? 'Lunas';
 
-    Navigator.push(
+    ResponsiveLayout.openFormScreen(
       context,
-      MaterialPageRoute(
-        builder: (_) => KwitansiPembayaranScreen(
-          judulKegiatan: 'Imtihan Nihai (IMNI)',
-          subJudul: 'Ujian Akhir Madrasah Diniyah Takmiliyah',
-          noTransaksi: (noKwitansi.isNotEmpty && noKwitansi != '-')
-              ? noKwitansi
-              : 'TRX/IMNI/${peserta.nomorPeserta}',
-          status: statusBayar,
-          nominalBayar: nominalBayar,
-          totalTagihan: peserta.pembayaran.nominalTagihan,
-          sisaTagihan: sisaTagihan,
-          namaPembayar: peserta.namaLengkap,
-          noRegistrasi: peserta.nomorPeserta,
-          rincianSubjek:
-              'Ruangan: ${peserta.ruanganUjian} (${peserta.namaTingkat})',
-          metodePembayaran: metode,
-          tanggalBayar: DateTime.now(),
-          kwitansiUrl: kwitansiUrl,
-        ),
+      maxWidth: 540,
+      builder: (_) => KwitansiPembayaranScreen(
+        judulKegiatan: 'Imtihan Nihai (IMNI)',
+        subJudul: 'Ujian Akhir Madrasah Diniyah Takmiliyah',
+        noTransaksi: (noKwitansi.isNotEmpty && noKwitansi != '-')
+            ? noKwitansi
+            : 'TRX/IMNI/${peserta.nomorPeserta}',
+        status: statusBayar,
+        nominalBayar: nominalBayar,
+        totalTagihan: peserta.pembayaran.nominalTagihan,
+        sisaTagihan: sisaTagihan,
+        namaPembayar: peserta.namaLengkap,
+        noRegistrasi: peserta.nomorPeserta,
+        rincianSubjek:
+            'Ruangan: ${peserta.ruanganUjian} (${peserta.namaTingkat})',
+        metodePembayaran: metode,
+        tanggalBayar: DateTime.now(),
+        kwitansiUrl: kwitansiUrl,
       ),
     );
   }
@@ -527,30 +527,30 @@ class _PembayaranImniScreenState extends State<PembayaranImniScreen> {
         ? DateTime.tryParse(pem.tanggalBayar!)
         : null;
 
-    Navigator.push(
+    ResponsiveLayout.openFormScreen(
       context,
-      MaterialPageRoute(
-        builder: (_) => KwitansiPembayaranScreen(
-          judulKegiatan: 'Imtihan Nihai (IMNI)',
-          subJudul: 'Ujian Akhir Madrasah Diniyah Takmiliyah',
-          noTransaksi: (pem.noKwitansi.isNotEmpty && pem.noKwitansi != '-')
-              ? pem.noKwitansi
-              : 'TRX/IMNI/${peserta.nomorPeserta}',
-          status: pem.statusPembayaran,
-          nominalBayar:
-              pem.nominalBayar > 0 ? pem.nominalBayar : pem.nominalTagihan,
-          totalTagihan: pem.nominalTagihan,
-          sisaTagihan: pem.sisaTagihan,
-          namaPembayar: peserta.namaLengkap,
-          noRegistrasi: peserta.nomorPeserta,
-          rincianSubjek:
-              'Ruangan: ${peserta.ruanganUjian} (${peserta.namaTingkat})',
-          metodePembayaran: pem.metodePembayaran,
-          tanggalBayar: tglBayar,
-          kasir: pem.penerimaNama,
-          namaPenyetor: pem.namaPenyetor,
-          kwitansiUrl: pem.kwitansiUrl,
-        ),
+      maxWidth: 540,
+      builder: (_) => KwitansiPembayaranScreen(
+        judulKegiatan: 'Imtihan Nihai (IMNI)',
+        subJudul: 'Ujian Akhir Madrasah Diniyah Takmiliyah',
+        noTransaksi: (pem.noKwitansi.isNotEmpty && pem.noKwitansi != '-')
+            ? pem.noKwitansi
+            : 'TRX/IMNI/${peserta.nomorPeserta}',
+        status: pem.statusPembayaran,
+        nominalBayar: pem.nominalBayar > 0
+            ? pem.nominalBayar
+            : pem.nominalTagihan,
+        totalTagihan: pem.nominalTagihan,
+        sisaTagihan: pem.sisaTagihan,
+        namaPembayar: peserta.namaLengkap,
+        noRegistrasi: peserta.nomorPeserta,
+        rincianSubjek:
+            'Ruangan: ${peserta.ruanganUjian} (${peserta.namaTingkat})',
+        metodePembayaran: pem.metodePembayaran,
+        tanggalBayar: tglBayar,
+        kasir: pem.penerimaNama,
+        namaPenyetor: pem.namaPenyetor,
+        kwitansiUrl: pem.kwitansiUrl,
       ),
     );
   }

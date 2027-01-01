@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/catatan_ustadz_model.dart';
 import '../../../providers/catatan_ustadz_provider.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -83,9 +84,10 @@ class _CatatanUstadzScreenState extends State<CatatanUstadzScreen> {
         onPressed: () async {
           HapticHelper.medium();
           final catatanProvider = context.read<CatatanUstadzProvider>();
-          final result = await Navigator.push<bool>(
+          final result = await ResponsiveLayout.openFormScreen<bool>(
             context,
-            MaterialPageRoute(builder: (_) => const FormCatatanUstadzScreen()),
+            maxWidth: 560,
+            builder: (_) => const FormCatatanUstadzScreen(),
           );
           if (result == true) {
             catatanProvider.fetchCatatanList();
@@ -101,23 +103,38 @@ class _CatatanUstadzScreenState extends State<CatatanUstadzScreen> {
             : AppColors.primaryLight,
         foregroundColor: isDark ? Colors.black : Colors.white,
       ),
-      body: RefreshIndicator(
-        onRefresh: () => provider.fetchCatatanList(silent: true),
-        color: isDark ? AppColors.primaryDark : AppColors.primaryLight,
-        child: Column(
-          children: [
-            // Search Bar & Filter Header
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final hPad = ResponsiveLayout.horizontalPadding(constraints.maxWidth);
+          final effectiveWidth = constraints.maxWidth.clamp(0.0, 1080.0);
+          final columns = ResponsiveLayout.gridColumns(
+            effectiveWidth - hPad * 2,
+            minCardWidth: 360,
+            maxColumns: 2,
+          );
+
+          return ResponsiveCenter(
+            maxWidth: 1080,
+            child: RefreshIndicator(
+              onRefresh: () => provider.fetchCatatanList(silent: true),
+              color: isDark ? AppColors.primaryDark : AppColors.primaryLight,
               child: Column(
                 children: [
-                  // Search Field
-                  TextField(
-                    controller: _searchCtrl,
-                    decoration: InputDecoration(
-                      hintText: 'Cari judul, murid, isi catatan...',
-                      prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                      suffixIcon: _searchCtrl.text.isNotEmpty
+                  // Search Bar & Filter Header
+                  Container(
+                    padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 12),
+                    child: Column(
+                      children: [
+                        // Search Field
+                        TextField(
+                          controller: _searchCtrl,
+                          decoration: InputDecoration(
+                            hintText: 'Cari judul, murid, isi catatan...',
+                            prefixIcon: const Icon(
+                              Icons.search_rounded,
+                              size: 20,
+                            ),
+                            suffixIcon: _searchCtrl.text.isNotEmpty
                           ? IconButton(
                               icon: const Icon(Icons.clear_rounded, size: 18),
                               onPressed: () {
@@ -224,15 +241,17 @@ class _CatatanUstadzScreenState extends State<CatatanUstadzScreen> {
                       description:
                           'Gunakan tombol "Catatan Baru" di bawah untuk mencatat keluhan murid atau aspirasi madrasah.',
                     )
-                  : ListView.separated(
+                  : ResponsiveMultiColumnList(
+                      columns: columns,
                       padding: EdgeInsets.fromLTRB(
-                        16,
+                        hPad,
                         0,
-                        16,
+                        hPad,
                         80 + MediaQuery.of(context).padding.bottom,
                       ),
                       itemCount: provider.catatanList.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 12),
+                      rowSpacing: 12,
+                      columnSpacing: 14,
                       itemBuilder: (ctx, idx) {
                         final item = provider.catatanList[idx];
                         return _buildCatatanCard(item, isDark);
@@ -241,6 +260,9 @@ class _CatatanUstadzScreenState extends State<CatatanUstadzScreen> {
             ),
           ],
         ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -252,11 +274,10 @@ class _CatatanUstadzScreenState extends State<CatatanUstadzScreen> {
       onTap: () async {
         HapticHelper.light();
         final catatanProvider = context.read<CatatanUstadzProvider>();
-        final result = await Navigator.push<bool>(
+        final result = await ResponsiveLayout.openFormScreen<bool>(
           context,
-          MaterialPageRoute(
-            builder: (_) => DetailCatatanUstadzScreen(catatan: item),
-          ),
+          maxWidth: 600,
+          builder: (_) => DetailCatatanUstadzScreen(catatan: item),
         );
         if (result == true) {
           catatanProvider.fetchCatatanList();

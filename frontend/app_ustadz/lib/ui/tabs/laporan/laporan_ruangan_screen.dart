@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../providers/auth_provider.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/glass_card.dart';
@@ -27,13 +28,15 @@ class LaporanRuanganScreen extends StatelessWidget {
         titleText: 'Laporan $ruanganName',
         subtitleText: 'Rekapitulasi Kelas Binaan',
       ),
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          12,
-          16,
-          40 + MediaQuery.of(context).padding.bottom,
-        ),
+      body: ResponsiveCenter(
+        maxWidth: 920,
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            12,
+            16,
+            40 + MediaQuery.of(context).padding.bottom,
+          ),
         children: [
           // 1. BANNER IDENTITAS KELAS BINAAN
           GlassCard(
@@ -256,6 +259,7 @@ class LaporanRuanganScreen extends StatelessWidget {
             },
           ),
         ],
+      ),
       ),
     );
   }

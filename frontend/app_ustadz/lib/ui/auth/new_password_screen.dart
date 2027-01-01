@@ -95,9 +95,12 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
     return Scaffold(
       appBar: const CustomAppBar(titleText: 'Buat Kata Sandi Baru'),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-          child: Form(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -304,6 +307,8 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
                   ),
                 ),
               ],
+            ),
+          ),
             ),
           ),
         ),

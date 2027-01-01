@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../providers/pelanggaran_provider.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/segmented_tab_bar.dart';
@@ -103,18 +104,21 @@ class _PelanggaranTabState extends State<PelanggaranTab>
 
           // Tab Views
           Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: const [
-                // 1. Tab Harian
-                HarianTabView(),
+            child: ResponsiveCenter(
+              maxWidth: 1120,
+              child: TabBarView(
+                controller: _tabController,
+                children: const [
+                  // 1. Tab Harian
+                  HarianTabView(),
 
-                // 2. Tab Massal
-                MassalTabView(),
+                  // 2. Tab Massal
+                  MassalTabView(),
 
-                // 3. Tab Riwayat
-                RiwayatTabView(),
-              ],
+                  // 3. Tab Riwayat
+                  RiwayatTabView(),
+                ],
+              ),
             ),
           ),
         ],

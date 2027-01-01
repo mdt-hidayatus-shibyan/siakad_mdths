@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_helper.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/panitia_ikhtibar_model.dart';
 import '../../../providers/panitia_ikhtibar_provider.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -210,27 +211,26 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
         ? DateTime.tryParse(tglRaw)
         : DateTime.now();
 
-    Navigator.push(
+    ResponsiveLayout.openFormScreen(
       context,
-      MaterialPageRoute(
-        builder: (_) => KwitansiPembayaranScreen(
-          judulKegiatan: 'Ikhtibar ${ringkasan?.ikhtibarKe ?? ""}'.trim(),
-          subJudul: 'Tagihan Iuran Tingkat Keluarga (KK)',
-          noTransaksi:
-              data['no_transaksi'] ??
-              'TRX/IKH/WLI/${data['no_registrasi'] ?? ""}',
-          status: data['status_bayar'] ?? 'Lunas',
-          nominalBayar: (data['nominal_bayar'] as num?) ?? 0,
-          totalTagihan: (data['nominal_tagihan'] as num?),
-          sisaTagihan: (data['sisa_tagihan'] as num?) ?? 0,
-          namaPembayar: data['nama_kepala_keluarga'] ?? '-',
-          noRegistrasi: data['no_registrasi'],
-          kampung: data['kampung'],
-          rincianSubjek: rincianSantri,
-          metodePembayaran: data['metode_pembayaran'] ?? 'Tunai',
-          tanggalBayar: tglBayar,
-          kwitansiUrl: data['kwitansi_url'],
-        ),
+      maxWidth: 540,
+      builder: (_) => KwitansiPembayaranScreen(
+        judulKegiatan: 'Ikhtibar ${ringkasan?.ikhtibarKe ?? ""}'.trim(),
+        subJudul: 'Tagihan Iuran Tingkat Keluarga (KK)',
+        noTransaksi:
+            data['no_transaksi'] ??
+            'TRX/IKH/WLI/${data['no_registrasi'] ?? ""}',
+        status: data['status_bayar'] ?? 'Lunas',
+        nominalBayar: (data['nominal_bayar'] as num?) ?? 0,
+        totalTagihan: (data['nominal_tagihan'] as num?),
+        sisaTagihan: (data['sisa_tagihan'] as num?) ?? 0,
+        namaPembayar: data['nama_kepala_keluarga'] ?? '-',
+        noRegistrasi: data['no_registrasi'],
+        kampung: data['kampung'],
+        rincianSubjek: rincianSantri,
+        metodePembayaran: data['metode_pembayaran'] ?? 'Tunai',
+        tanggalBayar: tglBayar,
+        kwitansiUrl: data['kwitansi_url'],
       ),
     );
   }
@@ -251,28 +251,27 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
         ? DateTime.tryParse(t.pembayaranTerakhir!.tanggal!)
         : null;
 
-    Navigator.push(
+    ResponsiveLayout.openFormScreen(
       context,
-      MaterialPageRoute(
-        builder: (_) => KwitansiPembayaranScreen(
-          judulKegiatan: 'Ikhtibar ${ringkasan?.ikhtibarKe ?? ""}'.trim(),
-          subJudul: 'Tagihan Iuran Tingkat Keluarga (KK)',
-          noTransaksi: noTrx,
-          status: t.statusBayar,
-          nominalBayar: t.nominalBayar > 0 ? t.nominalBayar : t.nominalTagihan,
-          totalTagihan: t.nominalTagihan,
-          sisaTagihan: t.sisaTagihan,
-          namaPembayar: t.namaKepalaKeluarga,
-          noRegistrasi: t.noRegistrasi,
-          kampung: t.kampung,
-          rincianSubjek: rincianSantri,
-          metodePembayaran: t.pembayaranTerakhir?.metode ?? 'Tunai',
-          nomorTabungan: t.pembayaranTerakhir?.nomorTabungan,
-          namaNasabah: t.pembayaranTerakhir?.namaNasabah,
-          ruanganNasabah: t.pembayaranTerakhir?.ruanganNasabah,
-          tanggalBayar: tglBayar,
-          kwitansiUrl: t.kwitansiUrl ?? t.pembayaranTerakhir?.kwitansiUrl,
-        ),
+      maxWidth: 540,
+      builder: (_) => KwitansiPembayaranScreen(
+        judulKegiatan: 'Ikhtibar ${ringkasan?.ikhtibarKe ?? ""}'.trim(),
+        subJudul: 'Tagihan Iuran Tingkat Keluarga (KK)',
+        noTransaksi: noTrx,
+        status: t.statusBayar,
+        nominalBayar: t.nominalBayar > 0 ? t.nominalBayar : t.nominalTagihan,
+        totalTagihan: t.nominalTagihan,
+        sisaTagihan: t.sisaTagihan,
+        namaPembayar: t.namaKepalaKeluarga,
+        noRegistrasi: t.noRegistrasi,
+        kampung: t.kampung,
+        rincianSubjek: rincianSantri,
+        metodePembayaran: t.pembayaranTerakhir?.metode ?? 'Tunai',
+        nomorTabungan: t.pembayaranTerakhir?.nomorTabungan,
+        namaNasabah: t.pembayaranTerakhir?.namaNasabah,
+        ruanganNasabah: t.pembayaranTerakhir?.ruanganNasabah,
+        tanggalBayar: tglBayar,
+        kwitansiUrl: t.kwitansiUrl ?? t.pembayaranTerakhir?.kwitansiUrl,
       ),
     );
   }
@@ -286,25 +285,24 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
         : 'Ikhtibar';
     final tglBayar = r.tanggal != null ? DateTime.tryParse(r.tanggal!) : null;
 
-    Navigator.push(
+    ResponsiveLayout.openFormScreen(
       context,
-      MaterialPageRoute(
-        builder: (_) => KwitansiPembayaranScreen(
-          judulKegiatan: judulKegiatan,
-          subJudul: 'Riwayat Setoran Panitia Ikhtibar',
-          noTransaksi: r.noTransaksi,
-          status: r.tipePembayaran,
-          nominalBayar: r.nominal,
-          namaPembayar: r.namaPenyetor,
-          kampung: r.kampung,
-          metodePembayaran: r.metode,
-          nomorTabungan: r.nomorTabungan,
-          namaNasabah: r.namaNasabah,
-          ruanganNasabah: r.ruanganNasabah,
-          tanggalBayar: tglBayar,
-          kasir: r.diterimaOleh,
-          kwitansiUrl: r.kwitansiUrl ?? r.kwitansiTagihanUrl,
-        ),
+      maxWidth: 540,
+      builder: (_) => KwitansiPembayaranScreen(
+        judulKegiatan: judulKegiatan,
+        subJudul: 'Riwayat Setoran Panitia Ikhtibar',
+        noTransaksi: r.noTransaksi,
+        status: r.tipePembayaran,
+        nominalBayar: r.nominal,
+        namaPembayar: r.namaPenyetor,
+        kampung: r.kampung,
+        metodePembayaran: r.metode,
+        nomorTabungan: r.nomorTabungan,
+        namaNasabah: r.namaNasabah,
+        ruanganNasabah: r.ruanganNasabah,
+        tanggalBayar: tglBayar,
+        kasir: r.diterimaOleh,
+        kwitansiUrl: r.kwitansiUrl ?? r.kwitansiTagihanUrl,
       ),
     );
   }
@@ -338,9 +336,9 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
       ruanganNasabahManualCtrl.text = selectedTabungan.ruangan;
     }
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
+    ResponsiveLayout.openFormSheet(
+      context,
+      maxWidth: 560,
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setModalState) {
@@ -1117,16 +1115,19 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
 
           // 2. TAB CONTENT
           Expanded(
-            child: RefreshIndicator(
-              onRefresh: () async => _loadData(),
-              color: primaryColor,
-              child: IndexedStack(
-                index: _selectedTab,
-                children: [
-                  _buildTabKasir(provider, isDark, primaryColor),
-                  _buildTabLeger(provider, isDark, primaryColor),
-                  _buildTabRiwayat(provider, isDark, primaryColor),
-                ],
+            child: ResponsiveCenter(
+              maxWidth: 1140,
+              child: RefreshIndicator(
+                onRefresh: () async => _loadData(),
+                color: primaryColor,
+                child: IndexedStack(
+                  index: _selectedTab,
+                  children: [
+                    _buildTabKasir(provider, isDark, primaryColor),
+                    _buildTabLeger(provider, isDark, primaryColor),
+                    _buildTabRiwayat(provider, isDark, primaryColor),
+                  ],
+                ),
               ),
             ),
           ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_version_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/glass_card.dart';
 
@@ -34,10 +35,12 @@ class _TentangAplikasiScreenState extends State<TentangAplikasiScreen> {
         titleText: 'Tentang Aplikasi',
         subtitleText: 'Versi & Catatan Pembaruan',
       ),
-      body: RefreshIndicator(
-        onRefresh: _handleRefresh,
-        color: primaryColor,
-        child: SingleChildScrollView(
+      body: ResponsiveCenter(
+        maxWidth: 840,
+        child: RefreshIndicator(
+          onRefresh: _handleRefresh,
+          color: primaryColor,
+          child: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
             16,
             12,
@@ -550,6 +553,7 @@ class _TentangAplikasiScreenState extends State<TentangAplikasiScreen> {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

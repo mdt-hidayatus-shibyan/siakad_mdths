@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
 import '../../../core/utils/hijri_calendar_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/akademik_model.dart';
 import '../../../providers/akademik_provider.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -143,10 +144,12 @@ class _KalendarScreenState extends State<KalendarScreen> {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: () => akademik.fetchKalendar(),
-        color: isDark ? AppColors.primaryDark : AppColors.primaryLight,
-        child: ListView(
+      body: ResponsiveCenter(
+        maxWidth: 960,
+        child: RefreshIndicator(
+          onRefresh: () => akademik.fetchKalendar(),
+          color: isDark ? AppColors.primaryDark : AppColors.primaryLight,
+          child: ListView(
           padding: EdgeInsets.fromLTRB(
             14,
             10,
@@ -656,6 +659,7 @@ class _KalendarScreenState extends State<KalendarScreen> {
                 );
               }),
           ],
+        ),
         ),
       ),
     );

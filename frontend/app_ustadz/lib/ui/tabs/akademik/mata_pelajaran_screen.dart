@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../providers/akademik_provider.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/glass_card.dart';
@@ -41,10 +42,12 @@ class _MataPelajaranScreenState extends State<MataPelajaranScreen> {
 
     return Scaffold(
       appBar: const CustomAppBar(titleText: 'Katalog Mata Pelajaran'),
-      body: RefreshIndicator(
-        onRefresh: () => akademik.fetchMataPelajaran(),
-        color: isDark ? AppColors.primaryDark : AppColors.primaryLight,
-        child: ListView(
+      body: ResponsiveCenter(
+        maxWidth: 1120,
+        child: RefreshIndicator(
+          onRefresh: () => akademik.fetchMataPelajaran(),
+          color: isDark ? AppColors.primaryDark : AppColors.primaryLight,
+          child: ListView(
           padding: EdgeInsets.fromLTRB(
             16,
             12,
@@ -305,6 +308,7 @@ class _MataPelajaranScreenState extends State<MataPelajaranScreen> {
                 );
               }),
           ],
+        ),
         ),
       ),
     );

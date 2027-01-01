@@ -5,6 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/utils/date_helper.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../core/utils/session_helper.dart';
 import '../../../providers/app_version_provider.dart';
 import '../../../providers/auth_provider.dart';
@@ -1642,234 +1643,211 @@ class _AkunTabState extends State<AkunTab> {
     final kasProvider = context.watch<KasProvider>();
     final pengaturanKas = kasProvider.pengaturan;
 
-    return Scaffold(
-      appBar: const CustomAppBar(titleText: 'Akun & Pengaturan'),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          final auth = context.read<AuthProvider>();
-          final kas = context.read<KasProvider>();
-          await auth.fetchProfile();
-          if (auth.user?.isWaliRuangan == true) {
-            await kas.fetchPengaturan();
-          }
-        },
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            12,
-            16,
-            MediaQuery.of(context).padding.bottom + 84,
-          ),
-          children: [
-            // =================================================================
-            // 1. M3 EXPRESSIVE HERO PROFIL CARD
-            // =================================================================
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? colorScheme.surfaceContainerHigh
-                    : colorScheme.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(28),
+    final heroProfileCard = Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              // AVATAR WITH M3 ACCENT RING
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color:
+                        (isDark
+                                ? AppColors.primaryDark
+                                : AppColors.primaryLight)
+                            .withValues(alpha: 0.7),
+                    width: 2.5,
+                  ),
+                ),
+                child: AppAvatar(
+                  radius: 36,
+                  imageUrl: user?.photo,
+                  name: user?.name ?? '-',
+                  cacheDimension: 200,
+                  borderRadius: BorderRadius.circular(20),
+                ),
               ),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      // AVATAR WITH M3 ACCENT RING
-                      Container(
-                        padding: const EdgeInsets.all(3),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(
-                            color:
-                                (isDark
-                                        ? AppColors.primaryDark
-                                        : AppColors.primaryLight)
-                                    .withValues(alpha: 0.7),
-                            width: 2.5,
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      user?.name ?? '-',
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: -0.3,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 5),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: user?.isWaliRuangan == true
+                                ? (isDark
+                                      ? AppColors.primaryContainerDark
+                                      : AppColors.primaryContainerLight)
+                                : (isDark
+                                      ? const Color(0xFF1E293B)
+                                      : const Color(0xFFF1F5F9)),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                user?.isWaliRuangan == true
+                                    ? Icons.shield_rounded
+                                    : Icons.school_rounded,
+                                size: 11,
+                                color: user?.isWaliRuangan == true
+                                    ? (isDark
+                                          ? AppColors.primaryDark
+                                          : AppColors.primaryLight)
+                                    : (isDark
+                                          ? const Color(0xFF94A3B8)
+                                          : const Color(0xFF64748B)),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                user?.isWaliRuangan == true
+                                    ? 'Wali Ruangan: ${user?.ruanganWali ?? "-"}'
+                                    : 'Ustadz Pengajar',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: user?.isWaliRuangan == true
+                                      ? (isDark
+                                            ? AppColors.primaryDark
+                                            : AppColors.primaryLight)
+                                      : (isDark
+                                            ? const Color(0xFF94A3B8)
+                                            : const Color(0xFF64748B)),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        child: AppAvatar(
-                          radius: 36,
-                          imageUrl: user?.photo,
-                          name: user?.name ?? '-',
-                          cacheDimension: 200,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Kode: ${user?.kodeUstadz ?? "-"} • NIGM: ${user?.nigm ?? "-"}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: isDark
+                            ? const Color(0xFF94A3B8)
+                            : const Color(0xFF64748B),
+                        fontWeight: FontWeight.w500,
                       ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              user?.name ?? '-',
-                              style: const TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: -0.3,
-                              ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 5),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 4,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: user?.isWaliRuangan == true
-                                        ? (isDark
-                                              ? AppColors.primaryContainerDark
-                                              : AppColors.primaryContainerLight)
-                                        : (isDark
-                                              ? const Color(0xFF1E293B)
-                                              : const Color(0xFFF1F5F9)),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        user?.isWaliRuangan == true
-                                            ? Icons.shield_rounded
-                                            : Icons.school_rounded,
-                                        size: 11,
-                                        color: user?.isWaliRuangan == true
-                                            ? (isDark
-                                                  ? AppColors.primaryDark
-                                                  : AppColors.primaryLight)
-                                            : (isDark
-                                                  ? const Color(0xFF94A3B8)
-                                                  : const Color(0xFF64748B)),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        user?.isWaliRuangan == true
-                                            ? 'Wali Ruangan: ${user?.ruanganWali ?? "-"}'
-                                            : 'Ustadz Pengajar',
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                          color: user?.isWaliRuangan == true
-                                              ? (isDark
-                                                    ? AppColors.primaryDark
-                                                    : AppColors.primaryLight)
-                                              : (isDark
-                                                    ? const Color(0xFF94A3B8)
-                                                    : const Color(0xFF64748B)),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Kode: ${user?.kodeUstadz ?? "-"} • NIGM: ${user?.nigm ?? "-"}',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: isDark
-                                    ? const Color(0xFF94A3B8)
-                                    : const Color(0xFF64748B),
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 18),
+            ],
+          ),
+        ],
+      ),
+    );
 
-            // =================================================================
-            // 2. KARTU PROFIL & BIODATA
-            // =================================================================
-            const Text(
-              'Profil',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 4),
-            GlassCard(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Column(
-                children: [
-                  _buildMenuTile(
-                    icon: Icons.badge_rounded,
-                    color: const Color(0xFF0284C7),
-                    title: 'Biodata Pribadi',
-                    subtitle: user?.nik != null && user!.nik!.isNotEmpty
-                        ? 'NIK: ${user.nik} • ${user.jenisKelamin == "P" ? "Perempuan" : "Laki-laki"}'
-                        : 'NIK, NIGM, tempat tanggal lahir, no. HP, dan alamat',
-                    onTap: _showEditBiodataSheet,
-                    isDark: isDark,
-                  ),
-                  const Divider(height: 1),
-                  _buildMenuTile(
-                    icon: Icons.draw_rounded,
-                    color: const Color(0xFF8B5CF6),
-                    title: 'Tanda Tangan Digital',
-                    subtitle: user?.tandaTangan != null
-                        ? 'Terverifikasi & aktif'
-                        : 'Belum ada berkas tanda tangan',
-                    onTap: _showTandaTanganSheet,
-                    isDark: isDark,
-                  ),
-                ],
+    final profilSection = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Profil',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 4),
+        GlassCard(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Column(
+            children: [
+              _buildMenuTile(
+                icon: Icons.badge_rounded,
+                color: const Color(0xFF0284C7),
+                title: 'Biodata Pribadi',
+                subtitle: user?.nik != null && user!.nik!.isNotEmpty
+                    ? 'NIK: ${user.nik} • ${user.jenisKelamin == "P" ? "Perempuan" : "Laki-laki"}'
+                    : 'NIK, NIGM, tempat tanggal lahir, no. HP, dan alamat',
+                onTap: _showEditBiodataSheet,
+                isDark: isDark,
               ),
-            ),
-            const SizedBox(height: 18),
-
-            // =================================================================
-            // 3. KARTU AKUN PENGGUNA & KEAMANAN
-            // =================================================================
-            const Text(
-              'Akun & Keamanan',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 4),
-            GlassCard(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Column(
-                children: [
-                  _buildMenuTile(
-                    icon: Icons.manage_accounts_rounded,
-                    color: const Color(0xFF10B981),
-                    title: 'Akun Pengguna',
-                    subtitle: user?.username != null
-                        ? '@${user!.username} • ${user.email ?? "-"}'
-                        : 'Username login & email terdaftar',
-                    onTap: _showEditAkunSheet,
-                    isDark: isDark,
-                  ),
-                  const Divider(height: 1),
-                  _buildMenuTile(
-                    icon: Icons.lock_reset_rounded,
-                    color: const Color(0xFFF59E0B),
-                    title: 'Kata Sandi Akun',
-                    subtitle: '•••••••• (Disarankan perbarui berkala)',
-                    onTap: _showUpdatePasswordDialog,
-                    isDark: isDark,
-                  ),
-                ],
+              const Divider(height: 1),
+              _buildMenuTile(
+                icon: Icons.draw_rounded,
+                color: const Color(0xFF8B5CF6),
+                title: 'Tanda Tangan Digital',
+                subtitle: user?.tandaTangan != null
+                    ? 'Terverifikasi & aktif'
+                    : 'Belum ada berkas tanda tangan',
+                onTap: _showTandaTanganSheet,
+                isDark: isDark,
               ),
-            ),
-            const SizedBox(height: 18),
+            ],
+          ),
+        ),
+      ],
+    );
 
-            // =================================================================
-            // 4. KARTU PUSAT LAPORAN & KAS RUANGAN (KHUSUS WALI RUANGAN)
-            // =================================================================
-            if (user?.isWaliRuangan == true) ...[
+    final akunKeamananSection = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Akun & Keamanan',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 4),
+        GlassCard(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Column(
+            children: [
+              _buildMenuTile(
+                icon: Icons.manage_accounts_rounded,
+                color: const Color(0xFF10B981),
+                title: 'Akun Pengguna',
+                subtitle: user?.username != null
+                    ? '@${user!.username} • ${user.email ?? "-"}'
+                    : 'Username login & email terdaftar',
+                onTap: _showEditAkunSheet,
+                isDark: isDark,
+              ),
+              const Divider(height: 1),
+              _buildMenuTile(
+                icon: Icons.lock_reset_rounded,
+                color: const Color(0xFFF59E0B),
+                title: 'Kata Sandi Akun',
+                subtitle: '•••••••• (Disarankan perbarui berkala)',
+                onTap: _showUpdatePasswordDialog,
+                isDark: isDark,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    final waliSection = user?.isWaliRuangan == true
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -1919,11 +1897,9 @@ class _AkunTabState extends State<AkunTab> {
                           'Presensi kelas, ustadz pengajar, leger, & pelanggaran',
                       onTap: () {
                         HapticHelper.light();
-                        Navigator.push(
+                        ResponsiveLayout.openSecondaryPage(
                           context,
-                          MaterialPageRoute(
-                            builder: (_) => const LaporanRuanganScreen(),
-                          ),
+                          builder: (_) => const LaporanRuanganScreen(),
                         );
                       },
                       isDark: isDark,
@@ -1937,11 +1913,9 @@ class _AkunTabState extends State<AkunTab> {
                           'Presensi murid diampu, kehadiran mengajar, & nilai ujian',
                       onTap: () {
                         HapticHelper.light();
-                        Navigator.push(
+                        ResponsiveLayout.openSecondaryPage(
                           context,
-                          MaterialPageRoute(
-                            builder: (_) => const LaporanPengampuScreen(),
-                          ),
+                          builder: (_) => const LaporanPengampuScreen(),
                         );
                       },
                       isDark: isDark,
@@ -1959,261 +1933,327 @@ class _AkunTabState extends State<AkunTab> {
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
             ],
+          )
+        : null;
 
-            // =================================================================
-            // 6. KARTU BANTUAN & LAYANAN ADMIN
-            // =================================================================
-            const Text(
-              'Bantuan & Layanan Admin',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 4),
-            GlassCard(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: _buildMenuTile(
-                icon: Icons.support_agent_rounded,
-                color: const Color(0xFF0284C7),
-                title: 'Hubungi Admin & Pusat Bantuan',
-                subtitle:
-                    'Laporan kendala, masalah teknis, & rekomendasi fitur',
-                onTap: () {
-                  HapticHelper.light();
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const HubungiAdminScreen(),
-                    ),
-                  );
-                },
+    final bantuanSection = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Bantuan & Layanan Admin',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 4),
+        GlassCard(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: _buildMenuTile(
+            icon: Icons.support_agent_rounded,
+            color: const Color(0xFF0284C7),
+            title: 'Hubungi Admin & Pusat Bantuan',
+            subtitle: 'Laporan kendala, masalah teknis, & rekomendasi fitur',
+            onTap: () {
+              HapticHelper.light();
+              ResponsiveLayout.openSecondaryPage(
+                context,
+                builder: (_) => const HubungiAdminScreen(),
+              );
+            },
+            isDark: isDark,
+          ),
+        ),
+      ],
+    );
+
+    final tampilanSection = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Tampilan & Sistem',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 4),
+        GlassCard(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Column(
+            children: [
+              _buildMenuTile(
+                icon: Icons.brightness_6_rounded,
+                color: const Color(0xFF06B6D4),
+                title: 'Tema Tampilan',
+                subtitle: _getThemeSubtitle(themeProvider.themeMode),
+                onTap: _showThemeDialog,
                 isDark: isDark,
               ),
-            ),
-            const SizedBox(height: 18),
-
-            // =================================================================
-            // 7. KARTU TAMPILAN & SISTEM
-            // =================================================================
-            const Text(
-              'Tampilan & Sistem',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 4),
-            GlassCard(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Column(
-                children: [
-                  _buildMenuTile(
-                    icon: Icons.brightness_6_rounded,
-                    color: const Color(0xFF06B6D4),
-                    title: 'Tema Tampilan',
-                    subtitle: _getThemeSubtitle(themeProvider.themeMode),
-                    onTap: _showThemeDialog,
-                    isDark: isDark,
+              const Divider(height: 1),
+              M3ScaleOnPress(
+                onTap: () {
+                  HapticHelper.light();
+                  _showColorPresetDialog();
+                },
+                pressedScale: 0.98,
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? themeProvider.activePreset.primaryDark
+                          : themeProvider.activePreset.primaryLight,
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(
+                        color: isDark ? Colors.white24 : Colors.black12,
+                        width: 1.2,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color:
+                              (isDark
+                                      ? themeProvider.activePreset.primaryDark
+                                      : themeProvider.activePreset.primaryLight)
+                                  .withValues(alpha: 0.25),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: const Center(
+                      child: Icon(
+                        Icons.palette_rounded,
+                        size: 19,
+                        color: Colors.white,
+                      ),
+                    ),
                   ),
-                  const Divider(height: 1),
-                  M3ScaleOnPress(
-                    onTap: () {
-                      HapticHelper.light();
-                      _showColorPresetDialog();
-                    },
-                    pressedScale: 0.98,
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Container(
-                        width: 36,
-                        height: 36,
+                  title: const Text(
+                    'Warna Aksen Aplikasi',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                  ),
+                  subtitle: Text(
+                    '${themeProvider.activePreset.name} • ${themeProvider.activePreset.subtitle}',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: isDark
+                          ? const Color(0xFF94A3B8)
+                          : const Color(0xFF64748B),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 14,
+                        height: 14,
                         decoration: BoxDecoration(
                           color: isDark
                               ? themeProvider.activePreset.primaryDark
                               : themeProvider.activePreset.primaryLight,
-                          borderRadius: BorderRadius.circular(11),
-                          border: Border.all(
-                            color: isDark ? Colors.white24 : Colors.black12,
-                            width: 1.2,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color:
-                                  (isDark
-                                          ? themeProvider
-                                                .activePreset
-                                                .primaryDark
-                                          : themeProvider
-                                                .activePreset
-                                                .primaryLight)
-                                      .withValues(alpha: 0.25),
-                              blurRadius: 4,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: const Center(
-                          child: Icon(
-                            Icons.palette_rounded,
-                            size: 19,
-                            color: Colors.white,
-                          ),
+                          borderRadius: BorderRadius.circular(4),
                         ),
                       ),
-                      title: const Text(
-                        'Warna Aksen Aplikasi',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      subtitle: Text(
-                        '${themeProvider.activePreset.name} • ${themeProvider.activePreset.subtitle}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: isDark
-                              ? const Color(0xFF94A3B8)
-                              : const Color(0xFF64748B),
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 14,
-                            height: 14,
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? themeProvider.activePreset.primaryDark
-                                  : themeProvider.activePreset.primaryLight,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          const Icon(Icons.chevron_right_rounded),
-                        ],
-                      ),
-                    ),
+                      const SizedBox(width: 6),
+                      const Icon(Icons.chevron_right_rounded),
+                    ],
                   ),
-                  const Divider(height: 1),
-                  Consumer<BellProvider>(
-                    builder: (context, bellProvider, _) {
-                      return _buildMenuTile(
-                        icon: bellProvider.isEnabled
-                            ? Icons.notifications_active_rounded
-                            : Icons.notifications_off_rounded,
-                        color: const Color(0xFFEAB308),
-                        title: 'Pengingat Bel Masuk',
-                        subtitle: bellProvider.isEnabled
-                            ? 'Aktif • Jam 1 (${bellProvider.jam1Formatted}) & Jam 2 (${bellProvider.jam2Formatted})'
-                            : 'Dinonaktifkan',
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const PengingatBelScreen(),
-                            ),
-                          );
-                        },
-                        isDark: isDark,
-                      );
-                    },
-                  ),
-                  const Divider(height: 1),
-                  _buildMenuTile(
-                    icon: Icons.security_rounded,
-                    color: const Color(0xFF8B5CF6),
-                    title: 'Izin Aplikasi',
-                    subtitle: 'Izin alarm, notifikasi, baterai & kamera',
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const PengaturanIzinScreen(),
-                        ),
-                      );
-                    },
-                    isDark: isDark,
-                  ),
-                ],
+                ),
               ),
-            ),
-            const SizedBox(height: 18),
-
-            // =================================================================
-            // 8. KARTU INFORMASI APLIKASI
-            // =================================================================
-            const Text(
-              'Informasi Aplikasi',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 4),
-            Consumer<AppVersionProvider>(
-              builder: (context, versionProvider, _) {
-                final appVersion = versionProvider.appVersion;
-                return GlassCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 4,
-                  ),
-                  child: _buildMenuTile(
-                    icon: Icons.info_outline_rounded,
-                    color: const Color(0xFF64748B),
-                    title: 'Tentang Aplikasi',
-                    subtitle: 'Versi ${appVersion.version} • Ustadz MDTHS',
+              const Divider(height: 1),
+              Consumer<BellProvider>(
+                builder: (context, bellProvider, _) {
+                  return _buildMenuTile(
+                    icon: bellProvider.isEnabled
+                        ? Icons.notifications_active_rounded
+                        : Icons.notifications_off_rounded,
+                    color: const Color(0xFFEAB308),
+                    title: 'Pengingat Bel Masuk',
+                    subtitle: bellProvider.isEnabled
+                        ? 'Aktif • Jam 1 (${bellProvider.jam1Formatted}) & Jam 2 (${bellProvider.jam2Formatted})'
+                        : 'Dinonaktifkan',
                     onTap: () {
-                      Navigator.push(
+                      ResponsiveLayout.openSecondaryPage(
                         context,
-                        MaterialPageRoute(
-                          builder: (_) => const TentangAplikasiScreen(),
-                        ),
+                        builder: (_) => const PengingatBelScreen(),
                       );
                     },
                     isDark: isDark,
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: 28),
+                  );
+                },
+              ),
+              const Divider(height: 1),
+              _buildMenuTile(
+                icon: Icons.security_rounded,
+                color: const Color(0xFF8B5CF6),
+                title: 'Izin Aplikasi',
+                subtitle: 'Izin alarm, notifikasi, baterai & kamera',
+                onTap: () {
+                  ResponsiveLayout.openSecondaryPage(
+                    context,
+                    builder: (_) => const PengaturanIzinScreen(),
+                  );
+                },
+                isDark: isDark,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
 
-            // =================================================================
-            // 9. TOMBOL KELUAR
-            // =================================================================
-            M3ScaleOnPress(
-              onTap: _handleLogout,
-              pressedScale: 0.95,
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF381010)
-                      : const Color(0xFFFEE2E2),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.logout_rounded,
-                      size: 19,
-                      color: AppColors.roseDanger,
-                    ),
-                    SizedBox(width: 8),
-                    Text(
-                      'Keluar Akun',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.roseDanger,
-                      ),
-                    ),
-                  ],
-                ),
+    final infoAplikasiSection = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Informasi Aplikasi',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 4),
+        Consumer<AppVersionProvider>(
+          builder: (context, versionProvider, _) {
+            final appVersion = versionProvider.appVersion;
+            return GlassCard(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: _buildMenuTile(
+                icon: Icons.info_outline_rounded,
+                color: const Color(0xFF64748B),
+                title: 'Tentang Aplikasi',
+                subtitle: 'Versi ${appVersion.version} • Ustadz MDTHS',
+                onTap: () {
+                  ResponsiveLayout.openSecondaryPage(
+                    context,
+                    builder: (_) => const TentangAplikasiScreen(),
+                  );
+                },
+                isDark: isDark,
+              ),
+            );
+          },
+        ),
+      ],
+    );
+
+    final logoutButton = M3ScaleOnPress(
+      onTap: _handleLogout,
+      pressedScale: 0.95,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF381010) : const Color(0xFFFEE2E2),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.logout_rounded, size: 19, color: AppColors.roseDanger),
+            SizedBox(width: 8),
+            Text(
+              'Keluar Akun',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: AppColors.roseDanger,
               ),
             ),
           ],
         ),
+      ),
+    );
+
+    return Scaffold(
+      appBar: const CustomAppBar(titleText: 'Akun & Pengaturan'),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final hPad = ResponsiveLayout.horizontalPadding(constraints.maxWidth);
+          final isTwoCol = constraints.maxWidth >= 780;
+
+          return RefreshIndicator(
+            onRefresh: () async {
+              final auth = context.read<AuthProvider>();
+              final kas = context.read<KasProvider>();
+              await auth.fetchProfile();
+              if (auth.user?.isWaliRuangan == true) {
+                await kas.fetchPengaturan();
+              }
+            },
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(
+                hPad,
+                12,
+                hPad,
+                ResponsiveLayout.shellBottomPadding(context),
+              ),
+              child: ResponsiveCenter(
+                maxWidth: isTwoCol ? 1120 : 660,
+                child: isTwoCol
+                    ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 5,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                heroProfileCard,
+                                const SizedBox(height: 18),
+                                profilSection,
+                                const SizedBox(height: 18),
+                                akunKeamananSection,
+                                const SizedBox(height: 22),
+                                logoutButton,
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 20),
+                          Expanded(
+                            flex: 5,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (waliSection != null) ...[
+                                  waliSection,
+                                  const SizedBox(height: 18),
+                                ],
+                                tampilanSection,
+                                const SizedBox(height: 18),
+                                bantuanSection,
+                                const SizedBox(height: 18),
+                                infoAplikasiSection,
+                              ],
+                            ),
+                          ),
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          heroProfileCard,
+                          const SizedBox(height: 18),
+                          profilSection,
+                          const SizedBox(height: 18),
+                          akunKeamananSection,
+                          const SizedBox(height: 18),
+                          if (waliSection != null) ...[
+                            waliSection,
+                            const SizedBox(height: 18),
+                          ],
+                          bantuanSection,
+                          const SizedBox(height: 18),
+                          tampilanSection,
+                          const SizedBox(height: 18),
+                          infoAplikasiSection,
+                          const SizedBox(height: 28),
+                          logoutButton,
+                        ],
+                      ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

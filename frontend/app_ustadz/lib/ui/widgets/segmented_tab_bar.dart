@@ -55,82 +55,88 @@ class SegmentedTabBar extends StatelessWidget {
 
     return Padding(
       padding: margin,
-      child: Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: containerBg,
-          borderRadius: BorderRadius.circular(borderRadius),
-        ),
-        child: Row(
-          children: List.generate(items.length, (index) {
-            final item = items[index];
-            final isSelected = selectedIndex == index;
-            final itemAccent = item.activeColor ?? defaultAccent;
-            final itemContainer =
-                item.activeContainer ??
-                (isDark
-                    ? colorScheme.secondaryContainer
-                    : colorScheme.secondaryContainer);
-            final inactiveColor = isDark
-                ? colorScheme.onSurfaceVariant
-                : colorScheme.onSurfaceVariant;
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: containerBg,
+              borderRadius: BorderRadius.circular(borderRadius),
+            ),
+            child: Row(
+              children: List.generate(items.length, (index) {
+                final item = items[index];
+                final isSelected = selectedIndex == index;
+                final itemAccent = item.activeColor ?? defaultAccent;
+                final itemContainer =
+                    item.activeContainer ??
+                    (isDark
+                        ? colorScheme.secondaryContainer
+                        : colorScheme.secondaryContainer);
+                final inactiveColor = isDark
+                    ? colorScheme.onSurfaceVariant
+                    : colorScheme.onSurfaceVariant;
 
-            return Expanded(
-              child: M3ScaleOnPress(
-                onTap: () {
-                  if (selectedIndex != index) {
-                    HapticHelper.segmentTick();
-                    onTabChanged(index);
-                  }
-                },
-                pressedScale: 0.95,
-                borderRadius: BorderRadius.circular(innerRadius),
-                child: AnimatedContainer(
-                  duration: AppMotion.durationMedium1,
-                  curve: AppMotion.emphasized,
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 9,
-                    horizontal: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected ? itemContainer : Colors.transparent,
+                return Expanded(
+                  child: M3ScaleOnPress(
+                    onTap: () {
+                      if (selectedIndex != index) {
+                        HapticHelper.segmentTick();
+                        onTabChanged(index);
+                      }
+                    },
+                    pressedScale: 0.95,
                     borderRadius: BorderRadius.circular(innerRadius),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      AnimatedScale(
-                        duration: AppMotion.durationShort2,
-                        curve: AppMotion.expressiveSpring,
-                        scale: isSelected ? 1.05 : 0.95,
-                        child: Icon(
-                          isSelected ? item.activeIcon : item.inactiveIcon,
-                          size: 17,
-                          color: isSelected ? itemAccent : inactiveColor,
-                        ),
+                    child: AnimatedContainer(
+                      duration: AppMotion.durationMedium1,
+                      curve: AppMotion.emphasized,
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 9,
+                        horizontal: 6,
                       ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          item.label,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: isSelected
-                                ? FontWeight.w800
-                                : FontWeight.w600,
-                            color: isSelected ? itemAccent : inactiveColor,
-                            letterSpacing: -0.1,
+                      decoration: BoxDecoration(
+                        color: isSelected ? itemContainer : Colors.transparent,
+                        borderRadius: BorderRadius.circular(innerRadius),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          AnimatedScale(
+                            duration: AppMotion.durationShort2,
+                            curve: AppMotion.expressiveSpring,
+                            scale: isSelected ? 1.05 : 0.95,
+                            child: Icon(
+                              isSelected ? item.activeIcon : item.inactiveIcon,
+                              size: 17,
+                              color: isSelected ? itemAccent : inactiveColor,
+                            ),
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              item.label,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: isSelected
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: isSelected ? itemAccent : inactiveColor,
+                                letterSpacing: -0.1,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-            );
-          }),
+                );
+              }),
+            ),
+          ),
         ),
       ),
     );

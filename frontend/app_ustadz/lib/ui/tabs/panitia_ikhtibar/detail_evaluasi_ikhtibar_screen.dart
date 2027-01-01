@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/panitia_ikhtibar_model.dart';
 import '../../../providers/panitia_ikhtibar_provider.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -83,8 +84,10 @@ class DetailEvaluasiIkhtibarScreen extends StatelessWidget {
         titleText: 'Detail Evaluasi',
         subtitleText: '${item.tahapLabel} • ${item.tanggalEvaluasiLabel}',
       ),
-      body: Column(
-        children: [
+      body: ResponsiveCenter(
+        maxWidth: 840,
+        child: Column(
+          children: [
           Expanded(
             child: ListView(
               padding: EdgeInsets.fromLTRB(
@@ -369,6 +372,7 @@ class DetailEvaluasiIkhtibarScreen extends StatelessWidget {
               ),
             ),
         ],
+      ),
       ),
     );
   }
