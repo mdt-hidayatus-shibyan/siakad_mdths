@@ -8,6 +8,7 @@ use App\Models\HariLibur;
 use App\Models\JadwalPelajaran;
 use App\Models\KalendarPendidikan;
 use App\Models\PresensiKegiatanMurid;
+use App\Models\PresensiKegiatanUstadz;
 use App\Models\PresensiMurid;
 use App\Models\PresensiUstadz;
 use App\Models\Ruangan;
@@ -700,6 +701,7 @@ class PresensiMuridController extends Controller
         $tahunAktif = TahunPelajaran::where('is_active', true)->first();
         $access = $this->resolveMobileRuanganAccess($user, $tahunAktif?->id);
         $isSekretaris = $this->isActingAsSekretaris($user, $access);
+        $isBadal = $request->boolean('is_badal', false);
 
         if ($isSekretaris) {
             $guard = $this->guardSekretarisRuangan($user, $access, (int) $request->ruangan_id);
@@ -711,7 +713,7 @@ class PresensiMuridController extends Controller
                 'success' => false,
                 'message' => 'Akun Anda tidak terhubung dengan profil Ustadz.'
             ], 403);
-        } elseif (empty($access['ruangan_wali_ids'])) {
+        } elseif (!$isBadal && empty($access['ruangan_wali_ids'])) {
             return response()->json([
                 'success' => false,
                 'message' => 'Akses ditolak. Hanya Wali Ruangan yang dapat menginput presensi kegiatan murid pada hari efektif.'
@@ -790,6 +792,9 @@ class PresensiMuridController extends Controller
             'ruangan_id'             => 'required|exists:ruangans,id',
             'tanggal'                => 'required|date',
             'sesi'                   => 'required|string',
+            'is_badal'               => 'nullable|boolean',
+            'status_ustadz'          => 'nullable|in:Hadir,Sakit,Izin,Alpha,Kosong',
+            'alasan_badal'           => 'nullable|string|max:255',
             'presensi'               => 'required|array',
             'presensi.*.murid_id'    => 'required|exists:murids,id',
             'presensi.*.status'      => 'nullable|in:Hadir,Sakit,Izin,Alpha,Dispensasi',
@@ -807,6 +812,7 @@ class PresensiMuridController extends Controller
         $user = $request->user();
         $access = $this->resolveMobileRuanganAccess($user);
         $isSekretaris = $this->isActingAsSekretaris($user, $access);
+        $isBadal = $request->boolean('is_badal', false);
 
         if ($isSekretaris) {
             $guard = $this->guardSekretarisRuangan($user, $access, (int) $request->ruangan_id);
@@ -818,7 +824,7 @@ class PresensiMuridController extends Controller
                 'success' => false,
                 'message' => 'Akun Anda tidak terhubung dengan profil Ustadz.'
             ], 403);
-        } elseif (empty($access['ruangan_wali_ids'])) {
+        } elseif (!$isBadal && empty($access['ruangan_wali_ids'])) {
             return response()->json([
                 'success' => false,
                 'message' => 'Akses ditolak. Hanya Wali Ruangan yang dapat menyimpan presensi kegiatan murid pada hari efektif.'
@@ -856,6 +862,55 @@ class PresensiMuridController extends Controller
                         ->where('murid_id', $item['murid_id'])
                         ->delete();
                 }
+            }
+
+            // Jika diinput melalui fitur Badal (Ustadz Pengganti) pada Hari Efektif / Kegiatan:
+            // Catat status ketidakhadiran Wali Ruangan beserta keterangan pengganti (jika bukan kelas sendiri)
+            if ($isBadal && !$isSekretaris && $access['ustadz_id']) {
+                $ruanganObj = Ruangan::find($ruanganId);
+                $namaPengganti = $user->ustadz?->nama_lengkap ?? $user->name;
+
+                if ($ruanganObj && $ruanganObj->ustadz_id && $ruanganObj->ustadz_id != $access['ustadz_id']) {
+                    $rawStatus = $request->input('status_ustadz', 'Izin');
+                    $statusWali = in_array($rawStatus, ['Hadir', 'Izin', 'Sakit', 'Alpha'], true)
+                        ? $rawStatus
+                        : 'Alpha';
+                    $alasanText = trim((string) $request->input('alasan_badal', ''));
+                    $ketWali = $alasanText !== ''
+                        ? "{$alasanText} (Digantikan oleh {$namaPengganti})"
+                        : "Digantikan (Badal) oleh {$namaPengganti}";
+
+                    PresensiKegiatanUstadz::updateOrCreate(
+                        [
+                            'kalendar_pendidikan_id' => $kalendarId,
+                            'tanggal'                => $tanggal,
+                            'sesi'                   => $sesi,
+                            'ustadz_id'              => $ruanganObj->ustadz_id,
+                        ],
+                        [
+                            'status'          => $statusWali,
+                            'waktu_checkin'   => now(),
+                            'keterangan'      => mb_substr($ketWali, 0, 255),
+                            'diinput_oleh_id' => $user->id,
+                        ]
+                    );
+                }
+
+                // Pastikan Ustadz Pengganti juga tercatat Hadir pada sesi kegiatan ini jika belum check-in
+                PresensiKegiatanUstadz::firstOrCreate(
+                    [
+                        'kalendar_pendidikan_id' => $kalendarId,
+                        'tanggal'                => $tanggal,
+                        'sesi'                   => $sesi,
+                        'ustadz_id'              => $access['ustadz_id'],
+                    ],
+                    [
+                        'status'          => 'Hadir',
+                        'waktu_checkin'   => now(),
+                        'keterangan'      => 'Check-in otomatis (Badal Presensi Kegiatan)',
+                        'diinput_oleh_id' => $user->id,
+                    ]
+                );
             }
 
             DB::commit();

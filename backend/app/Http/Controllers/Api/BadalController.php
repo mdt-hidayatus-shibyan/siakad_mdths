@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\BulanHijriyah;
 use App\Models\HariLibur;
 use App\Models\JadwalPelajaran;
+use App\Models\KalendarPendidikan;
+use App\Models\PresensiKegiatanMurid;
+use App\Models\PresensiKegiatanUstadz;
 use App\Models\PresensiMurid;
 use App\Models\PresensiUstadz;
 use App\Models\Ruangan;
@@ -124,6 +127,140 @@ class BadalController extends Controller
         $isLibur = $checkLibur['is_libur'] && $checkLibur['is_seharian'];
         $keteranganLibur = $isLibur ? $checkLibur['keterangan'] : null;
 
+        // Tahun Pelajaran Aktif
+        $tahunAktif = TahunPelajaran::where('is_active', true)->first();
+        $tahunId = $tahunAktif->id ?? 0;
+        $totalMuridRuangan = $this->muridRuanganRepo->getMuridByRuanganAndTahun($ruangan->id, $tahunId, 'Aktif')->count();
+
+        // 1.5 Cek Event / Kegiatan Khusus (Hari Efektif Non-KBM / Haflah / Ikhtibar Multi-Sesi)
+        $eventPresensi = !$isLibur ? KalendarPendidikan::getActiveEventPresensi($tanggal) : null;
+        if ($eventPresensi) {
+            $sesiList = $eventPresensi->tipe_presensi === 'multi_sesi'
+                ? ($eventPresensi->sesi_kegiatan ?: ['Siang', 'Malam'])
+                : ['Harian'];
+            if (empty($sesiList)) {
+                $sesiList = ['Harian'];
+            }
+
+            $eventInfoPayload = [
+                'id'              => $eventPresensi->id,
+                'nama_kegiatan'   => $eventPresensi->nama_kegiatan,
+                'kategori'        => $eventPresensi->kategoriKegiatan?->nama_kategori ?? 'Kegiatan',
+                'tipe_presensi'   => $eventPresensi->tipe_presensi,
+                'sesi_list'       => array_values($sesiList),
+                'tanggal_mulai'   => $eventPresensi->tanggal_mulai?->format('Y-m-d'),
+                'tanggal_selesai' => $eventPresensi->tanggal_selesai?->format('Y-m-d'),
+                'keterangan'      => $eventPresensi->keterangan,
+            ];
+
+            $presensiKegiatanMuridList = PresensiKegiatanMurid::with(['diinputOleh.ustadz'])
+                ->where('kalendar_pendidikan_id', $eventPresensi->id)
+                ->where('tanggal', $tanggal)
+                ->where('ruangan_id', $ruangan->id)
+                ->get()
+                ->groupBy('sesi');
+
+            $presensiWaliBySesi = $ruangan->ustadz_id
+                ? PresensiKegiatanUstadz::where('kalendar_pendidikan_id', $eventPresensi->id)
+                    ->where('tanggal', $tanggal)
+                    ->where('ustadz_id', $ruangan->ustadz_id)
+                    ->get()
+                    ->keyBy('sesi')
+                : collect();
+
+            $waliUserId = $ruangan->waliRuangan?->user_id;
+
+            $eventData = [];
+            foreach (array_values($sesiList) as $namaSesi) {
+                $presMuridSesi = $presensiKegiatanMuridList->get($namaSesi, collect());
+                $presWali = $presensiWaliBySesi->get($namaSesi);
+
+                $jamText = match ($namaSesi) {
+                    'Siang'  => '13:30 - 17:00 WIB',
+                    'Malam'  => '19:30 - 23:00 WIB',
+                    'Pagi'   => '08:00 - 11:30 WIB',
+                    'Harian' => 'Hari Efektif Kegiatan',
+                    default  => 'Sesi ' . $namaSesi,
+                };
+
+                $sudahAbsenMurid = $presMuridSesi->isNotEmpty();
+                $totalHadir = $presMuridSesi->where('status', 'Hadir')->count();
+                $totalIzin = $presMuridSesi->where('status', 'Izin')->count();
+                $totalSakit = $presMuridSesi->where('status', 'Sakit')->count();
+                $totalAlpha = $presMuridSesi->where('status', 'Alpha')->count();
+                $totalDispensasi = $presMuridSesi->where('status', 'Dispensasi')->count();
+                $totalTerisi = $presMuridSesi->count();
+
+                // Deteksi penginput badal jika diinput oleh user lain (bukan Wali Ruangan kelas ini)
+                $firstRecord = $presMuridSesi->first();
+                $diinputUser = $firstRecord?->diinputOleh;
+                $ustadzPenggantiId = null;
+                $ustadzPenggantiNama = null;
+                $isSayaPengganti = false;
+
+                if ($diinputUser && (!$waliUserId || $diinputUser->id != $waliUserId)) {
+                    $ustadzPenggantiId = $diinputUser->ustadz?->id;
+                    $ustadzPenggantiNama = $diinputUser->ustadz?->nama_lengkap ?? $diinputUser->name;
+                    $isSayaPengganti = ($diinputUser->id == $user->id);
+                }
+
+                $eventData[] = [
+                    'jadwal_id'              => $ruangan->id,
+                    'is_event'               => true,
+                    'kalendar_pendidikan_id' => $eventPresensi->id,
+                    'ruangan_id'             => $ruangan->id,
+                    'sesi'                   => $namaSesi,
+                    'jam_ke'                 => $namaSesi,
+                    'jam'                    => $jamText,
+                    'mapel'                  => $eventPresensi->nama_kegiatan,
+                    'guru_pengampu'          => $ruangan->waliRuangan->nama_lengkap ?? 'Belum Diatur',
+                    'guru_utama_id'          => $ruangan->ustadz_id,
+                    'is_pengampu_asli'       => ($currentUstadzId && $ruangan->ustadz_id == $currentUstadzId),
+                    'is_bebas_kbm'           => false,
+                    'keterangan_bebas_kbm'   => null,
+
+                    // Status Presensi Wali Ruangan
+                    'ustadz_status'          => $presWali ? $presWali->status : 'Belum Absen',
+                    'ustadz_keterangan'      => $presWali?->keterangan,
+                    'ustadz_pengganti_id'    => $ustadzPenggantiId,
+                    'ustadz_pengganti_nama'  => $ustadzPenggantiNama,
+                    'is_saya_pengganti'      => $isSayaPengganti,
+
+                    // Status Presensi Murid Kegiatan
+                    'sudah_absen_murid'      => $sudahAbsenMurid,
+                    'total_murid'            => $totalMuridRuangan,
+                    'total_terisi'           => $totalTerisi,
+                    'total_hadir'            => $totalHadir,
+                    'total_izin'             => $totalIzin,
+                    'total_sakit'            => $totalSakit,
+                    'total_alpha'            => $totalAlpha,
+                    'total_dispensasi'       => $totalDispensasi,
+                ];
+            }
+
+            return response()->json([
+                'success' => true,
+                'ruangan' => [
+                    'id' => $ruangan->id,
+                    'nama_ruangan' => $ruangan->nama_ruangan,
+                    'level' => $ruangan->level->nama_level ?? '-',
+                    'wali_kelas' => $ruangan->waliRuangan->nama_lengkap ?? 'Belum Diatur',
+                    'total_murid' => $totalMuridRuangan,
+                ],
+                'tanggal' => $tanggal,
+                'hari' => $hari,
+                'is_libur' => false,
+                'keterangan_libur' => null,
+                'is_ujian' => false,
+                'is_ujian_imni' => false,
+                'nama_ujian' => null,
+                'ujian_id' => null,
+                'is_event' => true,
+                'event_info' => $eventInfoPayload,
+                'data' => $eventData,
+            ], 200);
+        }
+
         // 2. Cek Masa Ujian Madrasah / Ujian IMNI berdasarkan level ruangan terpilih
         $ujian = \App\Models\Ujian\Ujian::resolveForTanggalAndLevel($tanggal, $ruangan->level);
 
@@ -131,11 +268,6 @@ class BadalController extends Controller
         $isUjianImni = $ujian ? $ujian->isImni() : false;
         $namaUjian = $ujian ? $ujian->nama_ujian : null;
         $ujianId = $ujian ? $ujian->id : null;
-
-        // Tahun Pelajaran Aktif
-        $tahunAktif = TahunPelajaran::where('is_active', true)->first();
-        $tahunId = $tahunAktif->id ?? 0;
-        $totalMuridRuangan = $this->muridRuanganRepo->getMuridByRuanganAndTahun($ruangan->id, $tahunId, 'Aktif')->count();
 
         // 3. Query Jadwal Pelajaran di Ruangan tersebut pada hari terpilih
         $jadwals = JadwalPelajaran::with(['mataPelajaran', 'ruangan', 'ustadz', 'ustadzs'])
@@ -249,6 +381,8 @@ class BadalController extends Controller
             'is_ujian_imni' => $isUjianImni,
             'nama_ujian' => $namaUjian,
             'ujian_id' => $ujianId,
+            'is_event' => false,
+            'event_info' => null,
             'data' => $data
         ], 200);
     }
