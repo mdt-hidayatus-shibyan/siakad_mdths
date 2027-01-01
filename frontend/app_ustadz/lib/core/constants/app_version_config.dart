@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
 
 /// Model item catatan rilis (changelog)
 class ChangelogEntry {
@@ -10,7 +10,7 @@ class ChangelogEntry {
 
 /// Model item detail informasi pengembang
 class DeveloperInfoEntry {
-  final IconData icon;
+  final List<List<dynamic>> icon;
   final String label;
   final String value;
 
@@ -41,7 +41,7 @@ class AppVersionConfig {
   // ---------------------------------------------------------------------------
   static const String appTitle = 'Ustadz - MDTHS';
   static const String appSubtitle = 'MDT Hidayatus Shibyan';
-  static const String version = '3.8.2';
+  static const String version = '3.8.3';
   static const String buildNumber = '2027.01.02';
   static const String releaseDate = 'Januari 2027';
   static const String statusBadge = 'Versi Stabil';
@@ -64,6 +64,11 @@ class AppVersionConfig {
       title: 'Mode Tablet',
       description:
           'Tampilan aplikasi kini mendukung mode tablet dengan tata letak yang lebih luas dan responsif, memberikan pengalaman pengguna yang lebih baik pada perangkat layar besar.',
+    ),
+    ChangelogEntry(
+      title: 'HugeIcons v4.5.0',
+      description:
+          'Tampilan ikon diperbarui ke versi 4.5.0 dari HugeIcons, memberikan ikon-ikon baru yang lebih modern dan menarik untuk digunakan dalam aplikasi.',
     ),
   ];
 
@@ -98,22 +103,22 @@ class AppVersionConfig {
 
   static const List<DeveloperInfoEntry> devDetails = [
     DeveloperInfoEntry(
-      icon: Icons.developer_mode_rounded,
+      icon: HugeIcons.strokeRoundedSourceCode,
       label: 'Framework & Bahasa',
       value: 'Flutter (Dart)',
     ),
     DeveloperInfoEntry(
-      icon: Icons.dns_rounded,
+      icon: HugeIcons.strokeRoundedServerStack01,
       label: 'Backend & Server',
       value: 'Laravel REST API & MySQL',
     ),
     DeveloperInfoEntry(
-      icon: Icons.security_rounded,
+      icon: HugeIcons.strokeRoundedSecurityCheck,
       label: 'Keamanan Autentikasi',
       value: 'Laravel Sanctum Token',
     ),
     DeveloperInfoEntry(
-      icon: Icons.domain_rounded,
+      icon: HugeIcons.strokeRoundedBuilding01,
       label: 'Lembaga',
       value: 'MDT Hidayatus Shibyan',
     ),

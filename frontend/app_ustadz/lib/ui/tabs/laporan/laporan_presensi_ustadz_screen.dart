@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -164,7 +166,7 @@ class _LaporanPresensiUstadzScreenState
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.tune_rounded, size: 16, color: primary),
+                      AppIcon(icon: HugeIcons.strokeRoundedPreferenceHorizontal, size: 16, color: primary),
                       const SizedBox(width: 6),
                       Text(
                         !isWaliMode
@@ -187,7 +189,7 @@ class _LaporanPresensiUstadzScreenState
                       isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: 'Ruangan Kelas',
-                        prefixIcon: Icon(Icons.meeting_room_rounded, size: 18),
+                        prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedDoor01, size: 18),
                         contentPadding: EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 10,
@@ -236,7 +238,7 @@ class _LaporanPresensiUstadzScreenState
                       isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: 'Pilih Ustadz Pengajar',
-                        prefixIcon: Icon(Icons.person_pin_rounded, size: 18),
+                        prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedUserSquare, size: 18),
                         contentPadding: EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 10,
@@ -283,7 +285,7 @@ class _LaporanPresensiUstadzScreenState
                     isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Pilih Semester',
-                      prefixIcon: Icon(Icons.date_range_rounded, size: 18),
+                      prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedDateTime, size: 18),
                       contentPadding: EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 10,
@@ -348,8 +350,8 @@ class _LaporanPresensiUstadzScreenState
                             ? const Color(0xFF94A3B8)
                             : const Color(0xFF64748B),
                       ),
-                      prefixIcon: const Icon(
-                        Icons.calendar_month_rounded,
+                      prefixIcon: const AppIcon(
+                        icon: HugeIcons.strokeRoundedCalendar03,
                         size: 18,
                       ),
                       contentPadding: const EdgeInsets.symmetric(
@@ -534,13 +536,13 @@ class _LaporanPresensiUstadzScreenState
               items: [
                 SegmentedTabItem(
                   label: !isWaliMode ? 'Rekap Kehadiran' : 'Rekap Per Ustadz',
-                  activeIcon: Icons.people_alt_rounded,
-                  inactiveIcon: Icons.people_alt_outlined,
+                  activeIcon: HugeIcons.strokeRoundedUserMultiple,
+                  inactiveIcon: HugeIcons.strokeRoundedUserMultiple,
                 ),
                 const SegmentedTabItem(
                   label: 'Riwayat Mengajar',
-                  activeIcon: Icons.history_rounded,
-                  inactiveIcon: Icons.history_outlined,
+                  activeIcon: HugeIcons.strokeRoundedTimeSchedule,
+                  inactiveIcon: HugeIcons.strokeRoundedTimeSchedule,
                 ),
               ],
               onTabChanged: (idx) {
@@ -560,10 +562,10 @@ class _LaporanPresensiUstadzScreenState
                           ? 'Cari mata pelajaran atau catatan...'
                           : 'Cari nama ustadz atau mapel...')
                     : 'Cari mata pelajaran, ustadz, tanggal, atau catatan...',
-                prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedSearch01, size: 20),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.clear_rounded, size: 18),
+                        icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, size: 18),
                         onPressed: () => _searchController.clear(),
                       )
                     : null,
@@ -812,8 +814,8 @@ class _LaporanPresensiUstadzScreenState
                               const SizedBox(height: 2),
                               Row(
                                 children: [
-                                  Icon(
-                                    Icons.access_time_rounded,
+                                  AppIcon(
+                                    icon: HugeIcons.strokeRoundedClock01,
                                     size: 13,
                                     color: isDark
                                         ? const Color(0xFF94A3B8)

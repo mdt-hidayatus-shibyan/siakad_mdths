@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/nilai_ujian_model.dart';
@@ -109,10 +111,10 @@ class _LegerRuanganScreenState extends State<LegerRuanganScreen> {
                 decoration: InputDecoration(
                   hintText: 'Cari murid berdasarkan nama atau NISM...',
                   hintStyle: const TextStyle(fontSize: 12),
-                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                  prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedSearch01, size: 20),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear_rounded, size: 18),
+                          icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, size: 18),
                           onPressed: () {
                             setState(() {
                               _searchController.clear();
@@ -212,8 +214,8 @@ class _LegerRuanganScreenState extends State<LegerRuanganScreen> {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.analytics_rounded,
+              AppIcon(
+                icon: HugeIcons.strokeRoundedAnalytics01,
                 size: 18,
                 color: AppColors.primaryLight,
               ),
@@ -230,28 +232,28 @@ class _LegerRuanganScreenState extends State<LegerRuanganScreen> {
               _buildStatItem(
                 label: 'Murid',
                 value: '${stat.totalSantri}',
-                icon: Icons.people_alt_outlined,
+                icon: HugeIcons.strokeRoundedUserMultiple,
                 color: AppColors.skyBlueAccent,
                 isDark: isDark,
               ),
               _buildStatItem(
                 label: 'Rata-Rata',
                 value: stat.rataRataKelas.toStringAsFixed(1),
-                icon: Icons.auto_graph_rounded,
+                icon: HugeIcons.strokeRoundedChartLineData01,
                 color: AppColors.primaryLight,
                 isDark: isDark,
               ),
               _buildStatItem(
                 label: 'Tertinggi',
                 value: stat.nilaiTertinggi.toStringAsFixed(1),
-                icon: Icons.arrow_upward_rounded,
+                icon: HugeIcons.strokeRoundedArrowUp01,
                 color: AppColors.hadirTextLight,
                 isDark: isDark,
               ),
               _buildStatItem(
                 label: 'Terendah',
                 value: stat.nilaiTerendah.toStringAsFixed(1),
-                icon: Icons.arrow_downward_rounded,
+                icon: HugeIcons.strokeRoundedArrowDown01,
                 color: AppColors.roseDanger,
                 isDark: isDark,
               ),
@@ -265,7 +267,7 @@ class _LegerRuanganScreenState extends State<LegerRuanganScreen> {
   Widget _buildStatItem({
     required String label,
     required String value,
-    required IconData icon,
+    required List<List<dynamic>> icon,
     required Color color,
     required bool isDark,
   }) {
@@ -280,7 +282,7 @@ class _LegerRuanganScreenState extends State<LegerRuanganScreen> {
         ),
         child: Column(
           children: [
-            Icon(icon, size: 16, color: color),
+            AppIcon(icon: icon, size: 16, color: color),
             const SizedBox(height: 4),
             Text(
               value,
@@ -319,8 +321,8 @@ class _LegerRuanganScreenState extends State<LegerRuanganScreen> {
           const Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                Icons.emoji_events_rounded,
+              AppIcon(
+                icon: HugeIcons.strokeRoundedAward01,
                 color: AppColors.amberAccent,
                 size: 18,
               ),
@@ -641,8 +643,8 @@ class _LegerRuanganScreenState extends State<LegerRuanganScreen> {
         padding: const EdgeInsets.all(24),
         child: Column(
           children: [
-            const Icon(
-              Icons.pending_actions_rounded,
+            const AppIcon(
+              icon: HugeIcons.strokeRoundedClock04,
               size: 48,
               color: AppColors.amberAccent,
             ),

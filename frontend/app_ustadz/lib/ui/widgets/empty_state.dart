@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import '../../core/theme/app_colors.dart';
 
 class EmptyStateView extends StatelessWidget {
-  final IconData icon;
+  final List<List<dynamic>> icon;
   final String title;
   final String description;
   final String? actionLabel;
@@ -35,8 +36,8 @@ class EmptyStateView extends StatelessWidget {
                     : const Color(0xFFE8F5E9),
                 borderRadius: BorderRadius.circular(24),
               ),
-              child: Icon(
-                icon,
+              child: AppIcon(
+                icon: icon,
                 size: 48,
                 color: isDark ? AppColors.primaryDark : AppColors.primaryLight,
               ),

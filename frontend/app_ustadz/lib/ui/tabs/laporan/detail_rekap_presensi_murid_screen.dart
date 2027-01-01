@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
 import '../../../data/models/laporan_model.dart';
@@ -128,8 +130,8 @@ class _DetailRekapPresensiMuridScreenState
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   children: [
-                    Icon(
-                      Icons.error_outline_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedAlertCircle,
                       color: AppColors.roseDanger,
                       size: 36,
                     ),
@@ -281,10 +283,10 @@ class _DetailRekapPresensiMuridScreenState
               controller: _searchController,
               decoration: InputDecoration(
                 hintText: 'Cari nama Murid atau NISM...',
-                prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedSearch01, size: 20),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.clear_rounded, size: 18),
+                        icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, size: 18),
                         onPressed: () => _searchController.clear(),
                       )
                     : null,
@@ -506,7 +508,7 @@ class _DetailRekapPresensiMuridScreenState
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.info_outline_rounded, size: 15, color: primary),
+                    AppIcon(icon: HugeIcons.strokeRoundedInformationCircle, size: 15, color: primary),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
@@ -531,7 +533,7 @@ class _DetailRekapPresensiMuridScreenState
               const SizedBox(height: 18),
               Row(
                 children: [
-                  Icon(Icons.history_rounded, size: 18, color: primary),
+                  AppIcon(icon: HugeIcons.strokeRoundedTimeSchedule, size: 18, color: primary),
                   const SizedBox(width: 6),
                   Text(
                     'Log Pertemuan (${_data!.riwayatPertemuan.length} Sesi)',

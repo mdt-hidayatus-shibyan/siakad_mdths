@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/haptic_helper.dart';
@@ -77,7 +79,7 @@ class SignalIndicatorWidget extends StatelessWidget {
                 quality: signal.quality,
                 color: color,
                 isDark: isDark,
-                height: 13.5,
+                height: size >= 38 ? 15.5 : 13.5,
               ),
             ),
           );
@@ -175,8 +177,8 @@ class PrecisionSignalBars extends StatelessWidget {
                 );
               }),
             ),
-            const Icon(
-              Icons.close_rounded,
+            const AppIcon(
+              icon: HugeIcons.strokeRoundedCancel01,
               size: 13,
               color: Color(0xFFEF4444),
             ),
@@ -327,7 +329,7 @@ class SignalDetailSheet extends StatelessWidget {
                     ],
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 20),
+                    icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, size: 20),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -397,10 +399,10 @@ class SignalDetailSheet extends StatelessWidget {
                       ),
                       child: Row(
                         children: [
-                          Icon(
-                            isSafe
-                                ? Icons.check_circle_rounded
-                                : Icons.warning_amber_rounded,
+                          AppIcon(
+                            icon: isSafe
+                                ? HugeIcons.strokeRoundedCheckmarkCircle02
+                                : HugeIcons.strokeRoundedAlert02,
                             size: 20,
                             color: isSafe
                                 ? const Color(0xFF10B981)
@@ -449,8 +451,8 @@ class SignalDetailSheet extends StatelessWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          Icons.info_outline_rounded,
+                        AppIcon(
+                          icon: HugeIcons.strokeRoundedInformationCircle,
                           size: 18,
                           color: isDark ? Colors.white70 : Colors.black54,
                         ),
@@ -471,8 +473,8 @@ class SignalDetailSheet extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        Icon(
-                          Icons.access_time_rounded,
+                        AppIcon(
+                          icon: HugeIcons.strokeRoundedClock01,
                           size: 13,
                           color: isDark ? Colors.white38 : Colors.black38,
                         ),
@@ -529,7 +531,7 @@ class SignalDetailSheet extends StatelessWidget {
                                 color: Colors.white,
                               ),
                             )
-                          : const Icon(Icons.refresh_rounded, size: 18),
+                          : const AppIcon(icon: HugeIcons.strokeRoundedRefresh, size: 18),
                       label: Text(
                         signal.isChecking ? 'Menguji...' : 'Uji Ulang Sinyal',
                         style: const TextStyle(fontWeight: FontWeight.bold),

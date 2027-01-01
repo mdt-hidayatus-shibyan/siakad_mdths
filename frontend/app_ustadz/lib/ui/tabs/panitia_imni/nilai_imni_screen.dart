@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -62,20 +64,20 @@ class _NilaiImniScreenState extends State<NilaiImniScreen> {
             },
             items: [
               SegmentedTabItem(
-                activeIcon: Icons.donut_large_rounded,
-                inactiveIcon: Icons.donut_large_outlined,
+                activeIcon: HugeIcons.strokeRoundedPieChart02,
+                inactiveIcon: HugeIcons.strokeRoundedPieChart02,
                 label: 'Progres',
                 activeColor: themePrimary,
               ),
               SegmentedTabItem(
-                activeIcon: Icons.edit_note_rounded,
-                inactiveIcon: Icons.edit_outlined,
+                activeIcon: HugeIcons.strokeRoundedNoteEdit,
+                inactiveIcon: HugeIcons.strokeRoundedPencilEdit01,
                 label: 'Input Nilai',
                 activeColor: themePrimary,
               ),
               SegmentedTabItem(
-                activeIcon: Icons.table_chart_rounded,
-                inactiveIcon: Icons.table_chart_outlined,
+                activeIcon: HugeIcons.strokeRoundedTable,
+                inactiveIcon: HugeIcons.strokeRoundedTable,
                 label: 'Leger',
                 activeColor: themePrimary,
               ),
@@ -118,8 +120,8 @@ class _NilaiImniScreenState extends State<NilaiImniScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
-                Icons.error_outline_rounded,
+              const AppIcon(
+                icon: HugeIcons.strokeRoundedAlertCircle,
                 size: 48,
                 color: AppColors.roseDanger,
               ),
@@ -132,7 +134,7 @@ class _NilaiImniScreenState extends State<NilaiImniScreen> {
               const SizedBox(height: 16),
               ElevatedButton.icon(
                 onPressed: () => provider.fetchNilaiData(),
-                icon: const Icon(Icons.refresh_rounded),
+                icon: const AppIcon(icon: HugeIcons.strokeRoundedRefresh),
                 label: const Text('Coba Lagi'),
               ),
             ],
@@ -151,8 +153,8 @@ class _NilaiImniScreenState extends State<NilaiImniScreen> {
               padding: const EdgeInsets.all(24),
               child: Column(
                 children: [
-                  const Icon(
-                    Icons.meeting_room_outlined,
+                  const AppIcon(
+                    icon: HugeIcons.strokeRoundedDoor01,
                     size: 48,
                     color: AppColors.amberAccent,
                   ),
@@ -214,8 +216,8 @@ class _NilaiImniScreenState extends State<NilaiImniScreen> {
               children: [
                 Row(
                   children: [
-                    Icon(
-                      Icons.filter_list_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedFilterHorizontal,
                       size: 18,
                       color: isDark
                           ? AppColors.primaryDark
@@ -247,7 +249,7 @@ class _NilaiImniScreenState extends State<NilaiImniScreen> {
                             : null),
                   decoration: const InputDecoration(
                     labelText: 'Ruangan Peserta IMNI',
-                    prefixIcon: Icon(Icons.meeting_room_rounded, size: 18),
+                    prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedDoor01, size: 18),
                     contentPadding: EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 10,
@@ -290,8 +292,8 @@ class _NilaiImniScreenState extends State<NilaiImniScreen> {
                       color: AppColors.amberAccent.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: const Icon(
-                      Icons.event_busy_rounded,
+                    child: const AppIcon(
+                      icon: HugeIcons.strokeRoundedCalendarRemove01,
                       size: 42,
                       color: AppColors.amberAccent,
                     ),
@@ -391,8 +393,8 @@ class _NilaiImniScreenState extends State<NilaiImniScreen> {
                                 .withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: Icon(
-                        Icons.menu_book_rounded,
+                      child: AppIcon(
+                        icon: HugeIcons.strokeRoundedBook02,
                         size: 20,
                         color: isDark
                             ? AppColors.primaryDark
@@ -416,8 +418,8 @@ class _NilaiImniScreenState extends State<NilaiImniScreen> {
                           const SizedBox(height: 3),
                           Row(
                             children: [
-                              Icon(
-                                Icons.access_time_rounded,
+                              AppIcon(
+                                icon: HugeIcons.strokeRoundedClock01,
                                 size: 12,
                                 color: isDark
                                     ? const Color(0xFF8D9387)
@@ -472,8 +474,8 @@ class _NilaiImniScreenState extends State<NilaiImniScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        const Icon(
-                          Icons.arrow_forward_ios_rounded,
+                        const AppIcon(
+                          icon: HugeIcons.strokeRoundedArrowRight01,
                           size: 14,
                           color: Colors.grey,
                         ),
@@ -881,8 +883,8 @@ class _NilaiImniScreenState extends State<NilaiImniScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
-                Icons.error_outline_rounded,
+              const AppIcon(
+                icon: HugeIcons.strokeRoundedAlertCircle,
                 size: 48,
                 color: AppColors.roseDanger,
               ),
@@ -895,7 +897,7 @@ class _NilaiImniScreenState extends State<NilaiImniScreen> {
               const SizedBox(height: 16),
               ElevatedButton.icon(
                 onPressed: () => provider.fetchProgresData(),
-                icon: const Icon(Icons.refresh_rounded),
+                icon: const AppIcon(icon: HugeIcons.strokeRoundedRefresh),
                 label: const Text('Coba Lagi'),
               ),
             ],
@@ -916,8 +918,8 @@ class _NilaiImniScreenState extends State<NilaiImniScreen> {
               padding: const EdgeInsets.all(24),
               child: Column(
                 children: [
-                  const Icon(
-                    Icons.donut_large_outlined,
+                  const AppIcon(
+                    icon: HugeIcons.strokeRoundedPieChart02,
                     size: 48,
                     color: AppColors.amberAccent,
                   ),
@@ -980,8 +982,8 @@ class _NilaiImniScreenState extends State<NilaiImniScreen> {
               children: [
                 Row(
                   children: [
-                    Icon(
-                      Icons.analytics_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedAnalytics01,
                       size: 18,
                       color: primaryColor,
                     ),
@@ -1117,7 +1119,7 @@ class _NilaiImniScreenState extends State<NilaiImniScreen> {
                       : null,
                   decoration: const InputDecoration(
                     labelText: 'Filter Ruangan IMNI',
-                    prefixIcon: Icon(Icons.meeting_room_rounded, size: 18),
+                    prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedDoor01, size: 18),
                     contentPadding: EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 10,
@@ -1220,8 +1222,8 @@ class _NilaiImniScreenState extends State<NilaiImniScreen> {
               padding: const EdgeInsets.all(24),
               child: Column(
                 children: [
-                  Icon(
-                    Icons.filter_alt_off_rounded,
+                  AppIcon(
+                    icon: HugeIcons.strokeRoundedFilterRemove,
                     size: 40,
                     color: mutedTextColor,
                   ),
@@ -1386,10 +1388,10 @@ class _NilaiImniScreenState extends State<NilaiImniScreen> {
                         color: primaryColor.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Icon(
-                        isComplete
-                            ? Icons.verified_rounded
-                            : Icons.meeting_room_rounded,
+                      child: AppIcon(
+                        icon: isComplete
+                            ? HugeIcons.strokeRoundedCheckmarkBadge01
+                            : HugeIcons.strokeRoundedDoor01,
                         size: 20,
                         color: primaryColor,
                       ),
@@ -1488,8 +1490,8 @@ class _NilaiImniScreenState extends State<NilaiImniScreen> {
                         color: mutedTextColor,
                       ),
                     ),
-                    Icon(
-                      Icons.chevron_right_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedArrowRight01,
                       size: 16,
                       color: mutedTextColor,
                     ),
@@ -1552,8 +1554,8 @@ class _NilaiImniScreenState extends State<NilaiImniScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.check_circle_rounded,
+                        AppIcon(
+                          icon: HugeIcons.strokeRoundedCheckmarkCircle02,
                           size: 14,
                           color: primaryColor,
                         ),
@@ -1841,8 +1843,8 @@ class _NilaiImniScreenState extends State<NilaiImniScreen> {
                                     ),
                                   ),
                                   const SizedBox(width: 2),
-                                  Icon(
-                                    Icons.chevron_right_rounded,
+                                  AppIcon(
+                                    icon: HugeIcons.strokeRoundedArrowRight01,
                                     size: 16,
                                     color: mutedTextColor,
                                   ),

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/utils/haptic_helper.dart';
 
 class SegmentedTabItem {
-  final IconData activeIcon;
-  final IconData inactiveIcon;
+  final List<List<dynamic>> activeIcon;
+  final List<List<dynamic>> inactiveIcon;
   final String label;
   final Color? activeColor;
   final Color? activeContainer;
@@ -107,8 +108,8 @@ class SegmentedTabBar extends StatelessWidget {
                             duration: AppMotion.durationShort2,
                             curve: AppMotion.expressiveSpring,
                             scale: isSelected ? 1.05 : 0.95,
-                            child: Icon(
-                              isSelected ? item.activeIcon : item.inactiveIcon,
+                            child: AppIcon(
+                              icon: isSelected ? item.activeIcon : item.inactiveIcon,
                               size: 17,
                               color: isSelected ? itemAccent : inactiveColor,
                             ),

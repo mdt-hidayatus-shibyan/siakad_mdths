@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_helper.dart';
@@ -60,8 +62,8 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
                 color: primaryColor.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(
-                Icons.verified_user_rounded,
+              child: AppIcon(
+                icon: HugeIcons.strokeRoundedSecurityCheck,
                 color: primaryColor,
                 size: 22,
               ),
@@ -115,8 +117,8 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.lock_outline_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedSquareLock02,
                       size: 14,
                       color: isDark
                           ? AppColors.alphaTextDark
@@ -245,8 +247,8 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
                     .withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(
-                Icons.cancel_outlined,
+              child: AppIcon(
+                icon: HugeIcons.strokeRoundedCancelCircle,
                 color: isDark
                     ? AppColors.alphaTextDark
                     : AppColors.alphaTextLight,
@@ -348,8 +350,8 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
-                Icons.error_outline_rounded,
+              const AppIcon(
+                icon: HugeIcons.strokeRoundedAlertCircle,
                 size: 48,
                 color: AppColors.roseDanger,
               ),
@@ -362,7 +364,7 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
               const SizedBox(height: 16),
               ElevatedButton.icon(
                 onPressed: () => provider.fetchData(),
-                icon: const Icon(Icons.refresh_rounded),
+                icon: const AppIcon(icon: HugeIcons.strokeRoundedRefresh),
                 label: const Text('Coba Lagi'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: primaryColor,
@@ -423,8 +425,8 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
               children: [
                 Row(
                   children: [
-                    Icon(
-                      Icons.filter_list_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedFilterHorizontal,
                       size: 18,
                       color: primaryColor,
                     ),
@@ -449,7 +451,7 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
                   initialValue: provider.selectedRuanganId,
                   decoration: const InputDecoration(
                     labelText: 'Ruangan Kelas',
-                    prefixIcon: Icon(Icons.meeting_room_rounded, size: 18),
+                    prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedDoor01, size: 18),
                     contentPadding: EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 10,
@@ -484,7 +486,7 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
                       : provider.currentUjian?.id,
                   decoration: const InputDecoration(
                     labelText: 'Agenda Ujian',
-                    prefixIcon: Icon(Icons.auto_stories_rounded, size: 18),
+                    prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedBookOpen01, size: 18),
                     contentPadding: EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 10,
@@ -535,8 +537,8 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.visibility_rounded,
+                    const AppIcon(
+                      icon: HugeIcons.strokeRoundedView,
                       size: 20,
                       color: AppColors.amberAccent,
                     ),
@@ -581,10 +583,10 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    provider.isWaliRuangan
-                        ? Icons.verified_user_rounded
-                        : Icons.info_outline_rounded,
+                  AppIcon(
+                    icon: provider.isWaliRuangan
+                        ? HugeIcons.strokeRoundedSecurityCheck
+                        : HugeIcons.strokeRoundedInformationCircle,
                     size: 18,
                     color: provider.isWaliRuangan
                         ? primaryColor
@@ -678,7 +680,7 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
                   color: isDark
                       ? AppColors.hadirTextDark
                       : AppColors.hadirTextLight,
-                  icon: Icons.check_circle_rounded,
+                  icon: HugeIcons.strokeRoundedCheckmarkCircle02,
                   isDark: isDark,
                 ),
               ),
@@ -690,7 +692,7 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
                   color: isDark
                       ? AppColors.dispensasiTextDark
                       : AppColors.dispensasiTextLight,
-                  icon: Icons.verified_user_rounded,
+                  icon: HugeIcons.strokeRoundedSecurityCheck,
                   isDark: isDark,
                 ),
               ),
@@ -702,7 +704,7 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
                   color: isDark
                       ? AppColors.alphaTextDark
                       : AppColors.alphaTextLight,
-                  icon: Icons.lock_rounded,
+                  icon: HugeIcons.strokeRoundedSquareLock02,
                   isDark: isDark,
                 ),
               ),
@@ -717,10 +719,10 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
             controller: _searchController,
             decoration: InputDecoration(
               hintText: 'Cari nama atau NISM murid...',
-              prefixIcon: const Icon(Icons.search_rounded, size: 18),
+              prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedSearch01, size: 18),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
-                      icon: const Icon(Icons.clear_rounded, size: 16),
+                      icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, size: 16),
                       onPressed: () {
                         _searchController.clear();
                         provider.setSearchQuery('');
@@ -805,7 +807,7 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
 
               Color statusBgColor;
               Color statusTextColor;
-              IconData statusIcon;
+              List<List<dynamic>> statusIcon;
 
               if (isLunas) {
                 statusBgColor = isDark
@@ -814,7 +816,7 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
                 statusTextColor = isDark
                     ? AppColors.hadirTextDark
                     : AppColors.hadirTextLight;
-                statusIcon = Icons.check_circle_rounded;
+                statusIcon = HugeIcons.strokeRoundedCheckmarkCircle02;
               } else if (isDispensasi) {
                 statusBgColor = isDark
                     ? AppColors.dispensasiBgDark
@@ -822,7 +824,7 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
                 statusTextColor = isDark
                     ? AppColors.dispensasiTextDark
                     : AppColors.dispensasiTextLight;
-                statusIcon = Icons.verified_user_rounded;
+                statusIcon = HugeIcons.strokeRoundedSecurityCheck;
               } else {
                 statusBgColor = isDark
                     ? AppColors.alphaBgDark
@@ -830,7 +832,7 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
                 statusTextColor = isDark
                     ? AppColors.alphaTextDark
                     : AppColors.alphaTextLight;
-                statusIcon = Icons.lock_rounded;
+                statusIcon = HugeIcons.strokeRoundedSquareLock02;
               }
 
               return GlassCard(
@@ -893,8 +895,8 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
-                                statusIcon,
+                              AppIcon(
+                                icon: statusIcon,
                                 size: 11,
                                 color: statusTextColor,
                               ),
@@ -928,12 +930,12 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
                       ),
                       child: Row(
                         children: [
-                          Icon(
-                            m.isLocked
-                                ? Icons.info_outline_rounded
+                          AppIcon(
+                            icon: m.isLocked
+                                ? HugeIcons.strokeRoundedInformationCircle
                                 : (m.hasDispensasi
-                                      ? Icons.verified_user_outlined
-                                      : Icons.check_circle_outline_rounded),
+                                      ? HugeIcons.strokeRoundedSecurityCheck
+                                      : HugeIcons.strokeRoundedCheckmarkCircle01),
                             size: 13,
                             color: statusTextColor,
                           ),
@@ -994,7 +996,7 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
                           if (m.hasDispensasi)
                             OutlinedButton.icon(
                               onPressed: () => _showBatalkanDispensasiDialog(m),
-                              icon: const Icon(Icons.cancel_outlined, size: 14),
+                              icon: const AppIcon(icon: HugeIcons.strokeRoundedCancelCircle, size: 14),
                               label: const Text(
                                 'Batalkan Dispensasi',
                                 style: TextStyle(fontSize: 11),
@@ -1018,8 +1020,8 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
                           else if (m.isLocked)
                             ElevatedButton.icon(
                               onPressed: () => _showBeriDispensasiDialog(m),
-                              icon: const Icon(
-                                Icons.verified_user_rounded,
+                              icon: const AppIcon(
+                                icon: HugeIcons.strokeRoundedSecurityCheck,
                                 size: 14,
                               ),
                               label: const Text(
@@ -1081,8 +1083,8 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
                 color: primaryColor.withValues(alpha: isDark ? 0.2 : 0.1),
                 borderRadius: BorderRadius.circular(24),
               ),
-              child: Icon(
-                Icons.meeting_room_outlined,
+              child: AppIcon(
+                icon: HugeIcons.strokeRoundedDoor01,
                 size: 48,
                 color: primaryColor,
               ),
@@ -1108,7 +1110,7 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
             const SizedBox(height: 20),
             ElevatedButton.icon(
               onPressed: () => provider.fetchData(),
-              icon: const Icon(Icons.refresh_rounded, size: 18),
+              icon: const AppIcon(icon: HugeIcons.strokeRoundedRefresh, size: 18),
               label: const Text('Muat Ulang Data'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryColor,
@@ -1151,8 +1153,8 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
                     .withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(24),
               ),
-              child: Icon(
-                Icons.pending_actions_rounded,
+              child: AppIcon(
+                icon: HugeIcons.strokeRoundedClock04,
                 size: 48,
                 color: isDark ? AppColors.primaryDark : AppColors.primaryLight,
               ),
@@ -1185,7 +1187,7 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
     required String label,
     required int count,
     required Color color,
-    required IconData icon,
+    required List<List<dynamic>> icon,
     required bool isDark,
   }) {
     return GlassCard(
@@ -1195,7 +1197,7 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
         children: [
           Row(
             children: [
-              Icon(icon, size: 14, color: color),
+              AppIcon(icon: icon, size: 14, color: color),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
@@ -1321,7 +1323,7 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
         children: [
           if (m.sppTerbit) ...[
             _buildTunggakanRow(
-              icon: Icons.payments_outlined,
+              icon: HugeIcons.strokeRoundedMoney02,
               label: sppTitle,
               value: sppValue,
               valueColor: m.sppMenunggak ? tunggakColor : lunasColor,
@@ -1341,7 +1343,7 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
           if (m.sppTerbit && m.imdaTerbit) const SizedBox(height: 5),
           if (m.imdaTerbit)
             _buildTunggakanRow(
-              icon: Icons.receipt_long_outlined,
+              icon: HugeIcons.strokeRoundedInvoice01,
               label: imdaTitle,
               value: imdaValue,
               valueColor: m.imdaLunas ? lunasColor : tunggakColor,
@@ -1362,7 +1364,7 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
               ),
             ),
             _buildTunggakanRow(
-              icon: Icons.account_balance_wallet_outlined,
+              icon: HugeIcons.strokeRoundedWallet01,
               label: 'Total Tunggakan',
               value: DateHelper.formatRupiah(m.totalTunggakanNominal),
               valueColor: tunggakColor,
@@ -1376,7 +1378,7 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
   }
 
   Widget _buildTunggakanRow({
-    required IconData icon,
+    required List<List<dynamic>> icon,
     required String label,
     required String value,
     required Color valueColor,
@@ -1388,7 +1390,7 @@ class _PersyaratanUjianTabViewState extends State<PersyaratanUjianTabView> {
       children: [
         Padding(
           padding: const EdgeInsets.only(top: 1),
-          child: Icon(icon, size: 13, color: labelColor),
+          child: AppIcon(icon: icon, size: 13, color: labelColor),
         ),
         const SizedBox(width: 6),
         Expanded(

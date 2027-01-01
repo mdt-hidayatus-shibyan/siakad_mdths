@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -204,8 +206,8 @@ class _MainNavigationShellState extends State<MainNavigationShell>
                         .withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Icon(
-                    Icons.notifications_active_rounded,
+                  child: AppIcon(
+                    icon: HugeIcons.strokeRoundedNotification02,
                     color: isJam1
                         ? colorScheme.primary
                         : AppColors.amberAccent,
@@ -262,7 +264,7 @@ class _MainNavigationShellState extends State<MainNavigationShell>
                           Navigator.pop(ctx);
                           _onTabSelected(1);
                         },
-                        icon: const Icon(Icons.how_to_reg_rounded, size: 18),
+                        icon: const AppIcon(icon: HugeIcons.strokeRoundedUserCheck01, size: 18),
                         label: const Text('Buka Presensi'),
                       ),
                     ),
@@ -333,79 +335,86 @@ class _MainNavigationShellState extends State<MainNavigationShell>
                   : NavigationRailLabelType.all,
               backgroundColor: colorScheme.surfaceContainerLow,
               indicatorColor: colorScheme.primaryContainer,
-              leading: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  isExtended ? 14 : 8,
-                  12,
-                  isExtended ? 14 : 8,
-                  18,
-                ),
-                child: isExtended
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Image.asset(
-                            'assets/logo_app_ustadz.png',
-                            width: 40,
-                            height: 40,
-                            fit: BoxFit.contain,
-                          ),
-                          const SizedBox(width: 10),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Text(
-                                'Ustadz',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w900,
-                                  height: 1.1,
+              leading: isExtended
+                  ? SizedBox(
+                      width: 196,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 12, bottom: 18),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            SizedBox(
+                              width: 80,
+                              child: Center(
+                                child: Image.asset(
+                                  'assets/logo_app_ustadz.png',
+                                  width: 40,
+                                  height: 40,
+                                  fit: BoxFit.contain,
                                 ),
                               ),
-                              Text(
-                                'MDTHS',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
+                            ),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Text(
+                                    'Ustadz',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.1,
+                                    ),
+                                  ),
+                                  Text(
+                                    'MDTHS',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                        ],
-                      )
-                    : Image.asset(
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 12, 8, 18),
+                      child: Image.asset(
                         'assets/logo_app_ustadz.png',
                         width: 42,
                         height: 42,
                         fit: BoxFit.contain,
                       ),
-              ),
+                    ),
               destinations: const [
                 NavigationRailDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home_rounded),
+                  icon: AppIcon(icon: HugeIcons.strokeRoundedHome01),
+                  selectedIcon: AppIcon(icon: HugeIcons.strokeRoundedHome01),
                   label: Text('Beranda'),
                 ),
                 NavigationRailDestination(
-                  icon: Icon(Icons.how_to_reg_outlined),
-                  selectedIcon: Icon(Icons.how_to_reg_rounded),
+                  icon: AppIcon(icon: HugeIcons.strokeRoundedUserCheck01),
+                  selectedIcon: AppIcon(icon: HugeIcons.strokeRoundedUserCheck01),
                   label: Text('Presensi'),
                 ),
                 NavigationRailDestination(
-                  icon: Icon(Icons.warning_amber_outlined),
-                  selectedIcon: Icon(Icons.warning_amber_rounded),
+                  icon: AppIcon(icon: HugeIcons.strokeRoundedAlert02),
+                  selectedIcon: AppIcon(icon: HugeIcons.strokeRoundedAlert02),
                   label: Text('Pelanggaran'),
                 ),
                 NavigationRailDestination(
-                  icon: Icon(Icons.assignment_outlined),
-                  selectedIcon: Icon(Icons.assignment_turned_in_rounded),
+                  icon: AppIcon(icon: HugeIcons.strokeRoundedTask01),
+                  selectedIcon: AppIcon(icon: HugeIcons.strokeRoundedTaskDone01),
                   label: Text('Ujian'),
                 ),
                 NavigationRailDestination(
-                  icon: Icon(Icons.person_outline_rounded),
-                  selectedIcon: Icon(Icons.person_rounded),
+                  icon: AppIcon(icon: HugeIcons.strokeRoundedUser),
+                  selectedIcon: AppIcon(icon: HugeIcons.strokeRoundedUser),
                   label: Text('Akun'),
                 ),
               ],
@@ -491,7 +500,7 @@ class _MainNavigationShellState extends State<MainNavigationShell>
                 Expanded(
                   flex: 6,
                   child: Material(
-                    color: colorScheme.surfaceContainerLowest,
+                    color: theme.scaffoldBackgroundColor,
                     child: LayoutBuilder(
                       builder: (ctx, pane2Box) {
                         return MediaQuery(
@@ -623,40 +632,40 @@ class _MainNavigationShellState extends State<MainNavigationShell>
                       children: [
                         _buildNavItem(
                           index: 0,
-                          icon: Icons.home_outlined,
-                          selectedIcon: Icons.home_rounded,
+                          icon: HugeIcons.strokeRoundedHome01,
+                          selectedIcon: HugeIcons.strokeRoundedHome01,
                           label: 'Beranda',
                           colorScheme: colorScheme,
                           isDark: isDark,
                         ),
                         _buildNavItem(
                           index: 1,
-                          icon: Icons.how_to_reg_outlined,
-                          selectedIcon: Icons.how_to_reg_rounded,
+                          icon: HugeIcons.strokeRoundedUserCheck01,
+                          selectedIcon: HugeIcons.strokeRoundedUserCheck01,
                           label: 'Presensi',
                           colorScheme: colorScheme,
                           isDark: isDark,
                         ),
                         _buildNavItem(
                           index: 2,
-                          icon: Icons.warning_amber_outlined,
-                          selectedIcon: Icons.warning_amber_rounded,
+                          icon: HugeIcons.strokeRoundedAlert02,
+                          selectedIcon: HugeIcons.strokeRoundedAlert02,
                           label: 'Pelanggaran',
                           colorScheme: colorScheme,
                           isDark: isDark,
                         ),
                         _buildNavItem(
                           index: 3,
-                          icon: Icons.assignment_outlined,
-                          selectedIcon: Icons.assignment_turned_in_rounded,
+                          icon: HugeIcons.strokeRoundedTask01,
+                          selectedIcon: HugeIcons.strokeRoundedTaskDone01,
                           label: 'Ujian',
                           colorScheme: colorScheme,
                           isDark: isDark,
                         ),
                         _buildNavItem(
                           index: 4,
-                          icon: Icons.person_outline_rounded,
-                          selectedIcon: Icons.person_rounded,
+                          icon: HugeIcons.strokeRoundedUser,
+                          selectedIcon: HugeIcons.strokeRoundedUser,
                           label: 'Akun',
                           colorScheme: colorScheme,
                           isDark: isDark,
@@ -675,8 +684,8 @@ class _MainNavigationShellState extends State<MainNavigationShell>
 
   Widget _buildNavItem({
     required int index,
-    required IconData icon,
-    required IconData selectedIcon,
+    required List<List<dynamic>> icon,
+    required List<List<dynamic>> selectedIcon,
     required String label,
     required ColorScheme colorScheme,
     required bool isDark,
@@ -720,8 +729,8 @@ class _MainNavigationShellState extends State<MainNavigationShell>
                 scale: isSelected ? 1.05 : 1.0,
                 duration: AppMotion.durationShort2,
                 curve: AppMotion.emphasized,
-                child: Icon(
-                  isSelected ? selectedIcon : icon,
+                child: AppIcon(
+                  icon: isSelected ? selectedIcon : icon,
                   size: 21,
                   color: isSelected ? colorScheme.primary : inactiveColor,
                 ),
@@ -755,37 +764,39 @@ class _SecondaryPanePlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final (IconData icon, String title, String subtitle) = switch (tabIndex) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final (List<List<dynamic>> icon, String title, String subtitle) = switch (tabIndex) {
       0 => (
-        Icons.dashboard_customize_outlined,
+        HugeIcons.strokeRoundedDashboardSquare02,
         'Area Kerja & Detail',
         'Pilih pengumuman, jadwal presensi, menu cepat, atau modul kepanitiaan di Halaman 1 untuk langsung membukanya di sini.',
       ),
       1 => (
-        Icons.how_to_reg_outlined,
+        HugeIcons.strokeRoundedUserCheck01,
         'Form Presensi & Badal',
         'Ketuk sesi kelas di sebelah kiri untuk langsung mengisi atau mengubah presensi murid di panel ini.',
       ),
       2 => (
-        Icons.gavel_outlined,
+        HugeIcons.strokeRoundedJusticeScale01,
         'Detail & Catatan Pelanggaran',
         'Pilih data pelanggaran atau referensi di sebelah kiri untuk melihat rincian di sini.',
       ),
       3 => (
-        Icons.assignment_turned_in_outlined,
+        HugeIcons.strokeRoundedTaskDone01,
         'Form Penilaian & Ujian',
         'Pilih mata pelajaran pada tab Input Nilai di sebelah kiri untuk langsung menginput nilai ujian di sini.',
       ),
       _ => (
-        Icons.tune_rounded,
+        HugeIcons.strokeRoundedPreferenceHorizontal,
         'Pengaturan & Pusat Laporan',
         'Pilih Laporan, Pengingat Bel, Izin Aplikasi, Bantuan, atau Tentang Aplikasi di sebelah kiri untuk membukanya di sini.',
       ),
     };
 
     return Scaffold(
-      backgroundColor: cs.surfaceContainerLowest,
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 360),
@@ -798,19 +809,22 @@ class _SecondaryPanePlaceholder extends StatelessWidget {
                   width: 72,
                   height: 72,
                   decoration: BoxDecoration(
-                    color: cs.primaryContainer.withValues(alpha: 0.65),
+                    color: cs.primaryContainer.withValues(
+                      alpha: isDark ? 0.45 : 0.65,
+                    ),
                     borderRadius: BorderRadius.circular(24),
                   ),
-                  child: Icon(icon, size: 34, color: cs.primary),
+                  child: AppIcon(icon: icon, size: 34, color: cs.primary),
                 ),
                 const SizedBox(height: 18),
                 Text(
                   title,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.2,
+                    color: cs.onSurface,
                   ),
                 ),
                 const SizedBox(height: 8),

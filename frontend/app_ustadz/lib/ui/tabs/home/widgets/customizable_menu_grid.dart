@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/utils/haptic_helper.dart';
@@ -88,7 +90,7 @@ extension QuickMenuSizeExt on QuickMenuSize {
 /// Model data untuk satu item menu cepat
 class QuickMenuItemData {
   final String id;
-  final IconData icon;
+  final List<List<dynamic>> icon;
   final String title;
   final String? shortTitle;
   final String subtitle;
@@ -378,8 +380,8 @@ class CustomizableMenuGrid extends StatelessWidget {
                   Positioned(
                     top: 0,
                     right: item.badgeCount > 0 ? 22 : 0,
-                    child: Icon(
-                      Icons.push_pin_rounded,
+                    child: AppIcon(
+                      icon: HugeIcons.strokeRoundedPin,
                       size: 11,
                       color: item.accentColor.withValues(alpha: 0.75),
                     ),
@@ -454,7 +456,7 @@ class CustomizableMenuGrid extends StatelessWidget {
               borderRadius: BorderRadius.circular(11),
             ),
             child: Center(
-              child: Icon(item.icon, size: 20, color: iconColor),
+              child: AppIcon(icon: item.icon, size: 20, color: iconColor),
             ),
           ),
           const SizedBox(height: 4),
@@ -494,7 +496,7 @@ class CustomizableMenuGrid extends StatelessWidget {
                 : item.accentColor.withValues(alpha: 0.14),
             borderRadius: BorderRadius.circular(13),
           ),
-          child: Center(child: Icon(item.icon, size: 22, color: iconColor)),
+          child: Center(child: AppIcon(icon: item.icon, size: 22, color: iconColor)),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -549,7 +551,7 @@ class CustomizableMenuGrid extends StatelessWidget {
                 : item.accentColor.withValues(alpha: 0.14),
             borderRadius: BorderRadius.circular(13),
           ),
-          child: Center(child: Icon(item.icon, size: 22, color: iconColor)),
+          child: Center(child: AppIcon(icon: item.icon, size: 22, color: iconColor)),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -593,8 +595,8 @@ class CustomizableMenuGrid extends StatelessWidget {
               shape: BoxShape.circle,
             ),
             child: Center(
-              child: Icon(
-                Icons.chevron_right_rounded,
+              child: AppIcon(
+                icon: HugeIcons.strokeRoundedArrowRight01,
                 size: 16,
                 color: iconColor,
               ),
@@ -630,8 +632,8 @@ class CustomizableMenuGrid extends StatelessWidget {
           ],
         ),
         child: Center(
-          child: Icon(
-            isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+          child: AppIcon(
+            icon: isPinned ? HugeIcons.strokeRoundedPin : HugeIcons.strokeRoundedPin,
             size: 13,
             color: isPinned
                 ? Colors.white

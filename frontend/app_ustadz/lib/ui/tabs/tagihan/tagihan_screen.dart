@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_helper.dart';
@@ -149,8 +151,8 @@ class _TagihanScreenState extends State<TagihanScreen>
                         color: AppColors.primaryLight.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Icon(
-                        Icons.receipt_long_rounded,
+                      child: AppIcon(
+                        icon: HugeIcons.strokeRoundedInvoice01,
                         color: AppColors.primaryLight,
                         size: 22,
                       ),
@@ -279,7 +281,7 @@ class _TagihanScreenState extends State<TagihanScreen>
                       ? const Padding(
                           padding: EdgeInsets.symmetric(vertical: 24),
                           child: EmptyStateView(
-                            icon: Icons.credit_card_off_rounded,
+                            icon: HugeIcons.strokeRoundedCreditCardNotFound,
                             title: 'Tagihan SPP Belum Diterbitkan',
                             description:
                                 'Data kartu SPP untuk murid ini belum diterbitkan atau belum diatur oleh Bendahara.',
@@ -289,7 +291,7 @@ class _TagihanScreenState extends State<TagihanScreen>
                       ? const Padding(
                           padding: EdgeInsets.symmetric(vertical: 24),
                           child: EmptyStateView(
-                            icon: Icons.credit_card_off_rounded,
+                            icon: HugeIcons.strokeRoundedCreditCardNotFound,
                             title: 'Bulan SPP Belum Diterbitkan',
                             description:
                                 'Belum ada rincian bulan Syahriyah/SPP yang diterbitkan untuk murid ini.',
@@ -403,8 +405,8 @@ class _TagihanScreenState extends State<TagihanScreen>
                   ),
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.visibility_outlined,
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedView,
                         size: 16,
                         color: AppColors.primaryLight,
                       ),
@@ -508,8 +510,8 @@ class _TagihanScreenState extends State<TagihanScreen>
                           color: AppColors.primaryLight.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: Icon(
-                          Icons.payments_rounded,
+                        child: AppIcon(
+                          icon: HugeIcons.strokeRoundedMoney02,
                           color: AppColors.primaryLight,
                           size: 22,
                         ),
@@ -620,8 +622,8 @@ class _TagihanScreenState extends State<TagihanScreen>
                         children: [
                           Row(
                             children: [
-                              const Icon(
-                                Icons.calendar_today_rounded,
+                              const AppIcon(
+                                icon: HugeIcons.strokeRoundedCalendar01,
                                 size: 18,
                               ),
                               const SizedBox(width: 8),
@@ -638,8 +640,8 @@ class _TagihanScreenState extends State<TagihanScreen>
                               ),
                             ],
                           ),
-                          const Icon(
-                            Icons.arrow_drop_down_circle_outlined,
+                          const AppIcon(
+                            icon: HugeIcons.strokeRoundedArrowDown01,
                             size: 18,
                           ),
                         ],
@@ -722,7 +724,7 @@ class _TagihanScreenState extends State<TagihanScreen>
                     decoration: const InputDecoration(
                       labelText: 'Catatan Transaksi (Opsional)',
                       hintText: 'Contoh: Lunas via wali murid',
-                      prefixIcon: Icon(Icons.edit_note_rounded, size: 20),
+                      prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedNoteEdit, size: 20),
                       isDense: true,
                     ),
                   ),
@@ -834,7 +836,7 @@ class _TagihanScreenState extends State<TagihanScreen>
           children: [
             const SizedBox(height: 60),
             EmptyStateView(
-              icon: Icons.error_outline_rounded,
+              icon: HugeIcons.strokeRoundedAlertCircle,
               title: 'Gagal Memuat Data',
               description: tagihan.errorMessage!,
               actionLabel: 'Coba Lagi',
@@ -869,7 +871,7 @@ class _TagihanScreenState extends State<TagihanScreen>
             Padding(
               padding: const EdgeInsets.only(top: 20),
               child: EmptyStateView(
-                icon: Icons.pending_actions_rounded,
+                icon: HugeIcons.strokeRoundedClock04,
                 title: 'Tagihan SPP Belum Diterbitkan',
                 description:
                     'Tagihan Syahriyah (SPP) untuk ${ringkasan?.namaRuangan ?? "kelas ini"} belum diterbitkan oleh Bendahara Madrasah. Silakan hubungi Administrator jika tagihan seharusnya sudah diterbitkan.',
@@ -898,8 +900,8 @@ class _TagihanScreenState extends State<TagihanScreen>
                                 ),
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: Icon(
-                                Icons.verified_rounded,
+                              child: AppIcon(
+                                icon: HugeIcons.strokeRoundedCheckmarkBadge01,
                                 color: AppColors.primaryLight,
                                 size: 20,
                               ),
@@ -1000,7 +1002,7 @@ class _TagihanScreenState extends State<TagihanScreen>
             TextField(
               decoration: const InputDecoration(
                 hintText: 'Cari nama atau NISM murid...',
-                prefixIcon: Icon(Icons.search_rounded, size: 20),
+                prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedSearch01, size: 20),
                 contentPadding: EdgeInsets.symmetric(
                   vertical: 8,
                   horizontal: 12,
@@ -1077,7 +1079,7 @@ class _TagihanScreenState extends State<TagihanScreen>
                   ? const Padding(
                       padding: EdgeInsets.symmetric(vertical: 24),
                       child: EmptyStateView(
-                        icon: Icons.search_off_rounded,
+                        icon: HugeIcons.strokeRoundedSearchRemove,
                         title: 'Tidak Ada Data Ditemukan',
                         description:
                             'Tidak ada data murid yang sesuai dengan filter atau kata kunci pencarian.',
@@ -1086,7 +1088,7 @@ class _TagihanScreenState extends State<TagihanScreen>
                   : Padding(
                       padding: const EdgeInsets.symmetric(vertical: 24),
                       child: EmptyStateView(
-                        icon: Icons.credit_card_off_rounded,
+                        icon: HugeIcons.strokeRoundedCreditCardNotFound,
                         title: 'Tagihan SPP Belum Diterbitkan',
                         description:
                             'Belum ada rincian tagihan SPP santri yang diterbitkan di kelas ini.',
@@ -1257,8 +1259,8 @@ class _TagihanScreenState extends State<TagihanScreen>
                           const SizedBox(width: 8),
                           ElevatedButton.icon(
                             onPressed: () => _openKartuSppSheet(m),
-                            icon: const Icon(
-                              Icons.receipt_long_rounded,
+                            icon: const AppIcon(
+                              icon: HugeIcons.strokeRoundedInvoice01,
                               size: 15,
                             ),
                             label: const Text(
@@ -1348,7 +1350,7 @@ class _TagihanScreenState extends State<TagihanScreen>
           children: [
             const SizedBox(height: 60),
             EmptyStateView(
-              icon: Icons.error_outline_rounded,
+              icon: HugeIcons.strokeRoundedAlertCircle,
               title: 'Gagal Memuat Data Tagihan',
               description: tagihan.errorMessage!,
               actionLabel: 'Coba Lagi',
@@ -1396,8 +1398,8 @@ class _TagihanScreenState extends State<TagihanScreen>
                   children: [
                     Row(
                       children: [
-                        Icon(
-                          Icons.filter_list_rounded,
+                        AppIcon(
+                          icon: HugeIcons.strokeRoundedFilterHorizontal,
                           size: 18,
                           color: primaryColor,
                         ),
@@ -1435,7 +1437,7 @@ class _TagihanScreenState extends State<TagihanScreen>
                                 : null),
                       decoration: const InputDecoration(
                         labelText: 'Jenis Tagihan Non-SPP',
-                        prefixIcon: Icon(Icons.receipt_long_rounded, size: 18),
+                        prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedInvoice01, size: 18),
                         contentPadding: EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 10,
@@ -1493,7 +1495,7 @@ class _TagihanScreenState extends State<TagihanScreen>
                 Padding(
                   padding: const EdgeInsets.only(top: 20),
                   child: EmptyStateView(
-                    icon: Icons.receipt_long_outlined,
+                    icon: HugeIcons.strokeRoundedInvoice01,
                     title: 'Tagihan Non-SPP Belum Diterbitkan',
                     description:
                         'Belum ada jenis tagihan non-SPP (seperti ujian, seragam, kitab, dll.) yang diterbitkan untuk ${ringkasan?.namaRuangan ?? "kelas ini"}.',
@@ -1522,8 +1524,8 @@ class _TagihanScreenState extends State<TagihanScreen>
                                     ),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
-                                  child: Icon(
-                                    Icons.receipt_long_rounded,
+                                  child: AppIcon(
+                                    icon: HugeIcons.strokeRoundedInvoice01,
                                     color: AppColors.primaryLight,
                                     size: 20,
                                   ),
@@ -1624,7 +1626,7 @@ class _TagihanScreenState extends State<TagihanScreen>
                 TextField(
                   decoration: const InputDecoration(
                     hintText: 'Cari nama atau NISM murid...',
-                    prefixIcon: Icon(Icons.search_rounded, size: 20),
+                    prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedSearch01, size: 20),
                     contentPadding: EdgeInsets.symmetric(
                       vertical: 8,
                       horizontal: 12,
@@ -1729,10 +1731,10 @@ class _TagihanScreenState extends State<TagihanScreen>
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
-                                    allUnpaidSelected
-                                        ? Icons.check_box_rounded
-                                        : Icons.check_box_outline_blank_rounded,
+                                  AppIcon(
+                                    icon: allUnpaidSelected
+                                        ? HugeIcons.strokeRoundedCheckmarkSquare02
+                                        : HugeIcons.strokeRoundedSquare,
                                     size: 15,
                                     color: primaryColor,
                                   ),
@@ -1766,7 +1768,7 @@ class _TagihanScreenState extends State<TagihanScreen>
                       ? const Padding(
                           padding: EdgeInsets.symmetric(vertical: 24),
                           child: EmptyStateView(
-                            icon: Icons.search_off_rounded,
+                            icon: HugeIcons.strokeRoundedSearchRemove,
                             title: 'Tidak Ada Data Ditemukan',
                             description:
                                 'Tidak ada data murid yang sesuai dengan filter atau kata kunci pencarian.',
@@ -1775,7 +1777,7 @@ class _TagihanScreenState extends State<TagihanScreen>
                       : Padding(
                           padding: const EdgeInsets.symmetric(vertical: 24),
                           child: EmptyStateView(
-                            icon: Icons.receipt_long_outlined,
+                            icon: HugeIcons.strokeRoundedInvoice01,
                             title: 'Tagihan Belum Diterbitkan',
                             description:
                                 'Tagihan ${ringkasan?.namaTagihan ?? "ini"} belum diterbitkan untuk murid di kelas ini.',
@@ -1943,8 +1945,8 @@ class _TagihanScreenState extends State<TagihanScreen>
                                   ),
                                   if (m.tagihanId != null)
                                     IconButton(
-                                      icon: const Icon(
-                                        Icons.undo_rounded,
+                                      icon: const AppIcon(
+                                        icon: HugeIcons.strokeRoundedUndo,
                                         size: 16,
                                         color: AppColors.roseDanger,
                                       ),
@@ -2003,8 +2005,8 @@ class _TagihanScreenState extends State<TagihanScreen>
                               child: ElevatedButton.icon(
                                 onPressed: () =>
                                     _openBayarNonSppSheet(singleMurid: m),
-                                icon: const Icon(
-                                  Icons.payments_rounded,
+                                icon: const AppIcon(
+                                  icon: HugeIcons.strokeRoundedMoney02,
                                   size: 15,
                                 ),
                                 label: const Text(
@@ -2058,8 +2060,8 @@ class _TagihanScreenState extends State<TagihanScreen>
                     children: [
                       Row(
                         children: [
-                          Icon(
-                            Icons.check_circle_rounded,
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedCheckmarkCircle02,
                             color: onPrimaryColor,
                             size: 22,
                           ),
@@ -2085,8 +2087,8 @@ class _TagihanScreenState extends State<TagihanScreen>
                             ),
                           ),
                           const SizedBox(width: 4),
-                          Icon(
-                            Icons.arrow_forward_rounded,
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedArrowRight02,
                             color: onPrimaryColor,
                             size: 18,
                           ),
@@ -2124,16 +2126,16 @@ class _TagihanScreenState extends State<TagihanScreen>
             },
             items: [
               SegmentedTabItem(
-                activeIcon: Icons.calendar_month_rounded,
-                inactiveIcon: Icons.calendar_month_outlined,
+                activeIcon: HugeIcons.strokeRoundedCalendar03,
+                inactiveIcon: HugeIcons.strokeRoundedCalendar03,
                 label: 'Syahriyah (SPP)',
                 activeColor: isDark
                     ? AppColors.primaryDark
                     : AppColors.primaryLight,
               ),
               SegmentedTabItem(
-                activeIcon: Icons.receipt_long_rounded,
-                inactiveIcon: Icons.receipt_long_outlined,
+                activeIcon: HugeIcons.strokeRoundedInvoice01,
+                inactiveIcon: HugeIcons.strokeRoundedInvoice01,
                 label: 'Tagihan Non-SPP',
                 activeColor: isDark
                     ? AppColors.primaryDark

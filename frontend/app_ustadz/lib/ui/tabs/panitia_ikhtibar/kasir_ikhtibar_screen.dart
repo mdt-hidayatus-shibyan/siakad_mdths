@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
@@ -411,7 +413,7 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
                       ),
                       IconButton(
                         onPressed: () => Navigator.pop(ctx),
-                        icon: const Icon(Icons.close_rounded),
+                        icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01),
                         visualDensity: VisualDensity.compact,
                       ),
                     ],
@@ -498,8 +500,8 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
                       ),
                       child: Row(
                         children: [
-                          Icon(
-                            Icons.calendar_today_rounded,
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedCalendar01,
                             size: 18,
                             color: isDark
                                 ? AppColors.primaryDark
@@ -557,7 +559,7 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
                     children: [
                       _buildMetodeChip(
                         label: 'Tunai / Cash',
-                        icon: Icons.payments_rounded,
+                        icon: HugeIcons.strokeRoundedMoney02,
                         isSelected: metode == 'Tunai',
                         onTap: () {
                           setModalState(() => metode = 'Tunai');
@@ -567,7 +569,7 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
                       const SizedBox(width: 8),
                       _buildMetodeChip(
                         label: 'Potong Tabungan',
-                        icon: Icons.account_balance_rounded,
+                        icon: HugeIcons.strokeRoundedBank,
                         isSelected: metode == 'Potong Tabungan',
                         onTap: () {
                           setModalState(() => metode = 'Potong Tabungan');
@@ -577,7 +579,7 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
                       const SizedBox(width: 8),
                       _buildMetodeChip(
                         label: 'Cicilan',
-                        icon: Icons.pie_chart_rounded,
+                        icon: HugeIcons.strokeRoundedPieChart,
                         isSelected: metode == 'Cicilan',
                         onTap: () {
                           setModalState(() => metode = 'Cicilan');
@@ -604,8 +606,8 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
                         children: [
                           const Row(
                             children: [
-                              Icon(
-                                Icons.info_outline_rounded,
+                              AppIcon(
+                                icon: HugeIcons.strokeRoundedInformationCircle,
                                 size: 16,
                                 color: Colors.amber,
                               ),
@@ -709,8 +711,8 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
                             ),
                             child: const Row(
                               children: [
-                                Icon(
-                                  Icons.shield_outlined,
+                                AppIcon(
+                                  icon: HugeIcons.strokeRoundedShield01,
                                   size: 16,
                                   color: Colors.amber,
                                 ),
@@ -910,8 +912,8 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
                               SnackBar(
                                 content: Row(
                                   children: [
-                                    const Icon(
-                                      Icons.check_circle_rounded,
+                                    const AppIcon(
+                                      icon: HugeIcons.strokeRoundedCheckmarkCircle02,
                                       color: Colors.white,
                                     ),
                                     const SizedBox(width: 8),
@@ -942,7 +944,7 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
                           );
                         }
                       },
-                      icon: const Icon(Icons.check_circle_outline_rounded),
+                      icon: const AppIcon(icon: HugeIcons.strokeRoundedCheckmarkCircle01),
                       label: const Text(
                         'Konfirmasi & Cetak Kwitansi',
                         style: TextStyle(fontWeight: FontWeight.bold),
@@ -969,7 +971,7 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
 
   Widget _buildMetodeChip({
     required String label,
-    required IconData icon,
+    required List<List<dynamic>> icon,
     required bool isSelected,
     required VoidCallback onTap,
     required bool isDark,
@@ -997,8 +999,8 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
           ),
           child: Column(
             children: [
-              Icon(
-                icon,
+              AppIcon(
+                icon: icon,
                 size: 18,
                 color: isSelected
                     ? (isDark ? AppColors.primaryDark : AppColors.primaryLight)
@@ -1068,7 +1070,7 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
         showBackButton: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const AppIcon(icon: HugeIcons.strokeRoundedRefresh),
             tooltip: 'Segarkan Data',
             onPressed: () {
               HapticHelper.light();
@@ -1093,20 +1095,20 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
             },
             items: [
               SegmentedTabItem(
-                activeIcon: Icons.point_of_sale_rounded,
-                inactiveIcon: Icons.point_of_sale_outlined,
+                activeIcon: HugeIcons.strokeRoundedCashier,
+                inactiveIcon: HugeIcons.strokeRoundedCashier,
                 label: 'Kasir',
                 activeColor: primaryColor,
               ),
               SegmentedTabItem(
-                activeIcon: Icons.menu_book_rounded,
-                inactiveIcon: Icons.menu_book_outlined,
+                activeIcon: HugeIcons.strokeRoundedBook02,
+                inactiveIcon: HugeIcons.strokeRoundedBook02,
                 label: 'Leger',
                 activeColor: primaryColor,
               ),
               SegmentedTabItem(
-                activeIcon: Icons.history_rounded,
-                inactiveIcon: Icons.history_outlined,
+                activeIcon: HugeIcons.strokeRoundedTimeSchedule,
+                inactiveIcon: HugeIcons.strokeRoundedTimeSchedule,
                 label: 'Riwayat',
                 activeColor: primaryColor,
               ),
@@ -1241,8 +1243,8 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
               children: [
                 Row(
                   children: [
-                    Icon(
-                      Icons.confirmation_number_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedTicket01,
                       size: 20,
                       color: primaryColor,
                     ),
@@ -1278,8 +1280,8 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
                             fontWeight: FontWeight.normal,
                             color: isDark ? Colors.white38 : Colors.black38,
                           ),
-                          prefixIcon: Icon(
-                            Icons.confirmation_number_outlined,
+                          prefixIcon: AppIcon(
+                            icon: HugeIcons.strokeRoundedTicket01,
                             color: primaryColor,
                             size: 20,
                           ),
@@ -1290,7 +1292,7 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
                                 return const SizedBox.shrink();
                               }
                               return IconButton(
-                                icon: const Icon(Icons.clear_rounded, size: 20),
+                                icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, size: 20),
                                 tooltip: 'Bersihkan',
                                 onPressed: _clearKasirSearch,
                               );
@@ -1316,7 +1318,7 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
                       height: 48,
                       child: ElevatedButton.icon(
                         onPressed: _performKasirSearch,
-                        icon: const Icon(Icons.search_rounded, size: 18),
+                        icon: const AppIcon(icon: HugeIcons.strokeRoundedSearch01, size: 18),
                         label: const Text(
                           'Cari',
                           style: TextStyle(
@@ -1383,8 +1385,8 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
               color: primaryColor.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
-            child: Icon(
-              Icons.point_of_sale_rounded,
+            child: AppIcon(
+              icon: HugeIcons.strokeRoundedCashier,
               size: 44,
               color: primaryColor,
             ),
@@ -1415,8 +1417,8 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
       child: Column(
         children: [
-          Icon(
-            Icons.search_off_rounded,
+          AppIcon(
+            icon: HugeIcons.strokeRoundedSearchRemove,
             size: 48,
             color: AppColors.roseDanger.withValues(alpha: 0.8),
           ),
@@ -1438,7 +1440,7 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
           const SizedBox(height: 16),
           ElevatedButton.icon(
             onPressed: _clearKasirSearch,
-            icon: const Icon(Icons.clear_rounded, size: 16),
+            icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, size: 16),
             label: const Text('Reset Pencarian'),
             style: ElevatedButton.styleFrom(
               backgroundColor: isDark
@@ -1518,8 +1520,8 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.confirmation_number_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedTicket01,
                       size: 14,
                       color: primaryColor,
                     ),
@@ -1567,8 +1569,8 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
           const SizedBox(height: 4),
           Row(
             children: [
-              Icon(
-                Icons.location_on_rounded,
+              AppIcon(
+                icon: HugeIcons.strokeRoundedLocation01,
                 size: 14,
                 color: isDark ? Colors.white60 : Colors.black54,
               ),
@@ -1605,7 +1607,7 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.school_rounded, size: 14, color: primaryColor),
+                      AppIcon(icon: HugeIcons.strokeRoundedGraduationCap, size: 14, color: primaryColor),
                       const SizedBox(width: 6),
                       Text(
                         'Rincian Anak (${t.daftarAnak.length} Anak):',
@@ -1747,7 +1749,7 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
               height: 48,
               child: ElevatedButton.icon(
                 onPressed: () => _openBayarSheet(t),
-                icon: const Icon(Icons.payment_rounded, size: 20),
+                icon: const AppIcon(icon: HugeIcons.strokeRoundedPayment01, size: 20),
                 label: const Text(
                   'Proses Pembayaran Kasir',
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
@@ -1769,7 +1771,7 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
                 height: 42,
                 child: OutlinedButton.icon(
                   onPressed: () => _bukaHalamanKwitansiTagihan(t),
-                  icon: const Icon(Icons.receipt_rounded, size: 16),
+                  icon: const AppIcon(icon: HugeIcons.strokeRoundedReceiptText, size: 16),
                   label: const Text(
                     'Lihat Bukti Cicilan Terakhir',
                     style: TextStyle(
@@ -1801,8 +1803,8 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    Icons.check_circle_rounded,
+                  AppIcon(
+                    icon: HugeIcons.strokeRoundedCheckmarkCircle02,
                     size: 16,
                     color: Color(0xFF10B981),
                   ),
@@ -1823,7 +1825,7 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
               height: 46,
               child: ElevatedButton.icon(
                 onPressed: () => _bukaHalamanKwitansiTagihan(t),
-                icon: const Icon(Icons.receipt_long_rounded, size: 20),
+                icon: const AppIcon(icon: HugeIcons.strokeRoundedInvoice01, size: 20),
                 label: const Text(
                   'Buka Kwitansi Lunas Resmi',
                   style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
@@ -1880,8 +1882,8 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
                       fontSize: 12,
                       color: isDark ? Colors.white70 : Colors.black87,
                     ),
-                    prefixIcon: Icon(
-                      Icons.location_city_rounded,
+                    prefixIcon: AppIcon(
+                      icon: HugeIcons.strokeRoundedCity01,
                       size: 20,
                       color: primaryColor,
                     ),
@@ -1934,10 +1936,10 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
                 fontSize: 13,
                 color: isDark ? Colors.white38 : Colors.black38,
               ),
-              prefixIcon: Icon(Icons.search_rounded, color: primaryColor),
+              prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedSearch01, color: primaryColor),
               suffixIcon: _legerSearchCtrl.text.isNotEmpty
                   ? IconButton(
-                      icon: const Icon(Icons.clear_rounded),
+                      icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01),
                       onPressed: () {
                         _legerSearchCtrl.clear();
                         provider.setSearchQuery('');
@@ -2053,8 +2055,8 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 40),
                 child: Column(
                   children: [
-                    Icon(
-                      Icons.folder_off_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedFolderRemove,
                       size: 44,
                       color: isDark ? Colors.white24 : Colors.black26,
                     ),
@@ -2154,7 +2156,7 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
               children: [
                 IconButton(
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.chevron_left_rounded),
+                  icon: const AppIcon(icon: HugeIcons.strokeRoundedArrowLeft01),
                   tooltip: 'Hari Sebelumnya',
                   onPressed: () => _shiftDate(-1),
                 ),
@@ -2167,8 +2169,8 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(
-                            Icons.calendar_today_rounded,
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedCalendar01,
                             size: 14,
                             color: primaryColor,
                           ),
@@ -2196,7 +2198,7 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
 
                 IconButton(
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.chevron_right_rounded),
+                  icon: const AppIcon(icon: HugeIcons.strokeRoundedArrowRight01),
                   tooltip: 'Hari Berikutnya',
                   onPressed: () => _shiftDate(1),
                 ),
@@ -2300,8 +2302,8 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        Icons.receipt_long_rounded,
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedInvoice01,
                         size: 44,
                         color: isDark ? Colors.white24 : Colors.black26,
                       ),
@@ -2446,8 +2448,8 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
               children: [
                 Row(
                   children: [
-                    Icon(
-                      Icons.access_time_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedClock01,
                       size: 12,
                       color: isDark ? Colors.white54 : Colors.black45,
                     ),
@@ -2471,8 +2473,8 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
                       ),
                     ),
                     const SizedBox(width: 4),
-                    Icon(
-                      Icons.arrow_forward_ios_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedArrowRight01,
                       size: 11,
                       color: primaryColor,
                     ),
@@ -2601,7 +2603,7 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.people_alt_outlined, size: 13),
+                  const AppIcon(icon: HugeIcons.strokeRoundedUserMultiple, size: 13),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -2679,7 +2681,7 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
                     height: 36,
                     child: ElevatedButton.icon(
                       onPressed: () => _openBayarSheet(t),
-                      icon: const Icon(Icons.payment_rounded, size: 15),
+                      icon: const AppIcon(icon: HugeIcons.strokeRoundedPayment01, size: 15),
                       label: const Text(
                         'Setor / Bayar',
                         style: TextStyle(
@@ -2706,7 +2708,7 @@ class _KasirIkhtibarScreenState extends State<KasirIkhtibarScreen> {
                     height: 36,
                     child: OutlinedButton.icon(
                       onPressed: () => _bukaHalamanKwitansiTagihan(t),
-                      icon: const Icon(Icons.receipt_rounded, size: 15),
+                      icon: const AppIcon(icon: HugeIcons.strokeRoundedReceiptText, size: 15),
                       label: Text(
                         t.sisaTagihan <= 0 ? 'Kwitansi Lunas' : 'Kwitansi',
                         style: const TextStyle(

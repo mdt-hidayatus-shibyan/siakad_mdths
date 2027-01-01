@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
@@ -137,7 +139,7 @@ class _KalendarScreenState extends State<KalendarScreen> {
         actions: [
           CircularIconButton(
             tooltip: 'Hari Ini',
-            icon: Icons.today_rounded,
+            icon: HugeIcons.strokeRoundedCalendar01,
             iconSize: 20,
             iconColor: isDark ? AppColors.primaryDark : AppColors.primaryLight,
             onPressed: _jumpToToday,
@@ -173,8 +175,8 @@ class _KalendarScreenState extends State<KalendarScreen> {
                             minWidth: 26,
                             minHeight: 26,
                           ),
-                          icon: const Icon(
-                            Icons.chevron_left_rounded,
+                          icon: const AppIcon(
+                            icon: HugeIcons.strokeRoundedArrowLeft01,
                             size: 22,
                           ),
                           onPressed: () => _shiftMonth(-1),
@@ -253,8 +255,8 @@ class _KalendarScreenState extends State<KalendarScreen> {
                             minWidth: 26,
                             minHeight: 26,
                           ),
-                          icon: const Icon(
-                            Icons.chevron_right_rounded,
+                          icon: const AppIcon(
+                            icon: HugeIcons.strokeRoundedArrowRight01,
                             size: 22,
                           ),
                           onPressed: () => _shiftMonth(1),
@@ -501,12 +503,12 @@ class _KalendarScreenState extends State<KalendarScreen> {
                                 color: evColor.withValues(alpha: 0.25),
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: Icon(
-                                ev.tipe == 'libur'
-                                    ? Icons.event_busy_rounded
+                              child: AppIcon(
+                                icon: ev.tipe == 'libur'
+                                    ? HugeIcons.strokeRoundedCalendarRemove01
                                     : (ev.tipe == 'ujian'
-                                          ? Icons.edit_calendar_rounded
-                                          : Icons.event_available_rounded),
+                                          ? HugeIcons.strokeRoundedCalendarSetting01
+                                          : HugeIcons.strokeRoundedCalendarCheckOut01),
                                 size: 16,
                                 color: evColor,
                               ),
@@ -628,8 +630,8 @@ class _KalendarScreenState extends State<KalendarScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                Icon(
-                                  Icons.calendar_today_rounded,
+                                AppIcon(
+                                  icon: HugeIcons.strokeRoundedCalendar01,
                                   size: 11,
                                   color: isDark
                                       ? const Color(0xFF8D9387)

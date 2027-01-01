@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_helper.dart';
@@ -183,8 +185,8 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Row(
                       children: [
-                        Icon(
-                          Icons.meeting_room_rounded,
+                        AppIcon(
+                          icon: HugeIcons.strokeRoundedDoor01,
                           color: isDark
                               ? AppColors.primaryDark
                               : AppColors.primaryLight,
@@ -213,7 +215,7 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                           fontSize: 13,
                           color: isDark ? Colors.white38 : Colors.black38,
                         ),
-                        prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                        prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedSearch01, size: 20),
                         filled: true,
                         fillColor: isDark
                             ? AppColors.surfaceContainerHighDark
@@ -297,8 +299,8 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                                                     .surfaceContainerHighDark
                                               : Colors.white,
                                         ),
-                                        child: Icon(
-                                          Icons.door_sliding_rounded,
+                                        child: AppIcon(
+                                          icon: HugeIcons.strokeRoundedDoor02,
                                           size: 20,
                                           color: isDark
                                               ? AppColors.primaryDark
@@ -361,8 +363,8 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                                         ),
                                       ),
                                       if (isSelected)
-                                        Icon(
-                                          Icons.check_circle_rounded,
+                                        AppIcon(
+                                          icon: HugeIcons.strokeRoundedCheckmarkCircle02,
                                           color: isDark
                                               ? AppColors.primaryDark
                                               : AppColors.primaryLight,
@@ -447,8 +449,8 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                                   ),
                             borderRadius: BorderRadius.circular(14),
                           ),
-                          child: Icon(
-                            Icons.swap_horiz_rounded,
+                          child: AppIcon(
+                            icon: HugeIcons.strokeRoundedArrowDataTransferHorizontal,
                             color: isDark
                                 ? AppColors.primaryDark
                                 : AppColors.primaryLight,
@@ -673,7 +675,7 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                           badal.fetchJadwalRuangan();
                         }
                       },
-                      icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                      icon: const AppIcon(icon: HugeIcons.strokeRoundedArrowRight02, size: 18),
                       label: const Text('Lanjut Isi Presensi Murid'),
                       style: FilledButton.styleFrom(
                         backgroundColor: isDark
@@ -759,8 +761,8 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                     children: [
                       Row(
                         children: [
-                          Icon(
-                            Icons.meeting_room_rounded,
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedDoor01,
                             size: 18,
                             color: isDark
                                 ? AppColors.primaryDark
@@ -797,8 +799,8 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                                 ),
                               ),
                               const SizedBox(width: 2),
-                              Icon(
-                                Icons.arrow_drop_down_rounded,
+                              AppIcon(
+                                icon: HugeIcons.strokeRoundedArrowDown01,
                                 size: 18,
                                 color: isDark
                                     ? AppColors.primaryDark
@@ -837,8 +839,8 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                                   : AppColors.primaryContainerLight,
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: Icon(
-                              Icons.school_rounded,
+                            child: AppIcon(
+                              icon: HugeIcons.strokeRoundedGraduationCap,
                               size: 20,
                               color: isDark
                                   ? AppColors.primaryDark
@@ -901,8 +903,8 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                               ],
                             ),
                           ),
-                          Icon(
-                            Icons.chevron_right_rounded,
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedArrowRight01,
                             color: isDark ? Colors.white38 : Colors.black38,
                           ),
                         ],
@@ -922,7 +924,7 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                 children: [
                   IconButton(
                     visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.chevron_left_rounded),
+                    icon: const AppIcon(icon: HugeIcons.strokeRoundedArrowLeft01),
                     onPressed: () => badal.shiftDate(-1),
                   ),
                   InkWell(
@@ -935,8 +937,8 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                       ),
                       child: Row(
                         children: [
-                          Icon(
-                            Icons.calendar_today_rounded,
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedCalendar01,
                             size: 16,
                             color: isDark
                                 ? AppColors.primaryDark
@@ -981,7 +983,7 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                   ),
                   IconButton(
                     visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.chevron_right_rounded),
+                    icon: const AppIcon(icon: HugeIcons.strokeRoundedArrowRight01),
                     onPressed: () => badal.shiftDate(1),
                   ),
                 ],
@@ -997,8 +999,8 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   children: [
-                    Icon(
-                      Icons.touch_app_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedTouch01,
                       size: 48,
                       color: isDark ? Colors.white38 : Colors.black38,
                     ),
@@ -1022,7 +1024,7 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                     const SizedBox(height: 16),
                     FilledButton.icon(
                       onPressed: () => _showRuanganPickerBottomSheet(context),
-                      icon: const Icon(Icons.meeting_room_rounded, size: 18),
+                      icon: const AppIcon(icon: HugeIcons.strokeRoundedDoor01, size: 18),
                       label: const Text('Pilih Ruangan'),
                       style: FilledButton.styleFrom(
                         backgroundColor: isDark
@@ -1050,8 +1052,8 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                             : const Color(0xFFFEF3C7),
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: const Icon(
-                        Icons.beach_access_rounded,
+                      child: const AppIcon(
+                        icon: HugeIcons.strokeRoundedBeach,
                         size: 32,
                         color: AppColors.amberAccent,
                       ),
@@ -1101,10 +1103,10 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                                 : Theme.of(context).colorScheme.primaryContainer,
                             borderRadius: BorderRadius.circular(20),
                           ),
-                          child: Icon(
-                            badal.isUjianImni
-                                ? Icons.school_rounded
-                                : Icons.assignment_turned_in_rounded,
+                          child: AppIcon(
+                            icon: badal.isUjianImni
+                                ? HugeIcons.strokeRoundedGraduationCap
+                                : HugeIcons.strokeRoundedTaskDone01,
                             size: 32,
                             color: badal.isUjianImni
                                 ? AppColors.amberAccent
@@ -1146,8 +1148,8 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                                   ),
                                 );
                               },
-                              icon: const Icon(
-                                Icons.arrow_forward_rounded,
+                              icon: const AppIcon(
+                                icon: HugeIcons.strokeRoundedArrowRight02,
                                 size: 16,
                               ),
                               label: const Text('Buka Presensi IMNI'),
@@ -1175,8 +1177,8 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(
-                                    Icons.lock_outline_rounded,
+                                  const AppIcon(
+                                    icon: HugeIcons.strokeRoundedSquareLock02,
                                     size: 15,
                                     color: Colors.redAccent,
                                   ),
@@ -1208,8 +1210,8 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   children: [
-                    Icon(
-                      Icons.event_busy_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedCalendarRemove01,
                       size: 48,
                       color: isDark ? Colors.white38 : Colors.black38,
                     ),
@@ -1239,8 +1241,8 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                 children: [
                   Row(
                     children: [
-                      Icon(
-                        Icons.view_timeline_rounded,
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedTimeManagement,
                         size: 18,
                         color: isDark
                             ? AppColors.primaryDark
@@ -1285,8 +1287,8 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                                   : AppColors.primaryContainerLight,
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: Icon(
-                              Icons.menu_book_rounded,
+                            child: AppIcon(
+                              icon: HugeIcons.strokeRoundedBook02,
                               size: 20,
                               color: isDark
                                   ? AppColors.primaryDark
@@ -1308,8 +1310,8 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                                 const SizedBox(height: 2),
                                 Row(
                                   children: [
-                                    Icon(
-                                      Icons.access_time_rounded,
+                                    AppIcon(
+                                      icon: HugeIcons.strokeRoundedClock01,
                                       size: 13,
                                       color: isDark
                                           ? Colors.white60
@@ -1408,8 +1410,8 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
-                                Icons.swap_horiz_rounded,
+                              const AppIcon(
+                                icon: HugeIcons.strokeRoundedArrowDataTransferHorizontal,
                                 size: 14,
                                 color: AppColors.skyBlueAccent,
                               ),
@@ -1452,8 +1454,8 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                           ),
                           child: Row(
                             children: [
-                              const Icon(
-                                Icons.pause_circle_filled_rounded,
+                              const AppIcon(
+                                icon: HugeIcons.strokeRoundedPauseCircle,
                                 size: 14,
                                 color: AppColors.amberAccent,
                               ),
@@ -1503,8 +1505,8 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Icon(
-                                Icons.description_outlined,
+                              AppIcon(
+                                icon: HugeIcons.strokeRoundedFile02,
                                 size: 14,
                                 color: isDark
                                     ? AppColors.primaryDark
@@ -1537,10 +1539,10 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                             Expanded(
                               child: Row(
                                 children: [
-                                  Icon(
-                                    item.sudahAbsenMurid
-                                        ? Icons.check_circle_rounded
-                                        : Icons.radio_button_unchecked_rounded,
+                                  AppIcon(
+                                    icon: item.sudahAbsenMurid
+                                        ? HugeIcons.strokeRoundedCheckmarkCircle02
+                                        : HugeIcons.strokeRoundedCircle,
                                     size: 15,
                                     color: item.sudahAbsenMurid
                                         ? AppColors.hadirTextLight
@@ -1580,10 +1582,10 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                               HapticHelper.medium();
                               _showAlasanBadalModal(context, item);
                             },
-                            icon: Icon(
-                              item.sudahAbsenMurid
-                                  ? Icons.edit_note_rounded
-                                  : Icons.how_to_reg_rounded,
+                            icon: AppIcon(
+                              icon: item.sudahAbsenMurid
+                                  ? HugeIcons.strokeRoundedNoteEdit
+                                  : HugeIcons.strokeRoundedUserCheck01,
                               size: 18,
                             ),
                             label: Text(

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -60,8 +62,8 @@ class _JadwalUjianTabViewState extends State<JadwalUjianTabView> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
-                Icons.error_outline_rounded,
+              const AppIcon(
+                icon: HugeIcons.strokeRoundedAlertCircle,
                 size: 48,
                 color: AppColors.roseDanger,
               ),
@@ -74,7 +76,7 @@ class _JadwalUjianTabViewState extends State<JadwalUjianTabView> {
               const SizedBox(height: 16),
               ElevatedButton.icon(
                 onPressed: () => akademik.fetchJadwalUjian(),
-                icon: const Icon(Icons.refresh_rounded),
+                icon: const AppIcon(icon: HugeIcons.strokeRoundedRefresh),
                 label: const Text('Coba Lagi'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: primaryColor,
@@ -135,8 +137,8 @@ class _JadwalUjianTabViewState extends State<JadwalUjianTabView> {
                 // Header Filter & Icon
                 Row(
                   children: [
-                    Icon(
-                      Icons.filter_list_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedFilterHorizontal,
                       size: 18,
                       color: primaryColor,
                     ),
@@ -224,8 +226,8 @@ class _JadwalUjianTabViewState extends State<JadwalUjianTabView> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(
-                                  Icons.meeting_room_rounded,
+                                AppIcon(
+                                  icon: HugeIcons.strokeRoundedDoor01,
                                   size: 15,
                                   color: !isAllTasks
                                       ? primaryColor
@@ -298,8 +300,8 @@ class _JadwalUjianTabViewState extends State<JadwalUjianTabView> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(
-                                  Icons.stars_rounded,
+                                AppIcon(
+                                  icon: HugeIcons.strokeRoundedSparkles,
                                   size: 15,
                                   color: isAllTasks
                                       ? primaryColor
@@ -337,7 +339,7 @@ class _JadwalUjianTabViewState extends State<JadwalUjianTabView> {
                   initialValue: ujianData?.selectedRuanganId,
                   decoration: const InputDecoration(
                     labelText: 'Ruangan',
-                    prefixIcon: Icon(Icons.meeting_room_rounded, size: 18),
+                    prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedDoor01, size: 18),
                     contentPadding: EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 10,
@@ -389,7 +391,7 @@ class _JadwalUjianTabViewState extends State<JadwalUjianTabView> {
                           : null),
                   decoration: const InputDecoration(
                     labelText: 'Agenda Ujian',
-                    prefixIcon: Icon(Icons.auto_stories_rounded, size: 18),
+                    prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedBookOpen01, size: 18),
                     contentPadding: EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 10,
@@ -434,8 +436,8 @@ class _JadwalUjianTabViewState extends State<JadwalUjianTabView> {
               ),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.info_outline_rounded,
+                  const AppIcon(
+                    icon: HugeIcons.strokeRoundedInformationCircle,
                     size: 20,
                     color: AppColors.amberAccent,
                   ),
@@ -476,8 +478,8 @@ class _JadwalUjianTabViewState extends State<JadwalUjianTabView> {
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.assignment_ind_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedUserAccount,
                       size: 20,
                       color: primaryColor,
                     ),
@@ -532,10 +534,10 @@ class _JadwalUjianTabViewState extends State<JadwalUjianTabView> {
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                      isWali
-                          ? Icons.verified_user_rounded
-                          : Icons.meeting_room_outlined,
+                    AppIcon(
+                      icon: isWali
+                          ? HugeIcons.strokeRoundedSecurityCheck
+                          : HugeIcons.strokeRoundedDoor01,
                       size: 18,
                       color: isWali ? primaryColor : AppColors.skyBlueAccent,
                     ),
@@ -618,10 +620,10 @@ class _JadwalUjianTabViewState extends State<JadwalUjianTabView> {
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                      onlyMyJadwal
-                          ? Icons.check_circle_rounded
-                          : Icons.person_pin_circle_outlined,
+                    AppIcon(
+                      icon: onlyMyJadwal
+                          ? HugeIcons.strokeRoundedCheckmarkCircle02
+                          : HugeIcons.strokeRoundedLocationUser01,
                       size: 18,
                       color: onlyMyJadwal
                           ? primaryColor
@@ -667,8 +669,8 @@ class _JadwalUjianTabViewState extends State<JadwalUjianTabView> {
               padding: const EdgeInsets.all(32),
               child: Column(
                 children: [
-                  Icon(
-                    Icons.assignment_late_outlined,
+                  AppIcon(
+                    icon: HugeIcons.strokeRoundedFileValidation,
                     size: 44,
                     color: isDark
                         ? const Color(0xFF8D9387)
@@ -724,8 +726,8 @@ class _JadwalUjianTabViewState extends State<JadwalUjianTabView> {
                         children: [
                           Row(
                             children: [
-                              Icon(
-                                Icons.calendar_today_rounded,
+                              AppIcon(
+                                icon: HugeIcons.strokeRoundedCalendar01,
                                 size: 14,
                                 color: isDark
                                     ? AppColors.primaryDark
@@ -809,8 +811,8 @@ class _JadwalUjianTabViewState extends State<JadwalUjianTabView> {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(
-                                        Icons.access_time_rounded,
+                                      AppIcon(
+                                        icon: HugeIcons.strokeRoundedClock01,
                                         size: 12,
                                         color: isDark
                                             ? const Color(0xFF8D9387)
@@ -885,8 +887,8 @@ class _JadwalUjianTabViewState extends State<JadwalUjianTabView> {
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       if (isAllTasks) ...[
-                                        Icon(
-                                          Icons.meeting_room_outlined,
+                                        AppIcon(
+                                          icon: HugeIcons.strokeRoundedDoor01,
                                           size: 11,
                                           color: isDark
                                               ? AppColors.primaryDark
@@ -1109,8 +1111,8 @@ class _JadwalUjianTabViewState extends State<JadwalUjianTabView> {
                 color: primaryColor.withValues(alpha: isDark ? 0.2 : 0.1),
                 borderRadius: BorderRadius.circular(24),
               ),
-              child: Icon(
-                Icons.meeting_room_outlined,
+              child: AppIcon(
+                icon: HugeIcons.strokeRoundedDoor01,
                 size: 48,
                 color: primaryColor,
               ),
@@ -1136,7 +1138,7 @@ class _JadwalUjianTabViewState extends State<JadwalUjianTabView> {
             const SizedBox(height: 20),
             ElevatedButton.icon(
               onPressed: () => akademik.fetchJadwalUjian(),
-              icon: const Icon(Icons.refresh_rounded, size: 18),
+              icon: const AppIcon(icon: HugeIcons.strokeRoundedRefresh, size: 18),
               label: const Text('Muat Ulang Data'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryColor,
@@ -1179,8 +1181,8 @@ class _JadwalUjianTabViewState extends State<JadwalUjianTabView> {
                     .withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(24),
               ),
-              child: Icon(
-                Icons.pending_actions_rounded,
+              child: AppIcon(
+                icon: HugeIcons.strokeRoundedClock04,
                 size: 48,
                 color: isDark ? AppColors.primaryDark : AppColors.primaryLight,
               ),

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -153,8 +155,8 @@ class _PengeluaranImniScreenState extends State<PengeluaranImniScreen> {
                               .withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: Icon(
-                          isEdit ? Icons.edit_note_rounded : Icons.add_shopping_cart_rounded,
+                        child: AppIcon(
+                          icon: isEdit ? HugeIcons.strokeRoundedNoteEdit : HugeIcons.strokeRoundedShoppingCartAdd01,
                           color: isDark
                               ? AppColors.primaryDark
                               : AppColors.primaryLight,
@@ -223,7 +225,7 @@ class _PengeluaranImniScreenState extends State<PengeluaranImniScreen> {
                     controller: judulCtrl,
                     decoration: InputDecoration(
                       hintText: 'Contoh: Penggandaan 150 Eks Naskah Soal',
-                      prefixIcon: const Icon(Icons.description_outlined, size: 20),
+                      prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedFile02, size: 20),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -254,7 +256,7 @@ class _PengeluaranImniScreenState extends State<PengeluaranImniScreen> {
                                 hintText: '0',
                                 prefixText: 'Rp ',
                                 prefixStyle: const TextStyle(fontWeight: FontWeight.bold),
-                                prefixIcon: const Icon(Icons.account_balance_wallet_outlined, size: 20),
+                                prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedWallet01, size: 20),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
@@ -305,7 +307,7 @@ class _PengeluaranImniScreenState extends State<PengeluaranImniScreen> {
                                 ),
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.calendar_today_rounded, size: 16),
+                                    const AppIcon(icon: HugeIcons.strokeRoundedCalendar01, size: 16),
                                     const SizedBox(width: 8),
                                     Text(
                                       '${selectedDate.day.toString().padLeft(2, '0')}/${selectedDate.month.toString().padLeft(2, '0')}/${selectedDate.year}',
@@ -332,7 +334,7 @@ class _PengeluaranImniScreenState extends State<PengeluaranImniScreen> {
                     controller: penerimaCtrl,
                     decoration: InputDecoration(
                       hintText: 'Misal: Toko Berkah / Ustadz Ahmad',
-                      prefixIcon: const Icon(Icons.storefront_outlined, size: 20),
+                      prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedStore01, size: 20),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -393,7 +395,7 @@ class _PengeluaranImniScreenState extends State<PengeluaranImniScreen> {
                     controller: keteranganCtrl,
                     decoration: InputDecoration(
                       hintText: 'Catatan detail pengeluaran...',
-                      prefixIcon: const Icon(Icons.notes_rounded, size: 20),
+                      prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedNote01, size: 20),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -486,7 +488,7 @@ class _PengeluaranImniScreenState extends State<PengeluaranImniScreen> {
                                 color: Colors.white,
                               ),
                             )
-                          : const Icon(Icons.check_circle_rounded),
+                          : const AppIcon(icon: HugeIcons.strokeRoundedCheckmarkCircle02),
                       label: Text(
                         provider.isSubmittingPengeluaran
                             ? 'Menyimpan...'
@@ -566,7 +568,7 @@ class _PengeluaranImniScreenState extends State<PengeluaranImniScreen> {
         onPressed: () => _openFormPengeluaranSheet(),
         backgroundColor: isDark ? AppColors.primaryDark : AppColors.primaryLight,
         foregroundColor: isDark ? AppColors.onPrimaryDark : AppColors.onPrimaryLight,
-        icon: const Icon(Icons.add_rounded),
+        icon: const AppIcon(icon: HugeIcons.strokeRoundedAdd01),
         label: const Text('Catat Pengeluaran', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
       body: RefreshIndicator(
@@ -723,8 +725,8 @@ class _PengeluaranImniScreenState extends State<PengeluaranImniScreen> {
                                 children: [
                                   Row(
                                     children: [
-                                      Icon(
-                                        Icons.pie_chart_outline_rounded,
+                                      AppIcon(
+                                        icon: HugeIcons.strokeRoundedPieChart,
                                         size: 13,
                                         color: isDark
                                             ? AppColors.primaryDark
@@ -839,10 +841,10 @@ class _PengeluaranImniScreenState extends State<PengeluaranImniScreen> {
                       decoration: InputDecoration(
                         hintText: 'Cari Judul, Kode, Penerima Dana...',
                         hintStyle: const TextStyle(fontSize: 13),
-                        prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                        prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedSearch01, size: 20),
                         suffixIcon: _searchCtrl.text.isNotEmpty
                             ? IconButton(
-                                icon: const Icon(Icons.clear, size: 18),
+                                icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, size: 18),
                                 onPressed: () {
                                   _searchCtrl.clear();
                                   provider.setSearchPengeluaran('');
@@ -955,8 +957,8 @@ class _PengeluaranImniScreenState extends State<PengeluaranImniScreen> {
                   child: Center(
                     child: Column(
                       children: [
-                        Icon(
-                          Icons.receipt_long_outlined,
+                        AppIcon(
+                          icon: HugeIcons.strokeRoundedInvoice01,
                           size: 48,
                           color: isDark ? Colors.white24 : Colors.black26,
                         ),
@@ -1110,13 +1112,13 @@ class _PengeluaranImniScreenState extends State<PengeluaranImniScreen> {
                 Row(
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      icon: const AppIcon(icon: HugeIcons.strokeRoundedPencilEdit01, size: 18),
                       onPressed: () => _openFormPengeluaranSheet(item: item),
                       visualDensity: VisualDensity.compact,
                       tooltip: 'Edit',
                     ),
                     IconButton(
-                      icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.roseDanger),
+                      icon: const AppIcon(icon: HugeIcons.strokeRoundedDelete02, size: 18, color: AppColors.roseDanger),
                       onPressed: () => _confirmHapusPengeluaran(item),
                       visualDensity: VisualDensity.compact,
                       tooltip: 'Hapus',

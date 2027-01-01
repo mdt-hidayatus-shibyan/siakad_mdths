@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -70,7 +72,7 @@ class _CatatanUstadzScreenState extends State<CatatanUstadzScreen> {
         subtitleText: 'Laporan murid & madrasah oleh Ustadz',
         actions: [
           CircularIconButton(
-            icon: Icons.refresh_rounded,
+            icon: HugeIcons.strokeRoundedRefresh,
             iconSize: 20,
             iconColor: isDark ? AppColors.primaryDark : AppColors.primaryLight,
             tooltip: 'Segarkan',
@@ -93,7 +95,7 @@ class _CatatanUstadzScreenState extends State<CatatanUstadzScreen> {
             catatanProvider.fetchCatatanList();
           }
         },
-        icon: const Icon(Icons.edit_note_rounded, size: 22),
+        icon: const AppIcon(icon: HugeIcons.strokeRoundedNoteEdit, size: 22),
         label: const Text(
           'Catatan Baru',
           style: TextStyle(fontWeight: FontWeight.bold),
@@ -130,13 +132,13 @@ class _CatatanUstadzScreenState extends State<CatatanUstadzScreen> {
                           controller: _searchCtrl,
                           decoration: InputDecoration(
                             hintText: 'Cari judul, murid, isi catatan...',
-                            prefixIcon: const Icon(
-                              Icons.search_rounded,
+                            prefixIcon: const AppIcon(
+                              icon: HugeIcons.strokeRoundedSearch01,
                               size: 20,
                             ),
                             suffixIcon: _searchCtrl.text.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(Icons.clear_rounded, size: 18),
+                              icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, size: 18),
                               onPressed: () {
                                 _searchCtrl.clear();
                                 provider.setSearch('');
@@ -236,7 +238,7 @@ class _CatatanUstadzScreenState extends State<CatatanUstadzScreen> {
                     )
                   : provider.catatanList.isEmpty
                   ? const EmptyStateView(
-                      icon: Icons.speaker_notes_off_rounded,
+                      icon: HugeIcons.strokeRoundedCommentBlock01,
                       title: 'Belum Ada Catatan',
                       description:
                           'Gunakan tombol "Catatan Baru" di bawah untuk mencatat keluhan murid atau aspirasi madrasah.',
@@ -343,8 +345,8 @@ class _CatatanUstadzScreenState extends State<CatatanUstadzScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.shield_outlined,
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedShield01,
                         size: 11,
                         color: urgencyColor,
                       ),
@@ -376,8 +378,8 @@ class _CatatanUstadzScreenState extends State<CatatanUstadzScreen> {
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.done_all_rounded,
+                        AppIcon(
+                          icon: HugeIcons.strokeRoundedTickDouble02,
                           size: 13,
                           color: Color(0xFF059669),
                         ),
@@ -414,8 +416,8 @@ class _CatatanUstadzScreenState extends State<CatatanUstadzScreen> {
             if (item.targetTipe == 'murid' && item.muridNama != null) ...[
               Row(
                 children: [
-                  Icon(
-                    Icons.person_rounded,
+                  AppIcon(
+                    icon: HugeIcons.strokeRoundedUser,
                     size: 14,
                     color: isDark
                         ? Colors.amber.shade400
@@ -442,8 +444,8 @@ class _CatatanUstadzScreenState extends State<CatatanUstadzScreen> {
             ] else if (item.targetTipe == 'madrasah') ...[
               Row(
                 children: [
-                  Icon(
-                    Icons.location_city_rounded,
+                  AppIcon(
+                    icon: HugeIcons.strokeRoundedCity01,
                     size: 14,
                     color: isDark ? Colors.blue.shade400 : Colors.blue.shade700,
                   ),
@@ -484,8 +486,8 @@ class _CatatanUstadzScreenState extends State<CatatanUstadzScreen> {
               children: [
                 Row(
                   children: [
-                    Icon(
-                      Icons.schedule_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedClock01,
                       size: 12,
                       color: isDark ? Colors.white38 : Colors.black45,
                     ),
@@ -505,8 +507,8 @@ class _CatatanUstadzScreenState extends State<CatatanUstadzScreen> {
                 if (item.lampiranFoto != null && item.lampiranFoto!.isNotEmpty)
                   Row(
                     children: [
-                      Icon(
-                        Icons.image_outlined,
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedImage01,
                         size: 13,
                         color: isDark
                             ? AppColors.primaryDark

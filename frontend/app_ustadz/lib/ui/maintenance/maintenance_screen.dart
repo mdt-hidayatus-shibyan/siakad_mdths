@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
@@ -84,7 +86,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
           SnackBar(
             content: const Row(
               children: [
-                Icon(Icons.build_circle_outlined, color: Colors.white, size: 20),
+                AppIcon(icon: HugeIcons.strokeRoundedWrench01, color: Colors.white, size: 20),
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -169,8 +171,8 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                               width: 1.5,
                             ),
                           ),
-                          child: Icon(
-                            Icons.engineering_rounded,
+                          child: AppIcon(
+                            icon: HugeIcons.strokeRoundedTools,
                             size: 54,
                             color: isDark
                                 ? const Color(0xFFFBBF24)
@@ -199,8 +201,8 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
-                                Icons.build_rounded,
+                              AppIcon(
+                                icon: HugeIcons.strokeRoundedWrench01,
                                 size: 14,
                                 color: isDark
                                     ? const Color(0xFFFBBF24)
@@ -262,8 +264,8 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                         children: [
                           Row(
                             children: [
-                              Icon(
-                                Icons.info_outline_rounded,
+                              AppIcon(
+                                icon: HugeIcons.strokeRoundedInformationCircle,
                                 size: 18,
                                 color: isDark
                                     ? const Color(0xFFFBBF24)
@@ -304,8 +306,8 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                             const SizedBox(height: 12),
                             Row(
                               children: [
-                                Icon(
-                                  Icons.person_rounded,
+                                AppIcon(
+                                  icon: HugeIcons.strokeRoundedUser,
                                   size: 16,
                                   color: colorScheme.primary,
                                 ),
@@ -363,7 +365,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                                             : Colors.white,
                                       ),
                                     )
-                                  : const Icon(Icons.refresh_rounded, size: 20),
+                                  : const AppIcon(icon: HugeIcons.strokeRoundedRefresh, size: 20),
                               label: Text(
                                 _isChecking
                                     ? 'Memeriksa Status...'
@@ -392,7 +394,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                                 borderRadius: BorderRadius.circular(16),
                               ),
                             ),
-                            icon: const Icon(Icons.logout_rounded, size: 18),
+                            icon: const AppIcon(icon: HugeIcons.strokeRoundedLogout01, size: 18),
                             label: const Text(
                               'Keluar Akun',
                               style: TextStyle(

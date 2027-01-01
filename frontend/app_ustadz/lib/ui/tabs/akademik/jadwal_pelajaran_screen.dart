@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
@@ -50,19 +52,19 @@ class _JadwalPelajaranScreenState extends State<JadwalPelajaranScreen> {
 
     final tabItems = <SegmentedTabItem>[
       const SegmentedTabItem(
-        activeIcon: Icons.person_rounded,
-        inactiveIcon: Icons.person_outline_rounded,
+        activeIcon: HugeIcons.strokeRoundedUser,
+        inactiveIcon: HugeIcons.strokeRoundedUser,
         label: 'Jadwal Saya',
       ),
       if (isWali)
         SegmentedTabItem(
-          activeIcon: Icons.meeting_room_rounded,
-          inactiveIcon: Icons.meeting_room_outlined,
+          activeIcon: HugeIcons.strokeRoundedDoor01,
+          inactiveIcon: HugeIcons.strokeRoundedDoor01,
           label: jadwalData?.ruanganWaliNama ?? 'Binaan',
         ),
       const SegmentedTabItem(
-        activeIcon: Icons.grid_view_rounded,
-        inactiveIcon: Icons.grid_view_outlined,
+        activeIcon: HugeIcons.strokeRoundedGridView,
+        inactiveIcon: HugeIcons.strokeRoundedGridView,
         label: 'Semua Ruangan',
       ),
     ];
@@ -112,8 +114,8 @@ class _JadwalPelajaranScreenState extends State<JadwalPelajaranScreen> {
                   children: [
                     Row(
                       children: [
-                        Icon(
-                          Icons.filter_list_rounded,
+                        AppIcon(
+                          icon: HugeIcons.strokeRoundedFilterHorizontal,
                           size: 16,
                           color: isDark
                               ? AppColors.primaryDark
@@ -159,7 +161,7 @@ class _JadwalPelajaranScreenState extends State<JadwalPelajaranScreen> {
                       menuMaxHeight: 380,
                       decoration: const InputDecoration(
                         labelText: 'Ruangan Kelas',
-                        prefixIcon: Icon(Icons.meeting_room_rounded, size: 18),
+                        prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedDoor01, size: 18),
                         contentPadding: EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 10,
@@ -207,10 +209,10 @@ class _JadwalPelajaranScreenState extends State<JadwalPelajaranScreen> {
                           : AppColors.primaryContainerLight,
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: Icon(
-                      (isWaliMode || isSemuaRuanganMode)
-                          ? Icons.meeting_room_rounded
-                          : Icons.schedule_rounded,
+                    child: AppIcon(
+                      icon: (isWaliMode || isSemuaRuanganMode)
+                          ? HugeIcons.strokeRoundedDoor01
+                          : HugeIcons.strokeRoundedClock01,
                       color: isDark
                           ? AppColors.primaryDark
                           : AppColors.primaryLight,
@@ -413,8 +415,8 @@ class _JadwalPelajaranScreenState extends State<JadwalPelajaranScreen> {
                 padding: const EdgeInsets.all(32),
                 child: Column(
                   children: [
-                    Icon(
-                      Icons.event_busy_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedCalendarRemove01,
                       size: 40,
                       color: isDark
                           ? const Color(0xFF8D9387)
@@ -465,8 +467,8 @@ class _JadwalPelajaranScreenState extends State<JadwalPelajaranScreen> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
-                                  Icons.access_time_rounded,
+                                AppIcon(
+                                  icon: HugeIcons.strokeRoundedClock01,
                                   size: 13,
                                   color: isDark
                                       ? AppColors.primaryDark
@@ -512,8 +514,8 @@ class _JadwalPelajaranScreenState extends State<JadwalPelajaranScreen> {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(
-                                        Icons.groups_rounded,
+                                      AppIcon(
+                                        icon: HugeIcons.strokeRoundedUserGroup,
                                         size: 13,
                                         color: isDark
                                             ? Colors.indigoAccent.shade100
@@ -586,8 +588,8 @@ class _JadwalPelajaranScreenState extends State<JadwalPelajaranScreen> {
                       // Gedung & Kamar
                       Row(
                         children: [
-                          Icon(
-                            Icons.apartment_rounded,
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedBuilding03,
                             size: 14,
                             color: isDark
                                 ? const Color(0xFF8D9387)
@@ -640,8 +642,8 @@ class _JadwalPelajaranScreenState extends State<JadwalPelajaranScreen> {
                                   padding: const EdgeInsets.only(bottom: 6),
                                   child: Row(
                                     children: [
-                                      Icon(
-                                        Icons.people_alt_rounded,
+                                      AppIcon(
+                                        icon: HugeIcons.strokeRoundedUserMultiple,
                                         size: 13,
                                         color: isDark
                                             ? AppColors.primaryDark

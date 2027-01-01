@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -160,8 +162,8 @@ class _PembayaranImniScreenState extends State<PembayaranImniScreen> {
                                   .withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: Icon(
-                          Icons.payments_rounded,
+                        child: AppIcon(
+                          icon: HugeIcons.strokeRoundedMoney02,
                           color: isDark
                               ? AppColors.primaryDark
                               : AppColors.primaryLight,
@@ -267,7 +269,7 @@ class _PembayaranImniScreenState extends State<PembayaranImniScreen> {
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
                       hintText: 'Contoh: 150000',
-                      prefixIcon: const Icon(Icons.money_rounded, size: 20),
+                      prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedMoney03, size: 20),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -289,8 +291,8 @@ class _PembayaranImniScreenState extends State<PembayaranImniScreen> {
                     controller: penyetorCtrl,
                     decoration: InputDecoration(
                       hintText: 'Nama penyetor...',
-                      prefixIcon: const Icon(
-                        Icons.person_outline_rounded,
+                      prefixIcon: const AppIcon(
+                        icon: HugeIcons.strokeRoundedUser,
                         size: 20,
                       ),
                       border: OutlineInputBorder(
@@ -356,7 +358,7 @@ class _PembayaranImniScreenState extends State<PembayaranImniScreen> {
                     controller: keteranganCtrl,
                     decoration: InputDecoration(
                       hintText: 'Misal: Titipan Ustadz / Lunas langsung',
-                      prefixIcon: const Icon(Icons.note_alt_outlined, size: 20),
+                      prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedNoteEdit, size: 20),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -455,7 +457,7 @@ class _PembayaranImniScreenState extends State<PembayaranImniScreen> {
                                 color: Colors.white,
                               ),
                             )
-                          : const Icon(Icons.check_circle_rounded),
+                          : const AppIcon(icon: HugeIcons.strokeRoundedCheckmarkCircle02),
                       label: Text(
                         provider.isSubmittingPembayaran
                             ? 'Menyimpan...'
@@ -808,8 +810,8 @@ class _PembayaranImniScreenState extends State<PembayaranImniScreen> {
                     if (provider.pembayaranDaftarRuangan.isNotEmpty) ...[
                       Row(
                         children: [
-                          Icon(
-                            Icons.meeting_room_rounded,
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedDoor01,
                             size: 16,
                             color: isDark
                                 ? AppColors.primaryDark
@@ -887,10 +889,10 @@ class _PembayaranImniScreenState extends State<PembayaranImniScreen> {
                       decoration: InputDecoration(
                         hintText: 'Cari Nama, NISM, atau No. Peserta...',
                         hintStyle: const TextStyle(fontSize: 13),
-                        prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                        prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedSearch01, size: 20),
                         suffixIcon: _searchCtrl.text.isNotEmpty
                             ? IconButton(
-                                icon: const Icon(Icons.clear, size: 18),
+                                icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, size: 18),
                                 onPressed: () {
                                   _searchCtrl.clear();
                                   provider.setSearchPeserta('');
@@ -991,8 +993,8 @@ class _PembayaranImniScreenState extends State<PembayaranImniScreen> {
                   child: Center(
                     child: Column(
                       children: [
-                        Icon(
-                          Icons.person_search_rounded,
+                        AppIcon(
+                          icon: HugeIcons.strokeRoundedUserSearch01,
                           size: 48,
                           color: isDark ? Colors.white24 : Colors.black26,
                         ),
@@ -1202,7 +1204,7 @@ class _PembayaranImniScreenState extends State<PembayaranImniScreen> {
                     if (pem.nominalBayar > 0) ...[
                       OutlinedButton.icon(
                         onPressed: () => _bukaHalamanKwitansiPeserta(p),
-                        icon: const Icon(Icons.receipt_rounded, size: 14),
+                        icon: const AppIcon(icon: HugeIcons.strokeRoundedReceiptText, size: 14),
                         label: const Text(
                           'Kwitansi',
                           style: TextStyle(fontSize: 11),
@@ -1218,8 +1220,8 @@ class _PembayaranImniScreenState extends State<PembayaranImniScreen> {
                         ),
                       ),
                       PopupMenuButton<String>(
-                        icon: Icon(
-                          Icons.more_vert_rounded,
+                        icon: AppIcon(
+                          icon: HugeIcons.strokeRoundedMoreVertical,
                           size: 18,
                           color: isDark ? Colors.white60 : Colors.black54,
                         ),
@@ -1236,8 +1238,8 @@ class _PembayaranImniScreenState extends State<PembayaranImniScreen> {
                             value: 'batal',
                             child: Row(
                               children: [
-                                Icon(
-                                  Icons.undo_rounded,
+                                AppIcon(
+                                  icon: HugeIcons.strokeRoundedUndo,
                                   size: 16,
                                   color: Colors.redAccent,
                                 ),
@@ -1259,7 +1261,7 @@ class _PembayaranImniScreenState extends State<PembayaranImniScreen> {
                       if (pem.nominalBayar > 0) const SizedBox(width: 6),
                       ElevatedButton.icon(
                         onPressed: () => _openSetorBayarSheet(p),
-                        icon: const Icon(Icons.add_card_rounded, size: 14),
+                        icon: const AppIcon(icon: HugeIcons.strokeRoundedCreditCardAdd, size: 14),
                         label: const Text(
                           'Setor Kas',
                           style: TextStyle(

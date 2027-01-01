@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -61,10 +63,10 @@ class _ReferensiPelanggaranScreenState
               },
               decoration: InputDecoration(
                 hintText: 'Cari nama pelanggaran...',
-                prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedSearch01, size: 20),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.clear_rounded, size: 18),
+                        icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, size: 18),
                         onPressed: () {
                           _searchController.clear();
                           akademik.setSearchReferensi('');

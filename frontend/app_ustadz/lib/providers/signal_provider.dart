@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
 import '../core/network/api_client.dart';
 
 enum SignalQuality {
@@ -91,18 +92,18 @@ class SignalProvider extends ChangeNotifier {
   }
 
   /// Icon sinyal
-  IconData get icon {
+  List<List<dynamic>> get icon {
     switch (_quality) {
       case SignalQuality.strong:
-        return Icons.signal_cellular_4_bar_rounded;
+        return HugeIcons.strokeRoundedFullSignal;
       case SignalQuality.moderate:
-        return Icons.signal_cellular_alt_rounded;
+        return HugeIcons.strokeRoundedMediumSignal;
       case SignalQuality.weak:
-        return Icons.signal_cellular_alt_1_bar_rounded;
+        return HugeIcons.strokeRoundedLowSignal;
       case SignalQuality.offline:
-        return Icons.signal_cellular_connected_no_internet_0_bar_rounded;
+        return HugeIcons.strokeRoundedNoSignal;
       case SignalQuality.checking:
-        return Icons.signal_cellular_null_rounded;
+        return HugeIcons.strokeRoundedSignal;
     }
   }
 

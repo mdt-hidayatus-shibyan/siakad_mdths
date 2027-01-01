@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -71,8 +73,8 @@ class FileDownloadHelper {
             backgroundColor: const Color(0xFF059669),
             content: Row(
               children: [
-                const Icon(
-                  Icons.check_circle_rounded,
+                const AppIcon(
+                  icon: HugeIcons.strokeRoundedCheckmarkCircle02,
                   color: Colors.white,
                   size: 20,
                 ),

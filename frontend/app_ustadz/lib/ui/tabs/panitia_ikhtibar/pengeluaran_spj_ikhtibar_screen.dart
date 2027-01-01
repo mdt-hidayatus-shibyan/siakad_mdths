@@ -1,5 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -185,7 +187,7 @@ class _PengeluaranSpjIkhtibarScreenState
                       ),
                       IconButton(
                         onPressed: () => Navigator.pop(ctx),
-                        icon: const Icon(Icons.close_rounded),
+                        icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01),
                         visualDensity: VisualDensity.compact,
                       ),
                     ],
@@ -326,8 +328,8 @@ class _PengeluaranSpjIkhtibarScreenState
                                 ),
                                 child: Row(
                                   children: [
-                                    const Icon(
-                                      Icons.calendar_today_rounded,
+                                    const AppIcon(
+                                      icon: HugeIcons.strokeRoundedCalendar01,
                                       size: 16,
                                     ),
                                     const SizedBox(width: 8),
@@ -463,7 +465,7 @@ class _PengeluaranSpjIkhtibarScreenState
                           child: Wrap(
                             children: [
                               ListTile(
-                                leading: const Icon(Icons.camera_alt_rounded),
+                                leading: const AppIcon(icon: HugeIcons.strokeRoundedCamera01),
                                 title: const Text('Ambil Foto Kamera'),
                                 onTap: () async {
                                   Navigator.pop(bctx);
@@ -479,8 +481,8 @@ class _PengeluaranSpjIkhtibarScreenState
                                 },
                               ),
                               ListTile(
-                                leading: const Icon(
-                                  Icons.photo_library_rounded,
+                                leading: const AppIcon(
+                                  icon: HugeIcons.strokeRoundedAlbum02,
                                 ),
                                 title: const Text('Pilih dari Galeri'),
                                 onTap: () async {
@@ -535,8 +537,8 @@ class _PengeluaranSpjIkhtibarScreenState
                                     radius: 14,
                                     backgroundColor: Colors.black54,
                                     child: IconButton(
-                                      icon: const Icon(
-                                        Icons.close,
+                                      icon: const AppIcon(
+                                        icon: HugeIcons.strokeRoundedCancel01,
                                         size: 14,
                                         color: Colors.white,
                                       ),
@@ -551,8 +553,8 @@ class _PengeluaranSpjIkhtibarScreenState
                           : Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(
-                                  Icons.add_a_photo_rounded,
+                                AppIcon(
+                                  icon: HugeIcons.strokeRoundedCameraAdd01,
                                   size: 26,
                                   color: isDark
                                       ? Colors.white60
@@ -693,7 +695,7 @@ class _PengeluaranSpjIkhtibarScreenState
                                 color: Colors.white,
                               ),
                             )
-                          : const Icon(Icons.check_circle_outline_rounded),
+                          : const AppIcon(icon: HugeIcons.strokeRoundedCheckmarkCircle01),
                       label: Text(
                         isSubmitting
                             ? 'Menyimpan...'
@@ -815,7 +817,7 @@ class _PengeluaranSpjIkhtibarScreenState
             ? AppColors.primaryDark
             : AppColors.primaryLight,
         foregroundColor: Colors.white,
-        icon: const Icon(Icons.add_rounded),
+        icon: const AppIcon(icon: HugeIcons.strokeRoundedAdd01),
         label: const Text('Input SPJ'),
       ),
       body: ResponsiveCenter(
@@ -866,8 +868,8 @@ class _PengeluaranSpjIkhtibarScreenState
                                       ),
                                       shape: BoxShape.circle,
                                     ),
-                                    child: const Icon(
-                                      Icons.account_balance_wallet_rounded,
+                                    child: const AppIcon(
+                                      icon: HugeIcons.strokeRoundedWallet01,
                                       color: AppColors.amberAccent,
                                       size: 20,
                                     ),
@@ -969,16 +971,16 @@ class _PengeluaranSpjIkhtibarScreenState
                       },
                       items: [
                         SegmentedTabItem(
-                          activeIcon: Icons.account_balance_wallet_rounded,
-                          inactiveIcon: Icons.account_balance_wallet_outlined,
+                          activeIcon: HugeIcons.strokeRoundedWallet01,
+                          inactiveIcon: HugeIcons.strokeRoundedWallet01,
                           label: 'Daftar Divisi',
                           activeColor: isDark
                               ? AppColors.primaryDark
                               : AppColors.primaryLight,
                         ),
                         SegmentedTabItem(
-                          activeIcon: Icons.receipt_long_rounded,
-                          inactiveIcon: Icons.receipt_long_outlined,
+                          activeIcon: HugeIcons.strokeRoundedInvoice01,
+                          inactiveIcon: HugeIcons.strokeRoundedInvoice01,
                           label: 'Daftar SPJ Belanja',
                           activeColor: isDark
                               ? AppColors.primaryDark
@@ -1144,8 +1146,8 @@ class _PengeluaranSpjIkhtibarScreenState
                 padding: const EdgeInsets.symmetric(vertical: 40),
                 child: Column(
                   children: [
-                    Icon(
-                      Icons.receipt_long_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedInvoice01,
                       size: 44,
                       color: isDark ? Colors.white24 : Colors.black26,
                     ),
@@ -1325,8 +1327,8 @@ class _PengeluaranSpjIkhtibarScreenState
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.person_outline,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedUser,
                       size: 11,
                       color: isDark ? Colors.white70 : Colors.black54,
                     ),
@@ -1376,7 +1378,7 @@ class _PengeluaranSpjIkhtibarScreenState
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    icon: const AppIcon(icon: HugeIcons.strokeRoundedPencilEdit01, size: 18),
                     tooltip: 'Edit SPJ',
                     onPressed: () => _openFormSpjSheet(item: s),
                     padding: EdgeInsets.zero,
@@ -1391,8 +1393,8 @@ class _PengeluaranSpjIkhtibarScreenState
                   ),
                   const SizedBox(width: 4),
                   IconButton(
-                    icon: const Icon(
-                      Icons.delete_outline_rounded,
+                    icon: const AppIcon(
+                      icon: HugeIcons.strokeRoundedDelete02,
                       size: 18,
                       color: AppColors.roseDanger,
                     ),

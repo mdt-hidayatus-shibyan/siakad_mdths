@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/storage/storage_service.dart';
 import '../../../core/theme/app_colors.dart';
@@ -95,16 +97,16 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
     }
   }
 
-  IconData _tahapIcon(String tahap) {
+  List<List<dynamic>> _tahapIcon(String tahap) {
     switch (tahap) {
       case 'pra_acara':
-        return Icons.event_note_rounded;
+        return HugeIcons.strokeRoundedCalendar04;
       case 'saat_acara':
-        return Icons.celebration_rounded;
+        return HugeIcons.strokeRoundedParty;
       case 'pasca_acara':
-        return Icons.fact_check_rounded;
+        return HugeIcons.strokeRoundedCheckList;
       default:
-        return Icons.rate_review_rounded;
+        return HugeIcons.strokeRoundedComment02;
     }
   }
 
@@ -142,7 +144,7 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
               },
               backgroundColor: primaryColor,
               foregroundColor: Colors.white,
-              icon: const Icon(Icons.add_comment_rounded, size: 20),
+              icon: const AppIcon(icon: HugeIcons.strokeRoundedCommentAdd01, size: 20),
               label: const Text(
                 'Tambah Evaluasi',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
@@ -160,20 +162,20 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
             },
             items: [
               SegmentedTabItem(
-                activeIcon: Icons.event_note_rounded,
-                inactiveIcon: Icons.event_note_outlined,
+                activeIcon: HugeIcons.strokeRoundedCalendar04,
+                inactiveIcon: HugeIcons.strokeRoundedCalendar04,
                 label: 'Pra Acara',
                 activeColor: primaryColor,
               ),
               SegmentedTabItem(
-                activeIcon: Icons.celebration_rounded,
-                inactiveIcon: Icons.celebration_outlined,
+                activeIcon: HugeIcons.strokeRoundedParty,
+                inactiveIcon: HugeIcons.strokeRoundedParty,
                 label: 'Saat Acara',
                 activeColor: primaryColor,
               ),
               SegmentedTabItem(
-                activeIcon: Icons.fact_check_rounded,
-                inactiveIcon: Icons.fact_check_outlined,
+                activeIcon: HugeIcons.strokeRoundedCheckList,
+                inactiveIcon: HugeIcons.strokeRoundedCheckList,
                 label: 'Pasca Acara',
                 activeColor: primaryColor,
               ),
@@ -247,8 +249,8 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(
-                              Icons.info_outline_rounded,
+                            const AppIcon(
+                              icon: HugeIcons.strokeRoundedInformationCircle,
                               size: 18,
                               color: AppColors.amberAccent,
                             ),
@@ -348,8 +350,8 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
                   color: primaryColor.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(
-                  Icons.rate_review_rounded,
+                child: AppIcon(
+                  icon: HugeIcons.strokeRoundedComment02,
                   size: 18,
                   color: primaryColor,
                 ),
@@ -493,7 +495,7 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
         initialValue: validVal,
         decoration: const InputDecoration(
           labelText: 'Filter Pengisi / Divisi',
-          prefixIcon: Icon(Icons.filter_list_rounded, size: 18),
+          prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedFilterHorizontal, size: 18),
           contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           border: InputBorder.none,
         ),
@@ -679,8 +681,8 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
-                                  _tahapIcon(item.tahap),
+                                AppIcon(
+                                  icon: _tahapIcon(item.tahap),
                                   size: 11,
                                   color: stageColor,
                                 ),
@@ -703,8 +705,8 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
                       PopupMenuButton<String>(
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
-                        icon: Icon(
-                          Icons.more_vert_rounded,
+                        icon: AppIcon(
+                          icon: HugeIcons.strokeRoundedMoreVertical,
                           size: 18,
                           color: mutedColor,
                         ),
@@ -725,7 +727,7 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
                             value: 'edit',
                             child: Row(
                               children: [
-                                Icon(Icons.edit_rounded, size: 16),
+                                AppIcon(icon: HugeIcons.strokeRoundedPencilEdit01, size: 16),
                                 SizedBox(width: 8),
                                 Text(
                                   'Edit Evaluasi',
@@ -738,8 +740,8 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
                             value: 'delete',
                             child: Row(
                               children: [
-                                Icon(
-                                  Icons.delete_outline_rounded,
+                                AppIcon(
+                                  icon: HugeIcons.strokeRoundedDelete02,
                                   size: 16,
                                   color: AppColors.roseDanger,
                                 ),
@@ -791,8 +793,8 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      Icon(
-                        Icons.lightbulb_outline_rounded,
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedIdea01,
                         size: 12,
                         color: primaryColor,
                       ),
@@ -820,8 +822,8 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
                 // Footer Penginput, Tanggal & Lihat Detail
                 Row(
                   children: [
-                    Icon(
-                      Icons.person_outline_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedUser,
                       size: 13,
                       color: mutedColor,
                     ),
@@ -847,8 +849,8 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
                         color: primaryColor,
                       ),
                     ),
-                    Icon(
-                      Icons.chevron_right_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedArrowRight01,
                       size: 15,
                       color: primaryColor,
                     ),
@@ -873,8 +875,8 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
       padding: const EdgeInsets.all(24),
       child: Column(
         children: [
-          Icon(
-            Icons.rate_review_outlined,
+          AppIcon(
+            icon: HugeIcons.strokeRoundedComment02,
             size: 46,
             color: primaryColor.withValues(alpha: 0.7),
           ),
@@ -903,7 +905,7 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              icon: const Icon(Icons.add_rounded, size: 18),
+              icon: const AppIcon(icon: HugeIcons.strokeRoundedAdd01, size: 18),
               label: Text('Isi Evaluasi $tahapLabel'),
             ),
           ],
@@ -921,8 +923,8 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
       padding: const EdgeInsets.all(24),
       child: Column(
         children: [
-          const Icon(
-            Icons.error_outline_rounded,
+          const AppIcon(
+            icon: HugeIcons.strokeRoundedAlertCircle,
             size: 44,
             color: AppColors.roseDanger,
           ),
@@ -939,7 +941,7 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
               backgroundColor: primaryColor,
               foregroundColor: Colors.white,
             ),
-            icon: const Icon(Icons.refresh_rounded, size: 18),
+            icon: const AppIcon(icon: HugeIcons.strokeRoundedRefresh, size: 18),
             label: const Text('Coba Lagi'),
           ),
         ],
@@ -1016,10 +1018,10 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
                             color: primaryColor.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Icon(
-                            editingItem != null
-                                ? Icons.edit_note_rounded
-                                : Icons.add_comment_rounded,
+                          child: AppIcon(
+                            icon: editingItem != null
+                                ? HugeIcons.strokeRoundedNoteEdit
+                                : HugeIcons.strokeRoundedCommentAdd01,
                             color: primaryColor,
                             size: 20,
                           ),
@@ -1138,8 +1140,8 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
                             : null,
                         decoration: InputDecoration(
                           labelText: 'Bidang / Divisi Terkait (Opsional)',
-                          prefixIcon: const Icon(
-                            Icons.workspaces_outline,
+                          prefixIcon: const AppIcon(
+                            icon: HugeIcons.strokeRoundedHierarchySquare02,
                             size: 18,
                           ),
                           border: OutlineInputBorder(

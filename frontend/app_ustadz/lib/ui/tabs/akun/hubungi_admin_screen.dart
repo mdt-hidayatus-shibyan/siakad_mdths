@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_colors.dart';
@@ -32,19 +34,19 @@ class _HubungiAdminScreenState extends State<HubungiAdminScreen>
     {
       'label': 'Laporan Kendala',
       'desc': 'Masalah error, bug, atau kendala sistem',
-      'icon': Icons.report_problem_rounded,
+      'icon': HugeIcons.strokeRoundedAlert02,
       'color': AppColors.roseDanger,
     },
     {
       'label': 'Rekomendasi Fitur',
       'desc': 'Usulan atau ide pengembangan aplikasi',
-      'icon': Icons.lightbulb_rounded,
+      'icon': HugeIcons.strokeRoundedIdea01,
       'color': const Color(0xFF10B981),
     },
     {
       'label': 'Konsultasi & Bantuan',
       'desc': 'Pertanyaan seputar penggunaan aplikasi atau akun',
-      'icon': Icons.forum_rounded,
+      'icon': HugeIcons.strokeRoundedMessageMultiple01,
       'color': AppColors.skyBlueAccent,
     },
   ];
@@ -121,7 +123,7 @@ class _HubungiAdminScreenState extends State<HubungiAdminScreen>
         builder: (ctx) => AlertDialog(
           title: Row(
             children: const [
-              Icon(Icons.check_circle_rounded, color: Color(0xFF10B981)),
+              AppIcon(icon: HugeIcons.strokeRoundedCheckmarkCircle02, color: Color(0xFF10B981)),
               SizedBox(width: 8),
               Text('Laporan Berhasil Disimpan'),
             ],
@@ -148,7 +150,7 @@ class _HubungiAdminScreenState extends State<HubungiAdminScreen>
                   _launchUrlHelper(waUrl);
                   _tabController.animateTo(2);
                 },
-                icon: const Icon(Icons.chat_rounded, size: 16),
+                icon: const AppIcon(icon: HugeIcons.strokeRoundedMessage02, size: 16),
                 label: const Text('Buka WhatsApp'),
               ),
           ],
@@ -199,18 +201,18 @@ class _HubungiAdminScreenState extends State<HubungiAdminScreen>
               },
               items: const [
                 SegmentedTabItem(
-                  activeIcon: Icons.edit_note_rounded,
-                  inactiveIcon: Icons.edit_note_outlined,
+                  activeIcon: HugeIcons.strokeRoundedNoteEdit,
+                  inactiveIcon: HugeIcons.strokeRoundedNoteEdit,
                   label: 'Buat Laporan',
                 ),
                 SegmentedTabItem(
-                  activeIcon: Icons.support_agent_rounded,
-                  inactiveIcon: Icons.support_agent_outlined,
+                  activeIcon: HugeIcons.strokeRoundedCustomerSupport,
+                  inactiveIcon: HugeIcons.strokeRoundedCustomerSupport,
                   label: 'Kontak Admin',
                 ),
                 SegmentedTabItem(
-                  activeIcon: Icons.history_rounded,
-                  inactiveIcon: Icons.history_outlined,
+                  activeIcon: HugeIcons.strokeRoundedTimeSchedule,
+                  inactiveIcon: HugeIcons.strokeRoundedTimeSchedule,
                   label: 'Riwayat Tiket',
                 ),
               ],
@@ -265,8 +267,8 @@ class _HubungiAdminScreenState extends State<HubungiAdminScreen>
                             .withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: Icon(
-                    Icons.campaign_rounded,
+                  child: AppIcon(
+                    icon: HugeIcons.strokeRoundedMegaphone01,
                     size: 26,
                     color: isDark
                         ? AppColors.primaryDark
@@ -345,8 +347,8 @@ class _HubungiAdminScreenState extends State<HubungiAdminScreen>
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              kat['icon'] as IconData,
+                            AppIcon(
+                              icon: kat['icon'] as List<List<dynamic>>,
                               size: 16,
                               color: isSelected
                                   ? color
@@ -381,7 +383,7 @@ class _HubungiAdminScreenState extends State<HubungiAdminScreen>
                   controller: _judulController,
                   decoration: InputDecoration(
                     hintText: 'Misal: Kesalahan input nilai ujian semester',
-                    prefixIcon: const Icon(Icons.title_rounded),
+                    prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedText),
                     filled: true,
                     fillColor: isDark ? const Color(0xFF161F16) : Colors.white,
                     border: OutlineInputBorder(
@@ -443,8 +445,8 @@ class _HubungiAdminScreenState extends State<HubungiAdminScreen>
                   ),
                   child: Row(
                     children: [
-                      const Icon(
-                        Icons.info_outline_rounded,
+                      const AppIcon(
+                        icon: HugeIcons.strokeRoundedInformationCircle,
                         size: 18,
                         color: Color(0xFF3B82F6),
                       ),
@@ -486,7 +488,7 @@ class _HubungiAdminScreenState extends State<HubungiAdminScreen>
                             color: Colors.white,
                           ),
                         )
-                      : const Icon(Icons.send_rounded, size: 18),
+                      : const AppIcon(icon: HugeIcons.strokeRoundedSent, size: 18),
                   label: Text(
                     bantuan.isSubmitting
                         ? 'Mengirim Laporan...'
@@ -563,8 +565,8 @@ class _HubungiAdminScreenState extends State<HubungiAdminScreen>
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(
-                        Icons.chat_rounded,
+                      child: const AppIcon(
+                        icon: HugeIcons.strokeRoundedMessage02,
                         color: Color(0xFF128C7E),
                         size: 24,
                       ),
@@ -613,7 +615,7 @@ class _HubungiAdminScreenState extends State<HubungiAdminScreen>
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
-                  icon: const Icon(Icons.send_rounded, size: 16),
+                  icon: const AppIcon(icon: HugeIcons.strokeRoundedSent, size: 16),
                   label: const Text(
                     'Chat WhatsApp Sekarang',
                     style: TextStyle(fontWeight: FontWeight.bold),
@@ -637,8 +639,8 @@ class _HubungiAdminScreenState extends State<HubungiAdminScreen>
               children: [
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(
-                    Icons.email_outlined,
+                  leading: const AppIcon(
+                    icon: HugeIcons.strokeRoundedMail01,
                     color: AppColors.skyBlueAccent,
                   ),
                   title: const Text(
@@ -653,7 +655,7 @@ class _HubungiAdminScreenState extends State<HubungiAdminScreen>
                     ),
                   ),
                   trailing: IconButton(
-                    icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                    icon: const AppIcon(icon: HugeIcons.strokeRoundedLinkSquare02, size: 18),
                     onPressed: () => _launchUrlHelper(
                       'mailto:$email?subject=Bantuan%20Ustadz%20MDTHS',
                     ),
@@ -662,8 +664,8 @@ class _HubungiAdminScreenState extends State<HubungiAdminScreen>
                 const Divider(height: 1),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(
-                    Icons.access_time_rounded,
+                  leading: const AppIcon(
+                    icon: HugeIcons.strokeRoundedClock01,
                     color: Color(0xFFF59E0B),
                   ),
                   title: const Text(
@@ -681,8 +683,8 @@ class _HubungiAdminScreenState extends State<HubungiAdminScreen>
                 const Divider(height: 1),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(
-                    Icons.location_on_outlined,
+                  leading: const AppIcon(
+                    icon: HugeIcons.strokeRoundedLocation01,
                     color: AppColors.roseDanger,
                   ),
                   title: const Text(
@@ -719,8 +721,8 @@ class _HubungiAdminScreenState extends State<HubungiAdminScreen>
                     children: [
                       Row(
                         children: [
-                          const Icon(
-                            Icons.help_outline_rounded,
+                          const AppIcon(
+                            icon: HugeIcons.strokeRoundedHelpCircle,
                             size: 16,
                             color: Color(0xFF10B981),
                           ),
@@ -775,8 +777,8 @@ class _HubungiAdminScreenState extends State<HubungiAdminScreen>
           padding: const EdgeInsets.all(32),
           children: [
             const SizedBox(height: 60),
-            Icon(
-              Icons.inbox_rounded,
+            AppIcon(
+              icon: HugeIcons.strokeRoundedInbox,
               size: 64,
               color: Colors.grey.withValues(alpha: 0.5),
             ),
@@ -916,8 +918,8 @@ class _HubungiAdminScreenState extends State<HubungiAdminScreen>
                         children: [
                           Row(
                             children: [
-                              Icon(
-                                Icons.admin_panel_settings_rounded,
+                              AppIcon(
+                                icon: HugeIcons.strokeRoundedUserShield01,
                                 size: 14,
                                 color: isDark
                                     ? AppColors.primaryDark

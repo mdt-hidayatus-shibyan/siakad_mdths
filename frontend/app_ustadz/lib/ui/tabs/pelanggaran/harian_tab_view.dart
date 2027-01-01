@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_helper.dart';
@@ -115,7 +117,7 @@ class _HarianTabViewState extends State<HarianTabView> {
               children: [
                 IconButton(
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.chevron_left_rounded),
+                  icon: const AppIcon(icon: HugeIcons.strokeRoundedArrowLeft01),
                   onPressed: () => _shiftDate(-1),
                 ),
                 GestureDetector(
@@ -123,8 +125,8 @@ class _HarianTabViewState extends State<HarianTabView> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.calendar_today_rounded,
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedCalendar01,
                         size: 15,
                         color: isDark
                             ? AppColors.primaryDark
@@ -143,7 +145,7 @@ class _HarianTabViewState extends State<HarianTabView> {
                 ),
                 IconButton(
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.chevron_right_rounded),
+                  icon: const AppIcon(icon: HugeIcons.strokeRoundedArrowRight01),
                   onPressed: () => _shiftDate(1),
                 ),
               ],
@@ -326,8 +328,8 @@ class _HarianTabViewState extends State<HarianTabView> {
               padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
               child: Column(
                 children: [
-                  Icon(
-                    Icons.verified_user_rounded,
+                  AppIcon(
+                    icon: HugeIcons.strokeRoundedSecurityCheck,
                     size: 48,
                     color: AppColors.primaryLight.withValues(alpha: 0.6),
                   ),
@@ -557,8 +559,8 @@ class _HarianTabViewState extends State<HarianTabView> {
                               horizontal: 4,
                               vertical: 2,
                             ),
-                            child: Icon(
-                              Icons.delete_outline_rounded,
+                            child: AppIcon(
+                              icon: HugeIcons.strokeRoundedDelete02,
                               size: 16,
                               color: Color(0xFFF43F5E),
                             ),
@@ -583,7 +585,7 @@ class _HarianTabViewState extends State<HarianTabView> {
               borderRadius: BorderRadius.circular(18),
             ),
             elevation: 3,
-            icon: const Icon(Icons.add_rounded, size: 22),
+            icon: const AppIcon(icon: HugeIcons.strokeRoundedAdd01, size: 22),
             label: const Text(
               'Catat Kasus',
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),

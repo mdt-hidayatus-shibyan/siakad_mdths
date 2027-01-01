@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -155,8 +157,8 @@ class _LaporanPelanggaranScreenState extends State<LaporanPelanggaranScreen>
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              Icons.meeting_room_rounded,
+                            AppIcon(
+                              icon: HugeIcons.strokeRoundedDoor01,
                               size: 14,
                               color: primary,
                             ),
@@ -174,7 +176,7 @@ class _LaporanPelanggaranScreenState extends State<LaporanPelanggaranScreen>
                                 color: primary,
                               ),
                             ),
-                            const Icon(Icons.arrow_drop_down_rounded, size: 16),
+                            const AppIcon(icon: HugeIcons.strokeRoundedArrowDown01, size: 16),
                           ],
                         ),
                       ),
@@ -295,13 +297,13 @@ class _LaporanPelanggaranScreenState extends State<LaporanPelanggaranScreen>
               items: const [
                 SegmentedTabItem(
                   label: 'Leaderboard',
-                  activeIcon: Icons.leaderboard_rounded,
-                  inactiveIcon: Icons.leaderboard_outlined,
+                  activeIcon: HugeIcons.strokeRoundedRanking,
+                  inactiveIcon: HugeIcons.strokeRoundedRanking,
                 ),
                 SegmentedTabItem(
                   label: 'Riwayat Log Kasus',
-                  activeIcon: Icons.history_edu_rounded,
-                  inactiveIcon: Icons.history_edu_outlined,
+                  activeIcon: HugeIcons.strokeRoundedCertificate01,
+                  inactiveIcon: HugeIcons.strokeRoundedCertificate01,
                 ),
               ],
               onTabChanged: (idx) {
@@ -319,10 +321,10 @@ class _LaporanPelanggaranScreenState extends State<LaporanPelanggaranScreen>
                 controller: _searchController,
                 decoration: InputDecoration(
                   hintText: 'Cari nama santri atau NISM...',
-                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                  prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedSearch01, size: 20),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear_rounded, size: 18),
+                          icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, size: 18),
                           onPressed: () => _searchController.clear(),
                         )
                       : null,

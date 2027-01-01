@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/haptic_helper.dart';
@@ -143,8 +145,8 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
                           : AppColors.primaryContainerLight,
                       borderRadius: BorderRadius.circular(22),
                     ),
-                    child: Icon(
-                      Icons.lock_reset_rounded,
+                    child: AppIcon(
+                      icon: HugeIcons.strokeRoundedSquareLockPassword,
                       size: 38,
                       color: isDark
                           ? AppColors.primaryDark
@@ -196,12 +198,12 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
                         obscureText: _obscureNew,
                         decoration: InputDecoration(
                           hintText: 'Minimal 6 karakter',
-                          prefixIcon: const Icon(Icons.lock_outline_rounded),
+                          prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedSquareLock02),
                           suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscureNew
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
+                            icon: AppIcon(
+                              icon: _obscureNew
+                                  ? HugeIcons.strokeRoundedView
+                                  : HugeIcons.strokeRoundedViewOff,
                             ),
                             onPressed: () =>
                                 setState(() => _obscureNew = !_obscureNew),
@@ -230,12 +232,12 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
                         obscureText: _obscureConfirm,
                         decoration: InputDecoration(
                           hintText: 'Ketik ulang kata sandi baru',
-                          prefixIcon: const Icon(Icons.lock_reset_rounded),
+                          prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedSquareLockPassword),
                           suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscureConfirm
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
+                            icon: AppIcon(
+                              icon: _obscureConfirm
+                                  ? HugeIcons.strokeRoundedView
+                                  : HugeIcons.strokeRoundedViewOff,
                             ),
                             onPressed: () => setState(
                               () => _obscureConfirm = !_obscureConfirm,
@@ -298,7 +300,7 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
                                       ),
                                     ),
                                     SizedBox(width: 8),
-                                    Icon(Icons.check_rounded, size: 20),
+                                    AppIcon(icon: HugeIcons.strokeRoundedTick02, size: 20),
                                   ],
                                 ),
                         ),

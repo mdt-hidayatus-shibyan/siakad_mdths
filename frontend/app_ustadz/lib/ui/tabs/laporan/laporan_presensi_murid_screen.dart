@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -134,7 +136,7 @@ class _LaporanPresensiMuridScreenState
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.tune_rounded, size: 16, color: primary),
+                      AppIcon(icon: HugeIcons.strokeRoundedPreferenceHorizontal, size: 16, color: primary),
                       const SizedBox(width: 6),
                       Text(
                         data?.isWaliRuangan == false
@@ -157,7 +159,7 @@ class _LaporanPresensiMuridScreenState
                       isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: 'Ruangan Kelas',
-                        prefixIcon: Icon(Icons.meeting_room_rounded, size: 18),
+                        prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedDoor01, size: 18),
                         contentPadding: EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 10,
@@ -193,7 +195,7 @@ class _LaporanPresensiMuridScreenState
                     isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Pilih Semester',
-                      prefixIcon: Icon(Icons.date_range_rounded, size: 18),
+                      prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedDateTime, size: 18),
                       contentPadding: EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 10,
@@ -258,8 +260,8 @@ class _LaporanPresensiMuridScreenState
                             ? const Color(0xFF94A3B8)
                             : const Color(0xFF64748B),
                       ),
-                      prefixIcon: const Icon(
-                        Icons.calendar_month_rounded,
+                      prefixIcon: const AppIcon(
+                        icon: HugeIcons.strokeRoundedCalendar03,
                         size: 18,
                       ),
                       contentPadding: const EdgeInsets.symmetric(
@@ -462,8 +464,8 @@ class _LaporanPresensiMuridScreenState
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(
-                              Icons.people_alt_rounded,
+                            AppIcon(
+                              icon: HugeIcons.strokeRoundedUserMultiple,
                               size: 16,
                               color: primary,
                             ),
@@ -479,8 +481,8 @@ class _LaporanPresensiMuridScreenState
                               ),
                             ),
                             const SizedBox(width: 4),
-                            Icon(
-                              Icons.arrow_forward_rounded,
+                            AppIcon(
+                              icon: HugeIcons.strokeRoundedArrowRight02,
                               size: 14,
                               color: primary,
                             ),
@@ -499,8 +501,8 @@ class _LaporanPresensiMuridScreenState
               children: [
                 Row(
                   children: [
-                    Icon(
-                      Icons.calendar_view_week_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedCalendar02,
                       size: 18,
                       color: primary,
                     ),
@@ -534,10 +536,10 @@ class _LaporanPresensiMuridScreenState
               controller: _searchController,
               decoration: InputDecoration(
                 hintText: 'Cari mata pelajaran atau pengajar...',
-                prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedSearch01, size: 20),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.clear_rounded, size: 18),
+                        icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, size: 18),
                         onPressed: () => _searchController.clear(),
                       )
                     : null,
@@ -721,8 +723,8 @@ class _LaporanPresensiMuridScreenState
                                   ),
                                 ),
                                 const SizedBox(width: 3),
-                                Icon(
-                                  Icons.arrow_forward_ios_rounded,
+                                AppIcon(
+                                  icon: HugeIcons.strokeRoundedArrowRight01,
                                   size: 11,
                                   color: primary,
                                 ),

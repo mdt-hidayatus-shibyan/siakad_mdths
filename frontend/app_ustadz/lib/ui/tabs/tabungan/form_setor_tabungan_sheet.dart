@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_helper.dart';
@@ -146,8 +148,8 @@ class _FormSetorTabunganSheetState extends State<FormSetorTabunganSheet> {
                       : AppColors.primaryContainerLight,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: Icon(
-                  Icons.account_balance_wallet_rounded,
+                child: AppIcon(
+                  icon: HugeIcons.strokeRoundedWallet01,
                   color: isDark
                       ? AppColors.primaryDark
                       : AppColors.primaryLight,
@@ -320,8 +322,8 @@ class _FormSetorTabunganSheetState extends State<FormSetorTabunganSheet> {
                     ),
                     child: Row(
                       children: [
-                        Icon(
-                          Icons.calendar_today_rounded,
+                        AppIcon(
+                          icon: HugeIcons.strokeRoundedCalendar01,
                           size: 16,
                           color: AppColors.primaryLight,
                         ),

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -63,7 +65,7 @@ class _PengaturanIzinScreenState extends State<PengaturanIzinScreen>
           SnackBar(
             content: const Row(
               children: [
-                Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+                AppIcon(icon: HugeIcons.strokeRoundedCheckmarkCircle02, color: Colors.white, size: 20),
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -89,7 +91,7 @@ class _PengaturanIzinScreenState extends State<PengaturanIzinScreen>
           SnackBar(
             content: const Row(
               children: [
-                Icon(Icons.info_outline_rounded, color: Colors.white, size: 20),
+                AppIcon(icon: HugeIcons.strokeRoundedInformationCircle, color: Colors.white, size: 20),
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -192,10 +194,10 @@ class _PengaturanIzinScreenState extends State<PengaturanIzinScreen>
                         color: Colors.white.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: Icon(
-                        allGranted
-                            ? Icons.verified_rounded
-                            : Icons.bolt_rounded,
+                      child: AppIcon(
+                        icon: allGranted
+                            ? HugeIcons.strokeRoundedCheckmarkBadge01
+                            : HugeIcons.strokeRoundedZap,
                         color: Colors.white,
                         size: 28,
                       ),
@@ -239,17 +241,17 @@ class _PengaturanIzinScreenState extends State<PengaturanIzinScreen>
                   runSpacing: 8,
                   children: [
                     _buildStatusBadge(
-                      icon: Icons.notifications_active_rounded,
+                      icon: HugeIcons.strokeRoundedNotification02,
                       label: 'Notifikasi',
                       isGranted: notifGranted,
                     ),
                     _buildStatusBadge(
-                      icon: Icons.battery_charging_full_rounded,
+                      icon: HugeIcons.strokeRoundedBatteryCharging01,
                       label: 'Baterai Latar',
                       isGranted: batteryGranted,
                     ),
                     _buildStatusBadge(
-                      icon: Icons.alarm_on_rounded,
+                      icon: HugeIcons.strokeRoundedAlarmClockCheck,
                       label: 'Alarm Tepat Waktu',
                       isGranted: exactAlarmGranted,
                     ),
@@ -284,10 +286,10 @@ class _PengaturanIzinScreenState extends State<PengaturanIzinScreen>
                               ),
                             ),
                           )
-                        : Icon(
-                            allGranted
-                                ? Icons.refresh_rounded
-                                : Icons.touch_app_rounded,
+                        : AppIcon(
+                            icon: allGranted
+                                ? HugeIcons.strokeRoundedRefresh
+                                : HugeIcons.strokeRoundedTouch01,
                             size: 19,
                             color: primary,
                           ),
@@ -322,7 +324,7 @@ class _PengaturanIzinScreenState extends State<PengaturanIzinScreen>
             context: context,
             isDark: isDark,
             primary: primary,
-            icon: Icons.notifications_active_rounded,
+            icon: HugeIcons.strokeRoundedNotification02,
             isGranted: notifGranted,
             title: '1. Izin Notifikasi (Push & Lock Screen)',
             subtitle: 'Untuk memunculkan bel & pengumuman di layar HP',
@@ -335,8 +337,8 @@ class _PengaturanIzinScreenState extends State<PengaturanIzinScreen>
               isGranted: notifGranted,
               activeLabel: 'Pengaturan Notifikasi (Aktif)',
               inactiveLabel: 'Buka Pengaturan Notifikasi HP',
-              activeIcon: Icons.check_circle_outline_rounded,
-              inactiveIcon: Icons.notifications_outlined,
+              activeIcon: HugeIcons.strokeRoundedCheckmarkCircle01,
+              inactiveIcon: HugeIcons.strokeRoundedNotification01,
               onPressed: () => bell.openNotificationSettings(),
             ),
           ),
@@ -347,7 +349,7 @@ class _PengaturanIzinScreenState extends State<PengaturanIzinScreen>
             context: context,
             isDark: isDark,
             primary: primary,
-            icon: Icons.battery_charging_full_rounded,
+            icon: HugeIcons.strokeRoundedBatteryCharging01,
             isGranted: batteryGranted,
             title: '2. Pembebasan Hemat Daya Baterai',
             subtitle: 'Mencegah sistem Android mematikan alarm saat HP tidur',
@@ -360,8 +362,8 @@ class _PengaturanIzinScreenState extends State<PengaturanIzinScreen>
               isGranted: batteryGranted,
               activeLabel: 'Hemat Daya Bebas (Optimal)',
               inactiveLabel: 'Bebaskan Batasan Baterai (1-Klik)',
-              activeIcon: Icons.check_circle_outline_rounded,
-              inactiveIcon: Icons.bolt_rounded,
+              activeIcon: HugeIcons.strokeRoundedCheckmarkCircle01,
+              inactiveIcon: HugeIcons.strokeRoundedZap,
               inactiveColor: AppColors.amberAccent,
               onPressed: () => bell.requestBatteryExemption(),
             ),
@@ -373,7 +375,7 @@ class _PengaturanIzinScreenState extends State<PengaturanIzinScreen>
             context: context,
             isDark: isDark,
             primary: primary,
-            icon: Icons.alarm_on_rounded,
+            icon: HugeIcons.strokeRoundedAlarmClockCheck,
             isGranted: exactAlarmGranted,
             title: '3. Izin Alarm & Pengingat (Exact Alarms)',
             subtitle:
@@ -387,8 +389,8 @@ class _PengaturanIzinScreenState extends State<PengaturanIzinScreen>
               isGranted: exactAlarmGranted,
               activeLabel: 'Izin Alarm Tepat Waktu (Aktif)',
               inactiveLabel: 'Buka Izin Alarm & Pengingat',
-              activeIcon: Icons.check_circle_outline_rounded,
-              inactiveIcon: Icons.settings_suggest_rounded,
+              activeIcon: HugeIcons.strokeRoundedCheckmarkCircle01,
+              inactiveIcon: HugeIcons.strokeRoundedSettings02,
               onPressed: () => bell.openExactAlarmSettings(),
             ),
           ),
@@ -399,7 +401,7 @@ class _PengaturanIzinScreenState extends State<PengaturanIzinScreen>
             context: context,
             isDark: isDark,
             primary: primary,
-            icon: Icons.power_settings_new_rounded,
+            icon: HugeIcons.strokeRoundedPowerService,
             title: '4. Mulai Otomatis (Autostart)',
             subtitle: 'Khusus HP Xiaomi, Oppo, Realme & Vivo',
             description:
@@ -421,7 +423,7 @@ class _PengaturanIzinScreenState extends State<PengaturanIzinScreen>
                 HapticHelper.light();
                 bell.openAppSettings();
               },
-              icon: const Icon(Icons.open_in_new_rounded, size: 16),
+              icon: const AppIcon(icon: HugeIcons.strokeRoundedLinkSquare02, size: 16),
               label: const Text(
                 'Buka Setelan Info Aplikasi',
                 style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
@@ -452,8 +454,8 @@ class _PengaturanIzinScreenState extends State<PengaturanIzinScreen>
                 HapticHelper.light();
                 bell.openAppSettings();
               },
-              icon: Icon(
-                Icons.settings_rounded,
+              icon: AppIcon(
+                icon: HugeIcons.strokeRoundedSettings01,
                 size: 18,
                 color: isDark ? primary : onPrimaryContainer,
               ),
@@ -475,7 +477,7 @@ class _PengaturanIzinScreenState extends State<PengaturanIzinScreen>
   }
 
   Widget _buildStatusBadge({
-    required IconData icon,
+    required List<List<dynamic>> icon,
     required String label,
     required bool isGranted,
   }) {
@@ -494,10 +496,10 @@ class _PengaturanIzinScreenState extends State<PengaturanIzinScreen>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            isGranted
-                ? Icons.check_circle_rounded
-                : Icons.error_outline_rounded,
+          AppIcon(
+            icon: isGranted
+                ? HugeIcons.strokeRoundedCheckmarkCircle02
+                : HugeIcons.strokeRoundedAlertCircle,
             size: 14,
             color: isGranted ? Colors.white : AppColors.amberAccent,
           ),
@@ -519,7 +521,7 @@ class _PengaturanIzinScreenState extends State<PengaturanIzinScreen>
     required BuildContext context,
     required bool isDark,
     required Color primary,
-    required IconData icon,
+    required List<List<dynamic>> icon,
     required String title,
     required String subtitle,
     required String description,
@@ -548,8 +550,8 @@ class _PengaturanIzinScreenState extends State<PengaturanIzinScreen>
                         : AppColors.amberAccent.withValues(alpha: 0.35),
                   ),
                 ),
-                child: Icon(
-                  isGranted == true ? Icons.check_circle_rounded : icon,
+                child: AppIcon(
+                  icon: isGranted == true ? HugeIcons.strokeRoundedCheckmarkCircle02 : icon,
                   color: isGranted == true
                       ? (isDark ? AppColors.hadirTextDark : AppColors.hadirTextLight)
                       : AppColors.amberAccent,
@@ -642,8 +644,8 @@ class _PengaturanIzinScreenState extends State<PengaturanIzinScreen>
     required bool isGranted,
     required String activeLabel,
     required String inactiveLabel,
-    required IconData activeIcon,
-    required IconData inactiveIcon,
+    required List<List<dynamic>> activeIcon,
+    required List<List<dynamic>> inactiveIcon,
     required VoidCallback onPressed,
     Color? inactiveColor,
   }) {
@@ -665,7 +667,7 @@ class _PengaturanIzinScreenState extends State<PengaturanIzinScreen>
           HapticHelper.light();
           onPressed();
         },
-        icon: Icon(activeIcon, size: 16),
+        icon: AppIcon(icon: activeIcon, size: 16),
         label: Text(
           activeLabel,
           style: const TextStyle(
@@ -690,7 +692,7 @@ class _PengaturanIzinScreenState extends State<PengaturanIzinScreen>
         HapticHelper.light();
         onPressed();
       },
-      icon: Icon(inactiveIcon, size: 16),
+      icon: AppIcon(icon: inactiveIcon, size: 16),
       label: Text(
         inactiveLabel,
         style: const TextStyle(

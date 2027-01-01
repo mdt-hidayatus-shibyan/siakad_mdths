@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
@@ -152,10 +154,10 @@ class _PresensiTabState extends State<PresensiTab>
                 width: 1.5,
               ),
             ),
-            child: Icon(
-              isImni
-                  ? Icons.school_rounded
-                  : Icons.assignment_turned_in_rounded,
+            child: AppIcon(
+              icon: isImni
+                  ? HugeIcons.strokeRoundedGraduationCap
+                  : HugeIcons.strokeRoundedTaskDone01,
               size: 40,
               color: accentColor,
             ),
@@ -223,7 +225,7 @@ class _PresensiTabState extends State<PresensiTab>
                   builder: (_) => const PresensiImniScreen(),
                 );
               },
-              icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+              icon: const AppIcon(icon: HugeIcons.strokeRoundedArrowRight02, size: 16),
               label: const Text('Buka Presensi IMNI'),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.amberAccent,
@@ -249,8 +251,8 @@ class _PresensiTabState extends State<PresensiTab>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
-                    Icons.lock_outline_rounded,
+                  const AppIcon(
+                    icon: HugeIcons.strokeRoundedSquareLock02,
                     size: 16,
                     color: Colors.redAccent,
                   ),
@@ -314,8 +316,8 @@ class _PresensiTabState extends State<PresensiTab>
         ),
         child: Row(
           children: [
-            Icon(
-              isImni ? Icons.school_rounded : Icons.assignment_turned_in_rounded,
+            AppIcon(
+              icon: isImni ? HugeIcons.strokeRoundedGraduationCap : HugeIcons.strokeRoundedTaskDone01,
               size: 14,
               color: accentColor,
             ),
@@ -355,8 +357,8 @@ class _PresensiTabState extends State<PresensiTab>
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
-                      Icons.lock_outline_rounded,
+                    const AppIcon(
+                      icon: HugeIcons.strokeRoundedSquareLock02,
                       size: 11,
                       color: Colors.redAccent,
                     ),
@@ -444,8 +446,8 @@ class _PresensiTabState extends State<PresensiTab>
                 width: 1.5,
               ),
             ),
-            child: const Icon(
-              Icons.lock_person_rounded,
+            child: const AppIcon(
+              icon: HugeIcons.strokeRoundedUserLock01,
               size: 40,
               color: AppColors.amberAccent,
             ),
@@ -506,8 +508,8 @@ class _PresensiTabState extends State<PresensiTab>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  Icons.info_outline_rounded,
+                const AppIcon(
+                  icon: HugeIcons.strokeRoundedInformationCircle,
                   size: 16,
                   color: Colors.redAccent,
                 ),
@@ -558,16 +560,16 @@ class _PresensiTabState extends State<PresensiTab>
             },
             items: [
               SegmentedTabItem(
-                activeIcon: Icons.people_alt_rounded,
-                inactiveIcon: Icons.people_alt_outlined,
+                activeIcon: HugeIcons.strokeRoundedUserMultiple,
+                inactiveIcon: HugeIcons.strokeRoundedUserMultiple,
                 label: 'Presensi Murid',
                 activeColor: isDark
                     ? AppColors.primaryDark
                     : AppColors.primaryLight,
               ),
               SegmentedTabItem(
-                activeIcon: Icons.badge_rounded,
-                inactiveIcon: Icons.badge_outlined,
+                activeIcon: HugeIcons.strokeRoundedIdentityCard,
+                inactiveIcon: HugeIcons.strokeRoundedIdentityCard,
                 label: 'Presensi Ustadz',
                 activeColor: isDark
                     ? AppColors.primaryDark
@@ -613,7 +615,7 @@ class _PresensiTabState extends State<PresensiTab>
                           children: [
                             IconButton(
                               visualDensity: VisualDensity.compact,
-                              icon: const Icon(Icons.chevron_left_rounded),
+                              icon: const AppIcon(icon: HugeIcons.strokeRoundedArrowLeft01),
                               onPressed: () => _shiftDateMurid(-1),
                             ),
                             GestureDetector(
@@ -621,8 +623,8 @@ class _PresensiTabState extends State<PresensiTab>
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
-                                    Icons.calendar_today_rounded,
+                                  AppIcon(
+                                    icon: HugeIcons.strokeRoundedCalendar01,
                                     size: 15,
                                     color: isDark
                                         ? AppColors.primaryDark
@@ -643,7 +645,7 @@ class _PresensiTabState extends State<PresensiTab>
                             ),
                             IconButton(
                               visualDensity: VisualDensity.compact,
-                              icon: const Icon(Icons.chevron_right_rounded),
+                              icon: const AppIcon(icon: HugeIcons.strokeRoundedArrowRight01),
                               onPressed: () => _shiftDateMurid(1),
                             ),
                           ],
@@ -688,8 +690,8 @@ class _PresensiTabState extends State<PresensiTab>
                                           ),
                                     borderRadius: BorderRadius.circular(14),
                                   ),
-                                  child: Icon(
-                                    Icons.swap_horiz_rounded,
+                                  child: AppIcon(
+                                    icon: HugeIcons.strokeRoundedArrowDataTransferHorizontal,
                                     size: 20,
                                     color: isDark
                                         ? AppColors.primaryDark
@@ -726,8 +728,8 @@ class _PresensiTabState extends State<PresensiTab>
                                     ],
                                   ),
                                 ),
-                                Icon(
-                                  Icons.chevron_right_rounded,
+                                AppIcon(
+                                  icon: HugeIcons.strokeRoundedArrowRight01,
                                   size: 20,
                                   color: isDark
                                       ? AppColors.primaryDark
@@ -773,8 +775,8 @@ class _PresensiTabState extends State<PresensiTab>
                                         ),
                                   borderRadius: BorderRadius.circular(14),
                                 ),
-                                child: Icon(
-                                  Icons.celebration_rounded,
+                                child: AppIcon(
+                                  icon: HugeIcons.strokeRoundedParty,
                                   size: 22,
                                   color: isDark
                                       ? AppColors.primaryDark
@@ -944,8 +946,8 @@ class _PresensiTabState extends State<PresensiTab>
                                     width: 1.5,
                                   ),
                                 ),
-                                child: const Icon(
-                                  Icons.beach_access_rounded,
+                                child: const AppIcon(
+                                  icon: HugeIcons.strokeRoundedBeach,
                                   size: 40,
                                   color: AppColors.amberAccent,
                                 ),
@@ -1000,8 +1002,8 @@ class _PresensiTabState extends State<PresensiTab>
                               const SizedBox(height: 20),
                               OutlinedButton.icon(
                                 onPressed: () => _pickDateMurid(context),
-                                icon: const Icon(
-                                  Icons.edit_calendar_rounded,
+                                icon: const AppIcon(
+                                  icon: HugeIcons.strokeRoundedCalendarSetting01,
                                   size: 16,
                                 ),
                                 label: const Text('Pilih Tanggal Lain'),
@@ -1333,8 +1335,8 @@ class _PresensiTabState extends State<PresensiTab>
                                               ),
                                               child: Row(
                                                 children: [
-                                                  const Icon(
-                                                    Icons.info_outline_rounded,
+                                                  const AppIcon(
+                                                    icon: HugeIcons.strokeRoundedInformationCircle,
                                                     size: 14,
                                                     color:
                                                         AppColors.amberAccent,
@@ -1478,11 +1480,10 @@ class _PresensiTabState extends State<PresensiTab>
                                                     );
                                                   }
                                                 },
-                                                icon: Icon(
-                                                  sesi.sudahAbsen
-                                                      ? Icons.edit_note_rounded
-                                                      : Icons
-                                                            .how_to_reg_rounded,
+                                                icon: AppIcon(
+                                                  icon: sesi.sudahAbsen
+                                                      ? HugeIcons.strokeRoundedNoteEdit
+                                                      : HugeIcons.strokeRoundedUserCheck01,
                                                   size: 18,
                                                 ),
                                                 label: Text(
@@ -1540,7 +1541,7 @@ class _PresensiTabState extends State<PresensiTab>
                           children: [
                             IconButton(
                               visualDensity: VisualDensity.compact,
-                              icon: const Icon(Icons.chevron_left_rounded),
+                              icon: const AppIcon(icon: HugeIcons.strokeRoundedArrowLeft01),
                               onPressed: () => _shiftDateUstadz(-1),
                             ),
                             GestureDetector(
@@ -1548,8 +1549,8 @@ class _PresensiTabState extends State<PresensiTab>
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
-                                    Icons.calendar_today_rounded,
+                                  AppIcon(
+                                    icon: HugeIcons.strokeRoundedCalendar01,
                                     size: 15,
                                     color: isDark
                                         ? AppColors.primaryDark
@@ -1570,7 +1571,7 @@ class _PresensiTabState extends State<PresensiTab>
                             ),
                             IconButton(
                               visualDensity: VisualDensity.compact,
-                              icon: const Icon(Icons.chevron_right_rounded),
+                              icon: const AppIcon(icon: HugeIcons.strokeRoundedArrowRight01),
                               onPressed: () => _shiftDateUstadz(1),
                             ),
                           ],
@@ -1615,8 +1616,8 @@ class _PresensiTabState extends State<PresensiTab>
                                           ),
                                     borderRadius: BorderRadius.circular(14),
                                   ),
-                                  child: Icon(
-                                    Icons.swap_horiz_rounded,
+                                  child: AppIcon(
+                                    icon: HugeIcons.strokeRoundedArrowDataTransferHorizontal,
                                     size: 20,
                                     color: isDark
                                         ? AppColors.primaryDark
@@ -1653,8 +1654,8 @@ class _PresensiTabState extends State<PresensiTab>
                                     ],
                                   ),
                                 ),
-                                Icon(
-                                  Icons.chevron_right_rounded,
+                                AppIcon(
+                                  icon: HugeIcons.strokeRoundedArrowRight01,
                                   size: 20,
                                   color: isDark
                                       ? AppColors.primaryDark
@@ -1700,8 +1701,8 @@ class _PresensiTabState extends State<PresensiTab>
                                         ),
                                   borderRadius: BorderRadius.circular(14),
                                 ),
-                                child: Icon(
-                                  Icons.badge_rounded,
+                                child: AppIcon(
+                                  icon: HugeIcons.strokeRoundedIdentityCard,
                                   size: 22,
                                   color: isDark
                                       ? AppColors.primaryDark
@@ -1876,8 +1877,8 @@ class _PresensiTabState extends State<PresensiTab>
                                     width: 1.5,
                                   ),
                                 ),
-                                child: const Icon(
-                                  Icons.beach_access_rounded,
+                                child: const AppIcon(
+                                  icon: HugeIcons.strokeRoundedBeach,
                                   size: 40,
                                   color: AppColors.amberAccent,
                                 ),
@@ -2237,8 +2238,8 @@ class _PresensiTabState extends State<PresensiTab>
                                               ),
                                               child: Row(
                                                 children: [
-                                                  const Icon(
-                                                    Icons.info_outline_rounded,
+                                                  const AppIcon(
+                                                    icon: HugeIcons.strokeRoundedInformationCircle,
                                                     size: 14,
                                                     color:
                                                         AppColors.amberAccent,
@@ -2420,8 +2421,8 @@ class _PresensiTabState extends State<PresensiTab>
                                                           );
                                                         }
                                                       },
-                                                      icon: const Icon(
-                                                        Icons.touch_app_rounded,
+                                                      icon: const AppIcon(
+                                                        icon: HugeIcons.strokeRoundedTouch01,
                                                         size: 18,
                                                       ),
                                                       label: Text(
@@ -2466,8 +2467,8 @@ class _PresensiTabState extends State<PresensiTab>
                                                         context,
                                                         sesi,
                                                       ),
-                                                  icon: const Icon(
-                                                    Icons.edit_note_rounded,
+                                                  icon: const AppIcon(
+                                                    icon: HugeIcons.strokeRoundedNoteEdit,
                                                     size: 18,
                                                   ),
                                                   label: const Text(

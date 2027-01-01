@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -51,8 +53,8 @@ class LaporanRuanganScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: primary.withValues(alpha: 0.3)),
                   ),
-                  child: Icon(
-                    Icons.admin_panel_settings_rounded,
+                  child: AppIcon(
+                    icon: HugeIcons.strokeRoundedUserShield01,
                     size: 24,
                     color: primary,
                   ),
@@ -148,7 +150,7 @@ class LaporanRuanganScreen extends StatelessWidget {
             context: context,
             isDark: isDark,
             primary: primary,
-            icon: Icons.how_to_reg_rounded,
+            icon: HugeIcons.strokeRoundedUserCheck01,
             badgeText: 'Kehadiran Murid',
             title: 'Presensi Murid',
             subtitle:
@@ -172,7 +174,7 @@ class LaporanRuanganScreen extends StatelessWidget {
             context: context,
             isDark: isDark,
             primary: primary,
-            icon: Icons.badge_rounded,
+            icon: HugeIcons.strokeRoundedIdentityCard,
             badgeText: 'Jam Mengajar',
             title: 'Presensi Ustadz',
             subtitle:
@@ -197,7 +199,7 @@ class LaporanRuanganScreen extends StatelessWidget {
             context: context,
             isDark: isDark,
             primary: primary,
-            icon: Icons.assessment_rounded,
+            icon: HugeIcons.strokeRoundedAnalyticsUp,
             badgeText: 'Leger & Nilai',
             title: 'Laporan Ujian',
             subtitle:
@@ -219,7 +221,7 @@ class LaporanRuanganScreen extends StatelessWidget {
             context: context,
             isDark: isDark,
             primary: primary,
-            icon: Icons.rule_folder_rounded,
+            icon: HugeIcons.strokeRoundedFolderCheck,
             badgeText: 'Buku Kasus',
             title: 'Laporan Pelanggaran',
             subtitle:
@@ -241,7 +243,7 @@ class LaporanRuanganScreen extends StatelessWidget {
             context: context,
             isDark: isDark,
             primary: primary,
-            icon: Icons.military_tech_rounded,
+            icon: HugeIcons.strokeRoundedMedal01,
             badgeText: 'Kenaikan & Kelulusan',
             title: 'Kenaikan Kelas',
             subtitle:
@@ -268,7 +270,7 @@ class LaporanRuanganScreen extends StatelessWidget {
     required BuildContext context,
     required bool isDark,
     required Color primary,
-    required IconData icon,
+    required List<List<dynamic>> icon,
     required String badgeText,
     required String title,
     required String subtitle,
@@ -292,7 +294,7 @@ class LaporanRuanganScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: primary.withValues(alpha: 0.35)),
                 ),
-                child: Center(child: Icon(icon, size: 24, color: primary)),
+                child: Center(child: AppIcon(icon: icon, size: 24, color: primary)),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -353,8 +355,8 @@ class LaporanRuanganScreen extends StatelessWidget {
               const SizedBox(width: 6),
               Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: Icon(
-                  Icons.chevron_right_rounded,
+                child: AppIcon(
+                  icon: HugeIcons.strokeRoundedArrowRight01,
                   size: 20,
                   color: isDark
                       ? const Color(0xFF64748B)

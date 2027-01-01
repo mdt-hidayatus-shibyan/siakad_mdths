@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_helper.dart';
@@ -73,7 +75,7 @@ class _DetailTabunganScreenState extends State<DetailTabunganScreen> {
             rekening?.namaNasabah ?? widget.initialNama ?? 'Detail Tabungan',
         actions: [
           CircularIconButton(
-            icon: Icons.refresh_rounded,
+            icon: HugeIcons.strokeRoundedRefresh,
             tooltip: 'Segarkan Data',
             iconColor: isDark ? AppColors.primaryDark : AppColors.primaryLight,
             onPressed: () {
@@ -95,7 +97,7 @@ class _DetailTabunganScreenState extends State<DetailTabunganScreen> {
               foregroundColor: isDark
                   ? AppColors.onPrimaryDark
                   : AppColors.onPrimaryLight,
-              icon: const Icon(Icons.add_card_rounded),
+              icon: const AppIcon(icon: HugeIcons.strokeRoundedCreditCardAdd),
               label: const Text(
                 'Setor Tunai',
                 style: TextStyle(fontWeight: FontWeight.bold),
@@ -146,7 +148,7 @@ class _DetailTabunganScreenState extends State<DetailTabunganScreen> {
                             isDark
                                 ? AppColors.primaryDark
                                 : AppColors.primaryLight,
-                            Icons.arrow_downward_rounded,
+                            HugeIcons.strokeRoundedArrowDown01,
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -158,7 +160,7 @@ class _DetailTabunganScreenState extends State<DetailTabunganScreen> {
                                 ? const Color(0xFF380C14)
                                 : const Color(0xFFFFE4E6),
                             AppColors.roseDanger,
-                            Icons.arrow_upward_rounded,
+                            HugeIcons.strokeRoundedArrowUp01,
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -172,7 +174,7 @@ class _DetailTabunganScreenState extends State<DetailTabunganScreen> {
                             isDark
                                 ? AppColors.skyBlueAccent
                                 : const Color(0xFF0284C7),
-                            Icons.lock_open_rounded,
+                            HugeIcons.strokeRoundedSquareUnlock01,
                           ),
                         ),
                       ],
@@ -232,8 +234,8 @@ class _DetailTabunganScreenState extends State<DetailTabunganScreen> {
                         child: Center(
                           child: Column(
                             children: [
-                              Icon(
-                                Icons.receipt_long_outlined,
+                              AppIcon(
+                                icon: HugeIcons.strokeRoundedInvoice01,
                                 size: 40,
                                 color: isDark ? Colors.white24 : Colors.black26,
                               ),
@@ -396,7 +398,7 @@ class _DetailTabunganScreenState extends State<DetailTabunganScreen> {
     String value,
     Color bg,
     Color color,
-    IconData icon,
+    List<List<dynamic>> icon,
   ) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
@@ -406,7 +408,7 @@ class _DetailTabunganScreenState extends State<DetailTabunganScreen> {
       ),
       child: Column(
         children: [
-          Icon(icon, size: 18, color: color),
+          AppIcon(icon: icon, size: 18, color: color),
           const SizedBox(height: 4),
           Text(
             title,
@@ -491,10 +493,10 @@ class _DetailTabunganScreenState extends State<DetailTabunganScreen> {
                         : const Color(0xFFFFE4E6)),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(
-              isSetor
-                  ? Icons.arrow_downward_rounded
-                  : Icons.arrow_upward_rounded,
+            child: AppIcon(
+              icon: isSetor
+                  ? HugeIcons.strokeRoundedArrowDown01
+                  : HugeIcons.strokeRoundedArrowUp01,
               size: 20,
               color: isSetor
                   ? (isDark ? AppColors.primaryDark : AppColors.primaryLight)

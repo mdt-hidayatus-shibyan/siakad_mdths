@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
@@ -80,8 +82,8 @@ class _MataPelajaranScreenState extends State<MataPelajaranScreen> {
                         ? const Color(0xFF64748B)
                         : const Color(0xFF94A3B8),
                   ),
-                  prefixIcon: Icon(
-                    Icons.search_rounded,
+                  prefixIcon: AppIcon(
+                    icon: HugeIcons.strokeRoundedSearch01,
                     size: 20,
                     color: isDark
                         ? AppColors.primaryDark
@@ -89,7 +91,7 @@ class _MataPelajaranScreenState extends State<MataPelajaranScreen> {
                   ),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear_rounded, size: 18),
+                          icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, size: 18),
                           onPressed: () {
                             _searchController.clear();
                             akademik.setSearchMapel('');
@@ -233,8 +235,8 @@ class _MataPelajaranScreenState extends State<MataPelajaranScreen> {
                                     : const Color(0xFFE0F2FE),
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              child: Icon(
-                                Icons.menu_book_rounded,
+                              child: AppIcon(
+                                icon: HugeIcons.strokeRoundedBook02,
                                 size: 18,
                                 color: isDark
                                     ? AppColors.skyBlueAccent
@@ -278,8 +280,8 @@ class _MataPelajaranScreenState extends State<MataPelajaranScreen> {
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Icon(
-                                  Icons.auto_stories_rounded,
+                                AppIcon(
+                                  icon: HugeIcons.strokeRoundedBookOpen01,
                                   size: 14,
                                   color: isDark
                                       ? AppColors.amberAccent

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
@@ -295,7 +297,7 @@ class _HomeTabState extends State<HomeTab> {
         SnackBar(
           content: const Row(
             children: [
-              Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
+              AppIcon(icon: HugeIcons.strokeRoundedCheckmarkCircle02, color: Colors.white, size: 18),
               SizedBox(width: 10),
               Text(
                 'Data aplikasi berhasil diperbarui',
@@ -454,8 +456,8 @@ class _HomeTabState extends State<HomeTab> {
                 children: [
                   Row(
                     children: [
-                      Icon(
-                        Icons.campaign_rounded,
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedMegaphone01,
                         size: 19,
                         color: isDark
                             ? AppColors.primaryDark
@@ -486,8 +488,8 @@ class _HomeTabState extends State<HomeTab> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(
-                          Icons.info_outline_rounded,
+                        AppIcon(
+                          icon: HugeIcons.strokeRoundedInformationCircle,
                           size: 18,
                           color: isDark
                               ? const Color(0xFF8D9387)
@@ -525,10 +527,10 @@ class _HomeTabState extends State<HomeTab> {
                 children: [
                   Row(
                     children: [
-                      Icon(
-                        isEventToday
-                            ? Icons.celebration_rounded
-                            : Icons.event_available_rounded,
+                      AppIcon(
+                        icon: isEventToday
+                            ? HugeIcons.strokeRoundedParty
+                            : HugeIcons.strokeRoundedCalendarCheckOut01,
                         size: 19,
                         color: isDark
                             ? AppColors.primaryDark
@@ -594,8 +596,8 @@ class _HomeTabState extends State<HomeTab> {
                               : const Color(0xFFFEF3C7),
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: const Icon(
-                          Icons.beach_access_rounded,
+                        child: const AppIcon(
+                          icon: HugeIcons.strokeRoundedBeach,
                           size: 24,
                           color: AppColors.amberAccent,
                         ),
@@ -655,10 +657,10 @@ class _HomeTabState extends State<HomeTab> {
                                   color: colorScheme.primaryContainer,
                                   borderRadius: BorderRadius.circular(16),
                                 ),
-                                child: Icon(
-                                  isImni
-                                      ? Icons.school_rounded
-                                      : Icons.assignment_turned_in_rounded,
+                                child: AppIcon(
+                                  icon: isImni
+                                      ? HugeIcons.strokeRoundedGraduationCap
+                                      : HugeIcons.strokeRoundedTaskDone01,
                                   size: 24,
                                   color: accentColor,
                                 ),
@@ -725,8 +727,8 @@ class _HomeTabState extends State<HomeTab> {
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(
-                                    Icons.lock_outline_rounded,
+                                  const AppIcon(
+                                    icon: HugeIcons.strokeRoundedSquareLock02,
                                     size: 15,
                                     color: Colors.redAccent,
                                   ),
@@ -817,8 +819,8 @@ class _HomeTabState extends State<HomeTab> {
                                     .withValues(alpha: 0.18),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Icon(
-                            Icons.celebration_rounded,
+                          child: AppIcon(
+                            icon: HugeIcons.strokeRoundedParty,
                             size: 20,
                             color: isDark
                                 ? AppColors.primaryDark
@@ -1021,8 +1023,8 @@ class _HomeTabState extends State<HomeTab> {
                                               : AppColors.primaryLight,
                                         ),
                                       )
-                                    : Icon(
-                                        Icons.refresh_rounded,
+                                    : AppIcon(
+                                        icon: HugeIcons.strokeRoundedRefresh,
                                         size: 18,
                                         color: isDark
                                             ? AppColors.primaryDark
@@ -1076,8 +1078,8 @@ class _HomeTabState extends State<HomeTab> {
                         children: [
                           Row(
                             children: [
-                              Icon(
-                                Icons.push_pin_rounded,
+                              AppIcon(
+                                icon: HugeIcons.strokeRoundedPin,
                                 size: 19,
                                 color: isDark
                                     ? AppColors.primaryDark
@@ -1161,8 +1163,8 @@ class _HomeTabState extends State<HomeTab> {
                       children: [
                         Row(
                           children: [
-                            Icon(
-                              Icons.widgets_rounded,
+                            AppIcon(
+                              icon: HugeIcons.strokeRoundedLayoutGrid,
                               size: 19,
                               color: isDark
                                   ? AppColors.primaryDark
@@ -1183,8 +1185,8 @@ class _HomeTabState extends State<HomeTab> {
                             children: [
                               TextButton.icon(
                                 onPressed: _handleResetMenuPreferences,
-                                icon: const Icon(
-                                  Icons.restart_alt_rounded,
+                                icon: const AppIcon(
+                                  icon: HugeIcons.strokeRoundedRotateClockwise,
                                   size: 16,
                                 ),
                                 label: const Text(
@@ -1202,7 +1204,7 @@ class _HomeTabState extends State<HomeTab> {
                               const SizedBox(width: 4),
                               FilledButton.icon(
                                 onPressed: _toggleCustomizingMenu,
-                                icon: const Icon(Icons.check_rounded, size: 16),
+                                icon: const AppIcon(icon: HugeIcons.strokeRoundedTick02, size: 16),
                                 label: const Text(
                                   'Selesai',
                                   style: TextStyle(fontSize: 12),
@@ -1238,8 +1240,8 @@ class _HomeTabState extends State<HomeTab> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
-                                    Icons.tune_rounded,
+                                  AppIcon(
+                                    icon: HugeIcons.strokeRoundedPreferenceHorizontal,
                                     size: 14,
                                     color: isDark
                                         ? AppColors.primaryDark
@@ -1282,8 +1284,8 @@ class _HomeTabState extends State<HomeTab> {
                         children: [
                           Row(
                             children: [
-                              Icon(
-                                Icons.admin_panel_settings_rounded,
+                              AppIcon(
+                                icon: HugeIcons.strokeRoundedUserShield01,
                                 size: 19,
                                 color: isDark
                                     ? AppColors.primaryDark
@@ -1344,8 +1346,8 @@ class _HomeTabState extends State<HomeTab> {
                         children: [
                           Row(
                             children: [
-                              const Icon(
-                                Icons.stars_rounded,
+                              const AppIcon(
+                                icon: HugeIcons.strokeRoundedSparkles,
                                 size: 19,
                                 color: AppColors.amberAccent,
                               ),
@@ -1403,8 +1405,8 @@ class _HomeTabState extends State<HomeTab> {
                           Expanded(
                             child: Row(
                               children: [
-                                Icon(
-                                  Icons.celebration_rounded,
+                                AppIcon(
+                                  icon: HugeIcons.strokeRoundedParty,
                                   size: 19,
                                   color: Theme.of(context).colorScheme.primary,
                                 ),
@@ -1511,7 +1513,7 @@ class _HomeTabState extends State<HomeTab> {
     return _sortItemsByOrder([
       QuickMenuItemData(
         id: 'kalender',
-        icon: Icons.calendar_month_rounded,
+        icon: HugeIcons.strokeRoundedCalendar03,
         title: 'Kalender',
         shortTitle: 'Kalender',
         subtitle: 'Agenda & Libur',
@@ -1525,7 +1527,7 @@ class _HomeTabState extends State<HomeTab> {
       ),
       QuickMenuItemData(
         id: 'jadwal',
-        icon: Icons.schedule_rounded,
+        icon: HugeIcons.strokeRoundedClock01,
         title: 'Jadwal Pelajaran',
         shortTitle: 'Jadwal',
         subtitle: 'Sesi Pelajaran',
@@ -1539,7 +1541,7 @@ class _HomeTabState extends State<HomeTab> {
       ),
       QuickMenuItemData(
         id: 'mapel',
-        icon: Icons.menu_book_rounded,
+        icon: HugeIcons.strokeRoundedBook02,
         title: 'Mata Pelajaran',
         shortTitle: 'Mapel',
         subtitle: 'Daftar Kurikulum',
@@ -1553,7 +1555,7 @@ class _HomeTabState extends State<HomeTab> {
       ),
       QuickMenuItemData(
         id: 'pelanggaran',
-        icon: Icons.gavel_rounded,
+        icon: HugeIcons.strokeRoundedJusticeScale01,
         title: 'Ref. Pelanggaran',
         shortTitle: 'Pelanggaran',
         subtitle: 'Poin Pelanggaran Murid',
@@ -1567,7 +1569,7 @@ class _HomeTabState extends State<HomeTab> {
       ),
       QuickMenuItemData(
         id: 'catatan',
-        icon: Icons.edit_note_rounded,
+        icon: HugeIcons.strokeRoundedNoteEdit,
         title: 'Catatan Ustadz',
         shortTitle: 'Catatan',
         subtitle: 'Jurnal Harian',
@@ -1581,7 +1583,7 @@ class _HomeTabState extends State<HomeTab> {
       ),
       QuickMenuItemData(
         id: 'pengumuman',
-        icon: Icons.campaign_rounded,
+        icon: HugeIcons.strokeRoundedMegaphone01,
         title: 'Pengumuman',
         shortTitle: 'Info',
         subtitle: 'Informasi Madrasah',
@@ -1595,7 +1597,7 @@ class _HomeTabState extends State<HomeTab> {
       ),
       QuickMenuItemData(
         id: 'laporan',
-        icon: Icons.assessment_rounded,
+        icon: HugeIcons.strokeRoundedAnalyticsUp,
         title: 'Rekap Laporan',
         shortTitle: 'Laporan',
         subtitle: 'Presensi & Nilai',
@@ -1609,7 +1611,7 @@ class _HomeTabState extends State<HomeTab> {
       ),
       QuickMenuItemData(
         id: 'tabungan',
-        icon: Icons.account_balance_wallet_rounded,
+        icon: HugeIcons.strokeRoundedWallet01,
         title: 'Buku Tabungan',
         shortTitle: 'Tabungan',
         subtitle: 'Tabungan Madrasah',
@@ -1624,7 +1626,7 @@ class _HomeTabState extends State<HomeTab> {
       if (isWaliRuangan)
         QuickMenuItemData(
           id: 'badal',
-          icon: Icons.swap_horiz_rounded,
+          icon: HugeIcons.strokeRoundedArrowDataTransferHorizontal,
           title: 'Ustadz Pengganti',
           shortTitle: 'Badal',
           subtitle: 'Tukar Jadwal / Piket',
@@ -1638,7 +1640,7 @@ class _HomeTabState extends State<HomeTab> {
         ),
       QuickMenuItemData(
         id: 'pengingat_bel',
-        icon: Icons.notifications_active_rounded,
+        icon: HugeIcons.strokeRoundedNotification02,
         title: 'Pengingat Bel',
         shortTitle: 'Alarm Bel',
         subtitle: 'Alarm Jam KBM',
@@ -1657,7 +1659,7 @@ class _HomeTabState extends State<HomeTab> {
     return _sortItemsByOrder([
       QuickMenuItemData(
         id: 'wali_kas',
-        icon: Icons.money_rounded,
+        icon: HugeIcons.strokeRoundedMoney03,
         title: 'Kas Ruangan',
         shortTitle: 'Kas Ruang',
         subtitle: 'Saldo & Mutasi',
@@ -1671,7 +1673,7 @@ class _HomeTabState extends State<HomeTab> {
       ),
       QuickMenuItemData(
         id: 'wali_tagihan',
-        icon: Icons.receipt_long_rounded,
+        icon: HugeIcons.strokeRoundedInvoice01,
         title: 'Tagihan',
         shortTitle: 'Tagihan',
         subtitle: 'SPP & Iuran Ruangan',
@@ -1686,7 +1688,7 @@ class _HomeTabState extends State<HomeTab> {
       ),
       QuickMenuItemData(
         id: 'wali_murid',
-        icon: Icons.people_alt_rounded,
+        icon: HugeIcons.strokeRoundedUserMultiple,
         title: 'Anggota Murid',
         shortTitle: 'Murid',
         subtitle: 'Rombongan Belajar',
@@ -1701,7 +1703,7 @@ class _HomeTabState extends State<HomeTab> {
       ),
       QuickMenuItemData(
         id: 'wali_laporan',
-        icon: Icons.admin_panel_settings_rounded,
+        icon: HugeIcons.strokeRoundedUserShield01,
         title: 'Laporan ${user?.ruanganWali ?? "Ruangan"}',
         shortTitle: 'Laporan',
         subtitle: 'Presensi & Nilai',
@@ -1720,7 +1722,7 @@ class _HomeTabState extends State<HomeTab> {
     return _sortItemsByOrder([
       QuickMenuItemData(
         id: 'imni_tagihan',
-        icon: Icons.payments_rounded,
+        icon: HugeIcons.strokeRoundedMoney02,
         title: 'Tagihan IMNI',
         shortTitle: 'Tagihan',
         subtitle: 'Iuran Peserta IMNI',
@@ -1734,7 +1736,7 @@ class _HomeTabState extends State<HomeTab> {
       ),
       QuickMenuItemData(
         id: 'imni_pengeluaran',
-        icon: Icons.shopping_cart_checkout_rounded,
+        icon: HugeIcons.strokeRoundedShoppingCartCheck01,
         title: 'Pengeluaran',
         shortTitle: 'Belanja',
         subtitle: 'Arus Kas Keluar',
@@ -1748,7 +1750,7 @@ class _HomeTabState extends State<HomeTab> {
       ),
       QuickMenuItemData(
         id: 'imni_presensi',
-        icon: Icons.fact_check_rounded,
+        icon: HugeIcons.strokeRoundedCheckList,
         title: 'Presensi IMNI',
         shortTitle: 'Presensi',
         subtitle: 'Absensi Acara',
@@ -1762,7 +1764,7 @@ class _HomeTabState extends State<HomeTab> {
       ),
       QuickMenuItemData(
         id: 'imni_nilai',
-        icon: Icons.grade_rounded,
+        icon: HugeIcons.strokeRoundedStar,
         title: 'Nilai & Leger',
         shortTitle: 'Nilai Leger',
         subtitle: 'Rekapitulasi Nilai',
@@ -1784,7 +1786,7 @@ class _HomeTabState extends State<HomeTab> {
       if (isPanitia && isBph) ...[
         QuickMenuItemData(
           id: 'ikhtibar_kasir',
-          icon: Icons.point_of_sale_rounded,
+          icon: HugeIcons.strokeRoundedCashier,
           title: 'Pembayaran Ikhtibar',
           shortTitle: 'Kasir',
           subtitle: 'Bayar Tagihan KK',
@@ -1798,7 +1800,7 @@ class _HomeTabState extends State<HomeTab> {
         ),
         QuickMenuItemData(
           id: 'ikhtibar_laporan',
-          icon: Icons.analytics_rounded,
+          icon: HugeIcons.strokeRoundedAnalytics01,
           title: 'Laporan Pembayaran',
           shortTitle: 'Laporan',
           subtitle: 'Kas Masuk & Dusun',
@@ -1814,7 +1816,7 @@ class _HomeTabState extends State<HomeTab> {
       if (isPanitia)
         QuickMenuItemData(
           id: 'ikhtibar_spj',
-          icon: Icons.receipt_long_rounded,
+          icon: HugeIcons.strokeRoundedInvoice01,
           title: 'Pengeluaran & SPJ',
           shortTitle: 'Pagu & SPJ',
           subtitle: isBph ? '16 Pos & LPJ Divisi' : 'Pagu & Nota SPJ',
@@ -1828,7 +1830,7 @@ class _HomeTabState extends State<HomeTab> {
         ),
       QuickMenuItemData(
         id: 'ikhtibar_evaluasi',
-        icon: Icons.rate_review_rounded,
+        icon: HugeIcons.strokeRoundedComment02,
         title: 'Evaluasi Ikhtibar',
         shortTitle: 'Evaluasi',
         subtitle: 'Pra, Saat & Pasca Acara',
@@ -1904,24 +1906,24 @@ class _HomeTabState extends State<HomeTab> {
 
     final Color badgeBg;
     final Color badgeText;
-    final IconData badgeIcon;
+    final List<List<dynamic>> badgeIcon;
 
     if (isPenting) {
       badgeBg = isDark ? const Color(0xFF3B1212) : const Color(0xFFFEE2E2);
       badgeText = AppColors.roseDanger;
-      badgeIcon = Icons.error_outline_rounded;
+      badgeIcon = HugeIcons.strokeRoundedAlertCircle;
     } else if (isKegiatan) {
       badgeBg = isDark ? const Color(0xFF0F2313) : const Color(0xFFD1FAE5);
       badgeText = isDark ? AppColors.primaryDark : const Color(0xFF059669);
-      badgeIcon = Icons.event_available_rounded;
+      badgeIcon = HugeIcons.strokeRoundedCalendarCheckOut01;
     } else if (isLibur) {
       badgeBg = isDark ? const Color(0xFF382305) : const Color(0xFFFEF3C7);
       badgeText = AppColors.amberAccent;
-      badgeIcon = Icons.beach_access_rounded;
+      badgeIcon = HugeIcons.strokeRoundedBeach;
     } else {
       badgeBg = isDark ? const Color(0xFF0C243B) : const Color(0xFFE0F2FE);
       badgeText = isDark ? AppColors.skyBlueAccent : const Color(0xFF0284C7);
-      badgeIcon = Icons.info_outline_rounded;
+      badgeIcon = HugeIcons.strokeRoundedInformationCircle;
     }
 
     final hasPdf = p.lampiranPdfUrl != null && p.lampiranPdfUrl!.isNotEmpty;
@@ -1957,7 +1959,7 @@ class _HomeTabState extends State<HomeTab> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(badgeIcon, size: 12, color: badgeText),
+                        AppIcon(icon: badgeIcon, size: 12, color: badgeText),
                         const SizedBox(width: 4),
                         Text(
                           p.tipe,
@@ -1989,8 +1991,8 @@ class _HomeTabState extends State<HomeTab> {
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            Icons.picture_as_pdf_rounded,
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedPdf01,
                             size: 11,
                             color: AppColors.roseDanger,
                           ),
@@ -2051,8 +2053,8 @@ class _HomeTabState extends State<HomeTab> {
                 ),
               ),
               const SizedBox(width: 2),
-              Icon(
-                Icons.chevron_right_rounded,
+              AppIcon(
+                icon: HugeIcons.strokeRoundedArrowRight01,
                 size: 16,
                 color: isDark ? AppColors.primaryDark : AppColors.primaryLight,
               ),
@@ -2079,7 +2081,7 @@ class _HomeTabState extends State<HomeTab> {
           children: [
             Row(
               children: [
-                Icon(Icons.quiz_rounded, size: 19, color: accentColor),
+                AppIcon(icon: HugeIcons.strokeRoundedQuiz01, size: 19, color: accentColor),
                 const SizedBox(width: 6),
                 const Text(
                   'Jadwal Mengawas Ujian Hari Ini',
@@ -2182,8 +2184,8 @@ class _HomeTabState extends State<HomeTab> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.schedule_rounded,
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedClock01,
                         size: 12,
                         color: badgeAccent,
                       ),
@@ -2276,8 +2278,8 @@ class _HomeTabState extends State<HomeTab> {
                       ),
                     ),
                     const SizedBox(width: 2),
-                    Icon(
-                      Icons.chevron_right_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedArrowRight01,
                       size: 15,
                       color: badgeAccent,
                     ),
@@ -2287,8 +2289,8 @@ class _HomeTabState extends State<HomeTab> {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.info_outline_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedInformationCircle,
                       size: 13,
                       color: isDark
                           ? const Color(0xFF8D9387)

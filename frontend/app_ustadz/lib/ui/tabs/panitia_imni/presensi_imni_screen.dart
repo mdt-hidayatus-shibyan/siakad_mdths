@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -137,16 +139,16 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
               },
               items: [
                 SegmentedTabItem(
-                  activeIcon: Icons.menu_book_rounded,
-                  inactiveIcon: Icons.menu_book_outlined,
+                  activeIcon: HugeIcons.strokeRoundedBook02,
+                  inactiveIcon: HugeIcons.strokeRoundedBook02,
                   label: '3 TPQ',
                   activeColor: isDark
                       ? AppColors.primaryDark
                       : AppColors.primaryLight,
                 ),
                 SegmentedTabItem(
-                  activeIcon: Icons.school_rounded,
-                  inactiveIcon: Icons.school_outlined,
+                  activeIcon: HugeIcons.strokeRoundedGraduationCap,
+                  inactiveIcon: HugeIcons.strokeRoundedGraduationCap,
                   label: '6 IBT & 3 TSA',
                   activeColor: isDark
                       ? AppColors.primaryDark
@@ -167,8 +169,8 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                   children: [
                     Row(
                       children: [
-                        Icon(
-                          Icons.filter_list_rounded,
+                        AppIcon(
+                          icon: HugeIcons.strokeRoundedFilterHorizontal,
                           size: 18,
                           color: AppColors.primaryLight,
                         ),
@@ -200,7 +202,7 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                                 : null),
                       decoration: const InputDecoration(
                         labelText: 'Ruangan Kelas 3 TPQ',
-                        prefixIcon: Icon(Icons.meeting_room_rounded, size: 18),
+                        prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedDoor01, size: 18),
                         contentPadding: EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 10,
@@ -246,7 +248,7 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                         isExpanded: true,
                         decoration: const InputDecoration(
                           labelText: 'Mata Pelajaran Ujian TPQ',
-                          prefixIcon: Icon(Icons.quiz_rounded, size: 18),
+                          prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedQuiz01, size: 18),
                           contentPadding: EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 10,
@@ -330,8 +332,8 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                                     .withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Icon(
-                            Icons.quiz_rounded,
+                          child: AppIcon(
+                            icon: HugeIcons.strokeRoundedQuiz01,
                             size: 22,
                             color: isDark
                                 ? AppColors.primaryDark
@@ -353,8 +355,8 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                               const SizedBox(height: 3),
                               Row(
                                 children: [
-                                  const Icon(
-                                    Icons.event_note_rounded,
+                                  const AppIcon(
+                                    icon: HugeIcons.strokeRoundedCalendar04,
                                     size: 12,
                                     color: Colors.grey,
                                   ),
@@ -373,8 +375,8 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                               const SizedBox(height: 2),
                               Row(
                                 children: [
-                                  const Icon(
-                                    Icons.badge_outlined,
+                                  const AppIcon(
+                                    icon: HugeIcons.strokeRoundedIdentityCard,
                                     size: 12,
                                     color: Colors.grey,
                                   ),
@@ -419,8 +421,8 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                                 ),
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: const Icon(
-                                Icons.person_pin_rounded,
+                              child: const AppIcon(
+                                icon: HugeIcons.strokeRoundedUserSquare,
                                 size: 16,
                                 color: AppColors.violetAccent,
                               ),
@@ -452,7 +454,7 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.badge_outlined, size: 15),
+                              const AppIcon(icon: HugeIcons.strokeRoundedIdentityCard, size: 15),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
@@ -549,8 +551,8 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                                 : null,
                             decoration: const InputDecoration(
                               labelText: 'Pilih Ustadz Pengganti (Badal)',
-                              prefixIcon: Icon(
-                                Icons.swap_horiz_rounded,
+                              prefixIcon: AppIcon(
+                                icon: HugeIcons.strokeRoundedArrowDataTransferHorizontal,
                                 size: 18,
                               ),
                               contentPadding: EdgeInsets.symmetric(
@@ -592,7 +594,7 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                             hintText:
                                 'Catatan Berita Acara (misal: Ujian tertib, tidak ada kendala)',
                             labelText: 'Berita Acara Singkat',
-                            prefixIcon: Icon(Icons.notes_rounded, size: 16),
+                            prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedNote01, size: 16),
                             contentPadding: EdgeInsets.symmetric(
                               horizontal: 12,
                               vertical: 8,
@@ -667,7 +669,7 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                               color: Colors.white,
                             ),
                           )
-                        : const Icon(Icons.save_rounded, size: 18),
+                        : const AppIcon(icon: HugeIcons.strokeRoundedFloppyDisk, size: 18),
                     label: Text(
                       provider.isSavingPresensi
                           ? 'Menyimpan Presensi...'
@@ -702,8 +704,8 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                   children: [
                     Row(
                       children: [
-                        Icon(
-                          Icons.filter_list_rounded,
+                        AppIcon(
+                          icon: HugeIcons.strokeRoundedFilterHorizontal,
                           size: 18,
                           color: AppColors.primaryLight,
                         ),
@@ -742,7 +744,7 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                                   : null),
                         decoration: const InputDecoration(
                           labelText: 'Tanggal / Hari Ujian IMNI',
-                          prefixIcon: Icon(Icons.event_rounded, size: 18),
+                          prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedCalendar01, size: 18),
                           contentPadding: EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 10,
@@ -790,8 +792,8 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                                   : null),
                         decoration: const InputDecoration(
                           labelText: 'Ruangan Ujian IMNI (Gabungan)',
-                          prefixIcon: Icon(
-                            Icons.meeting_room_rounded,
+                          prefixIcon: AppIcon(
+                            icon: HugeIcons.strokeRoundedDoor01,
                             size: 18,
                           ),
                           contentPadding: EdgeInsets.symmetric(
@@ -865,8 +867,8 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                                 color: Colors.indigo.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: const Icon(
-                                Icons.meeting_room_rounded,
+                              child: const AppIcon(
+                                icon: HugeIcons.strokeRoundedDoor01,
                                 size: 20,
                                 color: Colors.indigo,
                               ),
@@ -1019,8 +1021,8 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                                 shape: BoxShape.rectangle,
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: const Icon(
-                                Icons.person_pin_rounded,
+                              child: const AppIcon(
+                                icon: HugeIcons.strokeRoundedUserSquare,
                                 size: 16,
                                 color: AppColors.violetAccent,
                               ),
@@ -1052,7 +1054,7 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.badge_outlined, size: 15),
+                              const AppIcon(icon: HugeIcons.strokeRoundedIdentityCard, size: 15),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
@@ -1175,8 +1177,8 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                                 : null,
                             decoration: const InputDecoration(
                               labelText: 'Pilih Ustadz Pengganti (Badal)',
-                              prefixIcon: Icon(
-                                Icons.swap_horiz_rounded,
+                              prefixIcon: AppIcon(
+                                icon: HugeIcons.strokeRoundedArrowDataTransferHorizontal,
                                 size: 18,
                               ),
                               contentPadding: EdgeInsets.symmetric(
@@ -1218,7 +1220,7 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                             hintText:
                                 'Catatan Berita Acara (misal: Ujian tertib, tidak ada kendala)',
                             labelText: 'Berita Acara Singkat',
-                            prefixIcon: Icon(Icons.notes_rounded, size: 16),
+                            prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedNote01, size: 16),
                             contentPadding: EdgeInsets.symmetric(
                               horizontal: 12,
                               vertical: 8,
@@ -1293,7 +1295,7 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                               color: Colors.white,
                             ),
                           )
-                        : const Icon(Icons.save_rounded, size: 18),
+                        : const AppIcon(icon: HugeIcons.strokeRoundedFloppyDisk, size: 18),
                     label: Text(
                       provider.isSavingPresensi
                           ? 'Menyimpan Presensi...'
@@ -1379,7 +1381,7 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
             ),
           ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert_rounded, size: 20),
+            icon: const AppIcon(icon: HugeIcons.strokeRoundedMoreVertical, size: 20),
             tooltip: 'Aksi Cepat',
             onSelected: (val) {
               if (val == 'hadir') {
@@ -1393,8 +1395,8 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                 value: 'hadir',
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.done_all_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedTickDouble02,
                       size: 18,
                       color: AppColors.primaryLight,
                     ),
@@ -1410,8 +1412,8 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                 value: 'kosong',
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.refresh_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedRefresh,
                       size: 18,
                       color: AppColors.amberAccent,
                     ),
@@ -1555,10 +1557,10 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                 ),
               ),
               IconButton(
-                icon: Icon(
-                  m.catatan != null && m.catatan!.isNotEmpty
-                      ? Icons.comment_rounded
-                      : Icons.mode_comment_outlined,
+                icon: AppIcon(
+                  icon: m.catatan != null && m.catatan!.isNotEmpty
+                      ? HugeIcons.strokeRoundedComment01
+                      : HugeIcons.strokeRoundedComment01,
                   size: 16,
                   color: m.catatan != null && m.catatan!.isNotEmpty
                       ? AppColors.skyBlueAccent
@@ -1681,8 +1683,8 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.error_outline_rounded,
+            const AppIcon(
+              icon: HugeIcons.strokeRoundedAlertCircle,
               size: 46,
               color: AppColors.roseDanger,
             ),
@@ -1695,7 +1697,7 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
             const SizedBox(height: 18),
             ElevatedButton.icon(
               onPressed: () => provider.fetchPresensiData(),
-              icon: const Icon(Icons.refresh_rounded, size: 18),
+              icon: const AppIcon(icon: HugeIcons.strokeRoundedRefresh, size: 18),
               label: const Text('Coba Lagi'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryColor,
@@ -1732,8 +1734,8 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                 color: primaryColor.withValues(alpha: isDark ? 0.2 : 0.1),
                 borderRadius: BorderRadius.circular(24),
               ),
-              child: Icon(
-                Icons.meeting_room_outlined,
+              child: AppIcon(
+                icon: HugeIcons.strokeRoundedDoor01,
                 size: 48,
                 color: primaryColor,
               ),
@@ -1763,7 +1765,7 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
             const SizedBox(height: 20),
             ElevatedButton.icon(
               onPressed: () => provider.fetchPresensiData(),
-              icon: const Icon(Icons.refresh_rounded, size: 18),
+              icon: const AppIcon(icon: HugeIcons.strokeRoundedRefresh, size: 18),
               label: const Text('Muat Ulang Data'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryColor,
@@ -1807,8 +1809,8 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                     .withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(24),
               ),
-              child: Icon(
-                Icons.pending_actions_rounded,
+              child: AppIcon(
+                icon: HugeIcons.strokeRoundedClock04,
                 size: 48,
                 color: isDark ? AppColors.primaryDark : AppColors.primaryLight,
               ),
@@ -1856,8 +1858,8 @@ class _PresensiImniScreenState extends State<PresensiImniScreen> {
                     .withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(24),
               ),
-              child: Icon(
-                isTpq ? Icons.school_outlined : Icons.meeting_room_outlined,
+              child: AppIcon(
+                icon: isTpq ? HugeIcons.strokeRoundedGraduationCap : HugeIcons.strokeRoundedDoor01,
                 size: 40,
                 color: isDark ? AppColors.primaryDark : AppColors.primaryLight,
               ),

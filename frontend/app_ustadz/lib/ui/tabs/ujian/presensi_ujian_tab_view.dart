@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -96,8 +98,8 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
-                Icons.error_outline_rounded,
+              const AppIcon(
+                icon: HugeIcons.strokeRoundedAlertCircle,
                 size: 48,
                 color: AppColors.roseDanger,
               ),
@@ -110,7 +112,7 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
               const SizedBox(height: 16),
               ElevatedButton.icon(
                 onPressed: () => provider.fetchData(),
-                icon: const Icon(Icons.refresh_rounded),
+                icon: const AppIcon(icon: HugeIcons.strokeRoundedRefresh),
                 label: const Text('Coba Lagi'),
               ),
             ],
@@ -172,8 +174,8 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
               children: [
                 Row(
                   children: [
-                    Icon(
-                      Icons.filter_list_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedFilterHorizontal,
                       size: 18,
                       color: AppColors.primaryLight,
                     ),
@@ -198,7 +200,7 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                   initialValue: provider.selectedRuanganId,
                   decoration: const InputDecoration(
                     labelText: 'Ruangan Kelas',
-                    prefixIcon: Icon(Icons.meeting_room_rounded, size: 18),
+                    prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedDoor01, size: 18),
                     contentPadding: EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 10,
@@ -236,7 +238,7 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                       : provider.currentUjian?.id,
                   decoration: const InputDecoration(
                     labelText: 'Agenda Ujian',
-                    prefixIcon: Icon(Icons.auto_stories_rounded, size: 18),
+                    prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedBookOpen01, size: 18),
                     contentPadding: EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 10,
@@ -278,7 +280,7 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                     isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Mata Pelajaran Ujian',
-                      prefixIcon: Icon(Icons.quiz_rounded, size: 18),
+                      prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedQuiz01, size: 18),
                       contentPadding: EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 10,
@@ -324,8 +326,8 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
               ),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.visibility_rounded,
+                  const AppIcon(
+                    icon: HugeIcons.strokeRoundedView,
                     size: 20,
                     color: AppColors.amberAccent,
                   ),
@@ -372,10 +374,10 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    provider.isWaliRuangan
-                        ? Icons.verified_user_rounded
-                        : Icons.info_outline_rounded,
+                  AppIcon(
+                    icon: provider.isWaliRuangan
+                        ? HugeIcons.strokeRoundedSecurityCheck
+                        : HugeIcons.strokeRoundedInformationCircle,
                     size: 18,
                     color: provider.isWaliRuangan
                         ? AppColors.primaryLight
@@ -485,8 +487,8 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                                 .withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Icon(
-                        Icons.quiz_rounded,
+                      child: AppIcon(
+                        icon: HugeIcons.strokeRoundedQuiz01,
                         size: 22,
                         color: isDark
                             ? AppColors.primaryDark
@@ -508,8 +510,8 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                           const SizedBox(height: 3),
                           Row(
                             children: [
-                              const Icon(
-                                Icons.event_note_rounded,
+                              const AppIcon(
+                                icon: HugeIcons.strokeRoundedCalendar04,
                                 size: 12,
                                 color: Colors.grey,
                               ),
@@ -528,8 +530,8 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                           const SizedBox(height: 2),
                           Row(
                             children: [
-                              const Icon(
-                                Icons.badge_outlined,
+                              const AppIcon(
+                                icon: HugeIcons.strokeRoundedIdentityCard,
                                 size: 12,
                                 color: Colors.grey,
                               ),
@@ -567,8 +569,8 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                         color: AppColors.amberAccent.withValues(alpha: 0.14),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
-                        Icons.schedule_rounded,
+                      child: const AppIcon(
+                        icon: HugeIcons.strokeRoundedClock01,
                         size: 30,
                         color: AppColors.amberAccent,
                       ),
@@ -617,8 +619,8 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                             ),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(
-                            Icons.person_pin_rounded,
+                          child: const AppIcon(
+                            icon: HugeIcons.strokeRoundedUserSquare,
                             size: 16,
                             color: AppColors.violetAccent,
                           ),
@@ -650,7 +652,7 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.badge_outlined, size: 15),
+                          const AppIcon(icon: HugeIcons.strokeRoundedIdentityCard, size: 15),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -734,7 +736,7 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                         initialValue: provider.pengawas!.ustadzPenggantiId,
                         decoration: const InputDecoration(
                           labelText: 'Pilih Ustadz Pengganti (Badal)',
-                          prefixIcon: Icon(Icons.swap_horiz_rounded, size: 18),
+                          prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedArrowDataTransferHorizontal, size: 18),
                           contentPadding: EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 8,
@@ -775,7 +777,7 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                             ? 'Berita acara dikelola oleh Panitia IMNI'
                             : 'Catatan Berita Acara (misal: Ujian tertib, tidak ada kendala)',
                         labelText: 'Berita Acara Singkat',
-                        prefixIcon: const Icon(Icons.notes_rounded, size: 16),
+                        prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedNote01, size: 16),
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 8,
@@ -866,7 +868,7 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                     ),
                     if (!isImni)
                       PopupMenuButton<String>(
-                        icon: const Icon(Icons.more_vert_rounded, size: 20),
+                        icon: const AppIcon(icon: HugeIcons.strokeRoundedMoreVertical, size: 20),
                         tooltip: 'Aksi Cepat',
                         onSelected: (val) {
                           if (val == 'hadir') {
@@ -880,8 +882,8 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                             value: 'hadir',
                             child: Row(
                               children: [
-                                Icon(
-                                  Icons.done_all_rounded,
+                                AppIcon(
+                                  icon: HugeIcons.strokeRoundedTickDouble02,
                                   size: 18,
                                   color: AppColors.primaryLight,
                                 ),
@@ -897,8 +899,8 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                             value: 'kosong',
                             child: Row(
                               children: [
-                                Icon(
-                                  Icons.refresh_rounded,
+                                AppIcon(
+                                  icon: HugeIcons.strokeRoundedRefresh,
                                   size: 18,
                                   color: AppColors.amberAccent,
                                 ),
@@ -968,8 +970,8 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                             ),
                             alignment: Alignment.center,
                             child: isTidakIkut
-                                ? Icon(
-                                    Icons.person_off_outlined,
+                                ? AppIcon(
+                                    icon: HugeIcons.strokeRoundedUserRemove01,
                                     size: 16,
                                     color: isDark
                                         ? const Color(0xFF71717A)
@@ -1034,10 +1036,10 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                               if (!isTidakIkut && !isImni) ...[
                                 const SizedBox(width: 6),
                                 IconButton(
-                                  icon: Icon(
-                                    m.catatan != null && m.catatan!.isNotEmpty
-                                        ? Icons.comment_rounded
-                                        : Icons.mode_comment_outlined,
+                                  icon: AppIcon(
+                                    icon: m.catatan != null && m.catatan!.isNotEmpty
+                                        ? HugeIcons.strokeRoundedComment01
+                                        : HugeIcons.strokeRoundedComment01,
                                     size: 17,
                                     color:
                                         m.catatan != null &&
@@ -1103,8 +1105,8 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                           ),
                           child: Row(
                             children: [
-                              Icon(
-                                Icons.lock_outline_rounded,
+                              AppIcon(
+                                icon: HugeIcons.strokeRoundedSquareLock02,
                                 size: 14,
                                 color: isDark
                                     ? const Color(0xFF71717A)
@@ -1281,7 +1283,7 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                           color: Colors.white,
                         ),
                       )
-                    : const Icon(Icons.save_rounded, size: 18),
+                    : const AppIcon(icon: HugeIcons.strokeRoundedFloppyDisk, size: 18),
                 label: Text(
                   provider.isSaving
                       ? 'Menyimpan Presensi...'
@@ -1366,8 +1368,8 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                 color: AppColors.amberAccent.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(24),
               ),
-              child: const Icon(
-                Icons.event_busy_rounded,
+              child: const AppIcon(
+                icon: HugeIcons.strokeRoundedCalendarRemove01,
                 size: 48,
                 color: AppColors.amberAccent,
               ),
@@ -1406,8 +1408,8 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
               ),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.info_outline_rounded,
+                  const AppIcon(
+                    icon: HugeIcons.strokeRoundedInformationCircle,
                     size: 16,
                     color: AppColors.skyBlueAccent,
                   ),
@@ -1452,8 +1454,8 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                 color: primaryColor.withValues(alpha: isDark ? 0.2 : 0.1),
                 borderRadius: BorderRadius.circular(24),
               ),
-              child: Icon(
-                Icons.meeting_room_outlined,
+              child: AppIcon(
+                icon: HugeIcons.strokeRoundedDoor01,
                 size: 48,
                 color: primaryColor,
               ),
@@ -1479,7 +1481,7 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
             const SizedBox(height: 20),
             ElevatedButton.icon(
               onPressed: () => provider.fetchData(),
-              icon: const Icon(Icons.refresh_rounded, size: 18),
+              icon: const AppIcon(icon: HugeIcons.strokeRoundedRefresh, size: 18),
               label: const Text('Muat Ulang Data'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryColor,
@@ -1520,8 +1522,8 @@ class _PresensiUjianTabViewState extends State<PresensiUjianTabView> {
                     .withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(24),
               ),
-              child: Icon(
-                Icons.pending_actions_rounded,
+              child: AppIcon(
+                icon: HugeIcons.strokeRoundedClock04,
                 size: 48,
                 color: isDark ? AppColors.primaryDark : AppColors.primaryLight,
               ),

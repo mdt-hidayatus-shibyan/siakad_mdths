@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/file_download_helper.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -25,30 +27,30 @@ class DetailPengumumanScreen extends StatelessWidget {
     final Color badgeBg;
     final Color badgeText;
     final Color badgeBorder;
-    final IconData badgeIcon;
+    final List<List<dynamic>> badgeIcon;
 
     if (isPenting) {
       badgeBg = isDark ? const Color(0xFF3B1212) : const Color(0xFFFEE2E2);
       badgeText = AppColors.roseDanger;
       badgeBorder = AppColors.roseDanger.withValues(alpha: 0.3);
-      badgeIcon = Icons.warning_amber_rounded;
+      badgeIcon = HugeIcons.strokeRoundedAlert02;
     } else if (isKegiatan) {
       badgeBg = isDark ? const Color(0xFF0F2313) : const Color(0xFFD1FAE5);
       badgeText = isDark ? AppColors.primaryDark : const Color(0xFF059669);
       badgeBorder = (isDark ? AppColors.primaryDark : const Color(0xFF059669))
           .withValues(alpha: 0.3);
-      badgeIcon = Icons.calendar_month_rounded;
+      badgeIcon = HugeIcons.strokeRoundedCalendar03;
     } else if (isLibur) {
       badgeBg = isDark ? const Color(0xFF382305) : const Color(0xFFFEF3C7);
       badgeText = AppColors.amberAccent;
       badgeBorder = AppColors.amberAccent.withValues(alpha: 0.3);
-      badgeIcon = Icons.beach_access_rounded;
+      badgeIcon = HugeIcons.strokeRoundedBeach;
     } else {
       badgeBg = isDark ? const Color(0xFF0C243B) : const Color(0xFFE0F2FE);
       badgeText = isDark ? AppColors.skyBlueAccent : const Color(0xFF0284C7);
       badgeBorder = (isDark ? AppColors.skyBlueAccent : const Color(0xFF0284C7))
           .withValues(alpha: 0.3);
-      badgeIcon = Icons.info_outline_rounded;
+      badgeIcon = HugeIcons.strokeRoundedInformationCircle;
     }
 
     return Scaffold(
@@ -94,7 +96,7 @@ class DetailPengumumanScreen extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(badgeIcon, size: 13, color: badgeText),
+                          AppIcon(icon: badgeIcon, size: 13, color: badgeText),
                           const SizedBox(width: 4),
                           Text(
                             p.tipe.toUpperCase(),
@@ -128,8 +130,8 @@ class DetailPengumumanScreen extends StatelessWidget {
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              Icons.picture_as_pdf_rounded,
+                            AppIcon(
+                              icon: HugeIcons.strokeRoundedPdf01,
                               size: 13,
                               color: AppColors.roseDanger,
                             ),
@@ -151,8 +153,8 @@ class DetailPengumumanScreen extends StatelessWidget {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.access_time_rounded,
+                        AppIcon(
+                          icon: HugeIcons.strokeRoundedClock01,
                           size: 13,
                           color: isDark
                               ? const Color(0xFF8D9387)
@@ -232,8 +234,8 @@ class DetailPengumumanScreen extends StatelessWidget {
                       children: [
                         const Row(
                           children: [
-                            Icon(
-                              Icons.attachment_rounded,
+                            AppIcon(
+                              icon: HugeIcons.strokeRoundedAttachment01,
                               size: 16,
                               color: AppColors.roseDanger,
                             ),
@@ -269,8 +271,8 @@ class DetailPengumumanScreen extends StatelessWidget {
                                 ],
                               ),
                               child: const Center(
-                                child: Icon(
-                                  Icons.picture_as_pdf_rounded,
+                                child: AppIcon(
+                                  icon: HugeIcons.strokeRoundedPdf01,
                                   color: Colors.white,
                                   size: 26,
                                 ),
@@ -329,7 +331,7 @@ class DetailPengumumanScreen extends StatelessWidget {
                                     p.namaFilePdf ?? 'Pengumuman_${p.id}.pdf',
                               );
                             },
-                            icon: const Icon(Icons.download_rounded, size: 18),
+                            icon: const AppIcon(icon: HugeIcons.strokeRoundedDownload01, size: 18),
                             label: const Text(
                               'Buka / Unduh Dokumen PDF',
                               style: TextStyle(
@@ -358,8 +360,8 @@ class DetailPengumumanScreen extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Icon(
-                      Icons.info_outline_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedInformationCircle,
                       size: 17,
                       color: isDark
                           ? AppColors.primaryDark
@@ -453,8 +455,8 @@ class DetailPengumumanScreen extends StatelessWidget {
                   label: 'TARGET PEMBACA',
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.people_alt_rounded,
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedUserMultiple,
                         size: 14,
                         color: isDark
                             ? const Color(0xFF8D9387)
@@ -478,8 +480,8 @@ class DetailPengumumanScreen extends StatelessWidget {
                   label: 'PERIODE BERLAKU',
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.date_range_rounded,
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedDateTime,
                         size: 14,
                         color: isDark
                             ? const Color(0xFF8D9387)
@@ -515,8 +517,8 @@ class DetailPengumumanScreen extends StatelessWidget {
                                   .withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: Icon(
-                          Icons.person_rounded,
+                        child: AppIcon(
+                          icon: HugeIcons.strokeRoundedUser,
                           size: 12,
                           color: isDark
                               ? AppColors.primaryDark
@@ -542,8 +544,8 @@ class DetailPengumumanScreen extends StatelessWidget {
                   child: hasPdf
                       ? const Row(
                           children: [
-                            Icon(
-                              Icons.picture_as_pdf_rounded,
+                            AppIcon(
+                              icon: HugeIcons.strokeRoundedPdf01,
                               size: 14,
                               color: AppColors.roseDanger,
                             ),

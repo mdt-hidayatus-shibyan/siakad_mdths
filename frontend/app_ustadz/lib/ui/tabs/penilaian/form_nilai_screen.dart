@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -128,8 +130,8 @@ class _FormNilaiScreenState extends State<FormNilaiScreen> {
                 color: primaryColor.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(
-                Icons.verified_user_rounded,
+              child: AppIcon(
+                icon: HugeIcons.strokeRoundedSecurityCheck,
                 color: primaryColor,
                 size: 22,
               ),
@@ -177,8 +179,8 @@ class _FormNilaiScreenState extends State<FormNilaiScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.info_outline_rounded,
+                    const AppIcon(
+                      icon: HugeIcons.strokeRoundedInformationCircle,
                       size: 14,
                       color: AppColors.roseDanger,
                     ),
@@ -363,8 +365,8 @@ class _FormNilaiScreenState extends State<FormNilaiScreen> {
                 color: primaryColor.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(
-                Icons.sticky_note_2_rounded,
+              child: AppIcon(
+                icon: HugeIcons.strokeRoundedStickyNote01,
                 color: primaryColor,
                 size: 20,
               ),
@@ -525,8 +527,8 @@ class _FormNilaiScreenState extends State<FormNilaiScreen> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(
-                          Icons.visibility_rounded,
+                        const AppIcon(
+                          icon: HugeIcons.strokeRoundedView,
                           size: 20,
                           color: AppColors.amberAccent,
                         ),
@@ -817,8 +819,8 @@ class _MuridNilaiCardState extends State<_MuridNilaiCard> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              Icons.verified_user_rounded,
+                            AppIcon(
+                              icon: HugeIcons.strokeRoundedSecurityCheck,
                               size: 13,
                               color: isDark
                                   ? AppColors.primaryDark
@@ -875,8 +877,8 @@ class _MuridNilaiCardState extends State<_MuridNilaiCard> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              Icons.verified_rounded,
+                            AppIcon(
+                              icon: HugeIcons.strokeRoundedCheckmarkBadge01,
                               size: 11,
                               color: isDark
                                   ? AppColors.dispensasiTextDark
@@ -900,8 +902,8 @@ class _MuridNilaiCardState extends State<_MuridNilaiCard> {
                         const SizedBox(width: 6),
                         InkWell(
                           onTap: widget.onBatalDispensasi,
-                          child: const Icon(
-                            Icons.cancel_outlined,
+                          child: const AppIcon(
+                            icon: HugeIcons.strokeRoundedCancelCircle,
                             size: 14,
                             color: Colors.grey,
                           ),
@@ -1044,10 +1046,10 @@ class _MuridNilaiCardState extends State<_MuridNilaiCard> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      hasCatatan
-                          ? Icons.sticky_note_2_rounded
-                          : Icons.note_add_outlined,
+                    AppIcon(
+                      icon: hasCatatan
+                          ? HugeIcons.strokeRoundedStickyNote01
+                          : HugeIcons.strokeRoundedNoteAdd,
                       size: 14,
                       color: hasCatatan
                           ? primaryColor
@@ -1077,8 +1079,8 @@ class _MuridNilaiCardState extends State<_MuridNilaiCard> {
                     ),
                     if (!widget.isReadOnly) ...[
                       const SizedBox(width: 6),
-                      Icon(
-                        hasCatatan ? Icons.edit_rounded : Icons.add_rounded,
+                      AppIcon(
+                        icon: hasCatatan ? HugeIcons.strokeRoundedPencilEdit01 : HugeIcons.strokeRoundedAdd01,
                         size: 13,
                         color: hasCatatan
                             ? primaryColor

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
@@ -45,7 +47,7 @@ class _LoginScreenState extends State<LoginScreen> {
       SnackBar(
         content: const Row(
           children: [
-            Icon(Icons.timer_off_outlined, color: Colors.white, size: 20),
+            AppIcon(icon: HugeIcons.strokeRoundedTimer01, color: Colors.white, size: 20),
             SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -87,8 +89,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       .withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  Icons.lock_clock_rounded,
+                child: AppIcon(
+                  icon: HugeIcons.strokeRoundedSquareLock02,
                   size: 34,
                   color: isDark
                       ? const Color(0xFFF87171)
@@ -134,7 +136,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                icon: const Icon(Icons.login_rounded, size: 18),
+                icon: const AppIcon(icon: HugeIcons.strokeRoundedLogin01, size: 18),
                 label: const Text(
                   'Masuk Kembali',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
@@ -272,8 +274,8 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    Icons.lock_clock_rounded,
+                  AppIcon(
+                    icon: HugeIcons.strokeRoundedSquareLock02,
                     size: 20,
                     color: isDark
                         ? const Color(0xFFF87171)
@@ -317,7 +319,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 decoration: const InputDecoration(
                   labelText: 'Username atau Email',
                   hintText: 'nama_ustadz@madrasah.com',
-                  prefixIcon: Icon(Icons.person_outline_rounded),
+                  prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedUser),
                 ),
                 validator: (val) {
                   if (val == null || val.trim().isEmpty) {
@@ -334,12 +336,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 onFieldSubmitted: (_) => _handleLogin(),
                 decoration: InputDecoration(
                   labelText: 'Kata Sandi',
-                  prefixIcon: const Icon(Icons.lock_outline_rounded),
+                  prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedSquareLock02),
                   suffixIcon: IconButton(
-                    icon: Icon(
-                      _obscurePassword
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
+                    icon: AppIcon(
+                      icon: _obscurePassword
+                          ? HugeIcons.strokeRoundedView
+                          : HugeIcons.strokeRoundedViewOff,
                     ),
                     onPressed: () {
                       setState(() {
@@ -425,7 +427,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               ),
                               SizedBox(width: 8),
-                              Icon(Icons.arrow_forward_rounded, size: 19),
+                              AppIcon(icon: HugeIcons.strokeRoundedArrowRight02, size: 19),
                             ],
                           ),
                   ),

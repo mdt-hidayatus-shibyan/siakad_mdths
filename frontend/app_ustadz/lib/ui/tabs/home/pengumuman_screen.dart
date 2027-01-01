@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -63,8 +65,8 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
                           child: Center(
                             child: Column(
                               children: [
-                                Icon(
-                                  Icons.campaign_outlined,
+                                AppIcon(
+                                  icon: HugeIcons.strokeRoundedMegaphone01,
                                   size: 48,
                                   color: isDark
                                       ? Colors.white24
@@ -117,24 +119,24 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
 
     final Color badgeBg;
     final Color badgeText;
-    final IconData badgeIcon;
+    final List<List<dynamic>> badgeIcon;
 
     if (isPenting) {
       badgeBg = isDark ? const Color(0xFF3B1212) : const Color(0xFFFEE2E2);
       badgeText = AppColors.roseDanger;
-      badgeIcon = Icons.error_outline_rounded;
+      badgeIcon = HugeIcons.strokeRoundedAlertCircle;
     } else if (isKegiatan) {
       badgeBg = isDark ? const Color(0xFF0F2313) : const Color(0xFFD1FAE5);
       badgeText = isDark ? AppColors.primaryDark : const Color(0xFF059669);
-      badgeIcon = Icons.event_available_rounded;
+      badgeIcon = HugeIcons.strokeRoundedCalendarCheckOut01;
     } else if (isLibur) {
       badgeBg = isDark ? const Color(0xFF382305) : const Color(0xFFFEF3C7);
       badgeText = AppColors.amberAccent;
-      badgeIcon = Icons.beach_access_rounded;
+      badgeIcon = HugeIcons.strokeRoundedBeach;
     } else {
       badgeBg = isDark ? const Color(0xFF0C243B) : const Color(0xFFE0F2FE);
       badgeText = isDark ? AppColors.skyBlueAccent : const Color(0xFF0284C7);
-      badgeIcon = Icons.info_outline_rounded;
+      badgeIcon = HugeIcons.strokeRoundedInformationCircle;
     }
 
     final hasPdf = p.lampiranPdfUrl != null && p.lampiranPdfUrl!.isNotEmpty;
@@ -170,7 +172,7 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(badgeIcon, size: 12, color: badgeText),
+                        AppIcon(icon: badgeIcon, size: 12, color: badgeText),
                         const SizedBox(width: 4),
                         Text(
                           p.tipe,
@@ -202,8 +204,8 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            Icons.picture_as_pdf_rounded,
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedPdf01,
                             size: 11,
                             color: AppColors.roseDanger,
                           ),
@@ -253,8 +255,8 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
             const SizedBox(height: 10),
             Row(
               children: [
-                Icon(
-                  Icons.attachment_rounded,
+                AppIcon(
+                  icon: HugeIcons.strokeRoundedAttachment01,
                   size: 14,
                   color: isDark
                       ? AppColors.primaryDark

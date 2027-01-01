@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -133,8 +135,8 @@ class _CheckinUstadzSheetState extends State<CheckinUstadzSheet> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.pause_circle_filled_rounded,
+                    const AppIcon(
+                      icon: HugeIcons.strokeRoundedPauseCircle,
                       color: AppColors.amberAccent,
                       size: 20,
                     ),
@@ -192,8 +194,8 @@ class _CheckinUstadzSheetState extends State<CheckinUstadzSheet> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (u.isUtama) ...[
-                          const Icon(
-                            Icons.star_rounded,
+                          const AppIcon(
+                            icon: HugeIcons.strokeRoundedStar,
                             size: 14,
                             color: Colors.amber,
                           ),
@@ -287,7 +289,7 @@ class _CheckinUstadzSheetState extends State<CheckinUstadzSheet> {
                 isExpanded: true,
                 decoration: InputDecoration(
                   hintText: 'Pilih Ustadz Pengganti...',
-                  prefixIcon: const Icon(Icons.swap_horiz_rounded),
+                  prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedArrowDataTransferHorizontal),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 10,
@@ -405,7 +407,7 @@ class _CheckinUstadzSheetState extends State<CheckinUstadzSheet> {
                         color: Colors.white,
                       ),
                     )
-                  : const Icon(Icons.check_rounded, size: 18),
+                  : const AppIcon(icon: HugeIcons.strokeRoundedTick02, size: 18),
               label: Text(
                 provider.isCheckingInUstadz
                     ? 'Menyimpan...'

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_helper.dart';
@@ -77,10 +79,10 @@ class _RiwayatTabViewState extends State<RiwayatTabView> {
             controller: _searchController,
             decoration: InputDecoration(
               hintText: 'Cari nama, NISM, pelanggaran...',
-              prefixIcon: const Icon(Icons.search_rounded, size: 20),
+              prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedSearch01, size: 20),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
-                      icon: const Icon(Icons.clear_rounded, size: 18),
+                      icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, size: 18),
                       onPressed: () {
                         _searchController.clear();
                         _loadData();
@@ -210,8 +212,8 @@ class _RiwayatTabViewState extends State<RiwayatTabView> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            Icons.meeting_room_rounded,
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedDoor01,
                             size: 14,
                             color: isDark
                                 ? AppColors.primaryDark
@@ -234,8 +236,8 @@ class _RiwayatTabViewState extends State<RiwayatTabView> {
                             ),
                           ),
                           const SizedBox(width: 2),
-                          Icon(
-                            Icons.arrow_drop_down_rounded,
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedArrowDown01,
                             size: 16,
                             color: isDark
                                 ? AppColors.primaryDark
@@ -259,8 +261,8 @@ class _RiwayatTabViewState extends State<RiwayatTabView> {
               child: Center(
                 child: Column(
                   children: [
-                    Icon(
-                      Icons.history_edu_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedCertificate01,
                       size: 44,
                       color: Color(0xFF8D9387),
                     ),
@@ -473,8 +475,8 @@ class _RiwayatTabViewState extends State<RiwayatTabView> {
                               horizontal: 4,
                               vertical: 2,
                             ),
-                            child: Icon(
-                              Icons.delete_outline_rounded,
+                            child: AppIcon(
+                              icon: HugeIcons.strokeRoundedDelete02,
                               size: 16,
                               color: Color(0xFFF43F5E),
                             ),

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -81,7 +83,7 @@ class _PengingatBelScreenState extends State<PengingatBelScreen> {
                 timeFormatted: bell.jam1Formatted,
                 timeOfDay: bell.jam1Time,
                 badgeColor: primary,
-                icon: Icons.looks_one_rounded,
+                icon: HugeIcons.strokeRoundedOneCircle,
                 onTimeChanged: (newTime) => bell.setJam1Time(newTime),
                 onTestPlay: () => bell.testPlay(),
               ),
@@ -94,7 +96,7 @@ class _PengingatBelScreenState extends State<PengingatBelScreen> {
                 timeFormatted: bell.jam2Formatted,
                 timeOfDay: bell.jam2Time,
                 badgeColor: const Color(0xFFD97706),
-                icon: Icons.looks_two_rounded,
+                icon: HugeIcons.strokeRoundedTwoCircle,
                 onTimeChanged: (newTime) => bell.setJam2Time(newTime),
                 onTestPlay: () => bell.testPlay(),
               ),
@@ -177,10 +179,10 @@ class _PengingatBelScreenState extends State<PengingatBelScreen> {
                   color: Colors.white.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: Icon(
-                  bell.isEnabled
-                      ? Icons.notifications_active_rounded
-                      : Icons.notifications_off_rounded,
+                child: AppIcon(
+                  icon: bell.isEnabled
+                      ? HugeIcons.strokeRoundedNotification02
+                      : HugeIcons.strokeRoundedNotificationOff01,
                   color: Colors.white,
                   size: 26,
                 ),
@@ -239,8 +241,8 @@ class _PengingatBelScreenState extends State<PengingatBelScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.access_time_filled_rounded,
+                  const AppIcon(
+                    icon: HugeIcons.strokeRoundedClock01,
                     size: 16,
                     color: Colors.white,
                   ),
@@ -289,8 +291,8 @@ class _PengingatBelScreenState extends State<PengingatBelScreen> {
                 color: const Color(0xFFD97706).withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(
-                Icons.bolt_rounded,
+              child: const AppIcon(
+                icon: HugeIcons.strokeRoundedZap,
                 color: Color(0xFFD97706),
                 size: 20,
               ),
@@ -355,7 +357,7 @@ class _PengingatBelScreenState extends State<PengingatBelScreen> {
     required String timeFormatted,
     required TimeOfDay timeOfDay,
     required Color badgeColor,
-    required IconData icon,
+    required List<List<dynamic>> icon,
     required Function(TimeOfDay) onTimeChanged,
     required VoidCallback onTestPlay,
   }) {
@@ -369,7 +371,7 @@ class _PengingatBelScreenState extends State<PengingatBelScreen> {
               color: badgeColor.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(icon, color: badgeColor, size: 28),
+            child: AppIcon(icon: icon, color: badgeColor, size: 28),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -425,7 +427,7 @@ class _PengingatBelScreenState extends State<PengingatBelScreen> {
                       : const Color(0xFFF1F5F9),
                   padding: const EdgeInsets.all(8),
                 ),
-                icon: const Icon(Icons.edit_calendar_rounded, size: 18),
+                icon: const AppIcon(icon: HugeIcons.strokeRoundedCalendarSetting01, size: 18),
                 onPressed: () async {
                   HapticHelper.light();
                   final picked = await showTimePicker(
@@ -445,8 +447,8 @@ class _PengingatBelScreenState extends State<PengingatBelScreen> {
                   backgroundColor: badgeColor.withValues(alpha: 0.15),
                   padding: const EdgeInsets.all(8),
                 ),
-                icon: Icon(
-                  Icons.volume_up_rounded,
+                icon: AppIcon(
+                  icon: HugeIcons.strokeRoundedVolumeHigh,
                   size: 18,
                   color: badgeColor,
                 ),
@@ -512,7 +514,7 @@ class _PengingatBelScreenState extends State<PengingatBelScreen> {
             const SizedBox(height: 12),
             Row(
               children: [
-                Icon(Icons.event_available_rounded, size: 16, color: primary),
+                AppIcon(icon: HugeIcons.strokeRoundedCalendarCheckOut01, size: 16, color: primary),
                 const SizedBox(width: 6),
                 const Text(
                   'Jadwal Mengajar Anda Terdeteksi:',
@@ -621,8 +623,8 @@ class _PengingatBelScreenState extends State<PengingatBelScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.event_busy_rounded,
+                  const AppIcon(
+                    icon: HugeIcons.strokeRoundedCalendarRemove01,
                     size: 16,
                     color: AppColors.amberAccent,
                   ),
@@ -709,8 +711,8 @@ class _PengingatBelScreenState extends State<PengingatBelScreen> {
                   color: primary.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(
-                  Icons.notifications_active_rounded,
+                child: AppIcon(
+                  icon: HugeIcons.strokeRoundedNotification02,
                   size: 20,
                   color: primary,
                 ),
@@ -763,12 +765,12 @@ class _PengingatBelScreenState extends State<PengingatBelScreen> {
             children: [
               Row(
                 children: [
-                  Icon(
-                    bell.volume == 0
-                        ? Icons.volume_off_rounded
+                  AppIcon(
+                    icon: bell.volume == 0
+                        ? HugeIcons.strokeRoundedVolumeMute01
                         : (bell.volume < 0.5
-                              ? Icons.volume_down_rounded
-                              : Icons.volume_up_rounded),
+                              ? HugeIcons.strokeRoundedVolumeLow
+                              : HugeIcons.strokeRoundedVolumeHigh),
                     size: 18,
                     color: primary,
                   ),
@@ -819,8 +821,8 @@ class _PengingatBelScreenState extends State<PengingatBelScreen> {
                   bell.testPlay();
                 }
               },
-              icon: Icon(
-                bell.isPlaying ? Icons.stop_rounded : Icons.play_arrow_rounded,
+              icon: AppIcon(
+                icon: bell.isPlaying ? HugeIcons.strokeRoundedStop : HugeIcons.strokeRoundedPlay,
                 size: 20,
               ),
               label: Text(
@@ -856,8 +858,8 @@ class _PengingatBelScreenState extends State<PengingatBelScreen> {
                   SnackBar(
                     content: const Row(
                       children: [
-                        Icon(
-                          Icons.alarm_on_rounded,
+                        AppIcon(
+                          icon: HugeIcons.strokeRoundedAlarmClockCheck,
                           color: Colors.white,
                           size: 20,
                         ),
@@ -883,7 +885,7 @@ class _PengingatBelScreenState extends State<PengingatBelScreen> {
                   ),
                 );
               },
-              icon: const Icon(Icons.notifications_active_outlined, size: 18),
+              icon: const AppIcon(icon: HugeIcons.strokeRoundedNotification02, size: 18),
               label: const Text(
                 'Uji Notifikasi Sistem Layar Mati (5 Detik)',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
@@ -1022,7 +1024,7 @@ class _PengingatBelScreenState extends State<PengingatBelScreen> {
             );
           }
         },
-        icon: const Icon(Icons.restore_rounded, size: 16),
+        icon: const AppIcon(icon: HugeIcons.strokeRoundedRefresh, size: 16),
         label: const Text(
           'Kembalikan ke Jadwal Standar (13:45 & 15:30)',
           style: TextStyle(fontSize: 12),

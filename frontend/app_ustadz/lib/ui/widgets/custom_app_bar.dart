@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import '../../core/theme/app_motion.dart';
 import 'notification_bell_button.dart';
 import 'signal_indicator_widget.dart';
 
 /// Reusable Material 3 Expressive Tonal Icon Button for AppBars and Actions
 class CircularIconButton extends StatelessWidget {
-  final IconData icon;
+  final List<List<dynamic>> icon;
   final VoidCallback? onPressed;
   final double size;
   final double iconSize;
@@ -57,8 +59,8 @@ class CircularIconButton extends StatelessWidget {
             color: effectiveBg,
           ),
           child: Center(
-            child: Icon(
-              icon,
+            child: AppIcon(
+              icon: icon,
               size: iconSize,
               color: effectiveIconColor,
             ),
@@ -97,7 +99,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final PreferredSizeWidget? bottom;
   final Color? backgroundColor;
   final bool showSignalIndicator;
-  final bool showNotificationButton;
+  final bool? showNotificationButton;
 
   const CustomAppBar({
     super.key,
@@ -111,8 +113,8 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.centerTitle = true,
     this.bottom,
     this.backgroundColor,
-    this.showSignalIndicator = true,
-    this.showNotificationButton = true,
+    this.showSignalIndicator = false,
+    this.showNotificationButton,
   });
 
   @override
@@ -131,7 +133,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
         padding: const EdgeInsets.only(left: 16),
         child: Center(
           child: CircularIconButton(
-            icon: Icons.arrow_back_rounded,
+            icon: HugeIcons.strokeRoundedArrowLeft01,
             iconSize: 22,
             onPressed: onBackPressed ?? () => Navigator.maybePop(context),
             tooltip: 'Kembali',
@@ -183,25 +185,31 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
       );
     }
 
+    final shouldShowNotification = showNotificationButton ?? !canPop;
+
     List<Widget>? effectiveActions;
-    if (showNotificationButton || showSignalIndicator || actions != null) {
+    if (shouldShowNotification || showSignalIndicator || actions != null) {
+      final hasTrailingExtras = shouldShowNotification || showSignalIndicator;
       effectiveActions = [
         if (actions != null)
-          ...actions!.map(
-            (action) => Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Center(child: action),
-            ),
-          ),
-        if (showNotificationButton)
+          ...actions!.asMap().entries.map((entry) {
+            final isLastAction = entry.key == actions!.length - 1;
+            return Padding(
+              padding: EdgeInsets.only(
+                right: (isLastAction && !hasTrailingExtras) ? 16 : 8,
+              ),
+              child: Center(child: entry.value),
+            );
+          }),
+        if (shouldShowNotification)
           Padding(
-            padding: EdgeInsets.only(right: showSignalIndicator ? 8 : 14),
-            child: const Center(child: NotificationBellButton(size: 34)),
+            padding: EdgeInsets.only(right: showSignalIndicator ? 8 : 16),
+            child: const Center(child: NotificationBellButton(size: 40)),
           ),
         if (showSignalIndicator)
           const Padding(
-            padding: EdgeInsets.only(right: 14),
-            child: Center(child: SignalIndicatorWidget()),
+            padding: EdgeInsets.only(right: 16),
+            child: Center(child: SignalIndicatorWidget(size: 40)),
           ),
       ];
     }

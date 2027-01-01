@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/haptic_helper.dart';
 
@@ -190,8 +192,8 @@ class DigitalSignaturePadState extends State<DigitalSignaturePad> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.draw_rounded,
+                        AppIcon(
+                          icon: HugeIcons.strokeRoundedPenTool01,
                           size: 32,
                           color: isDark
                               ? Colors.white.withValues(alpha: 0.15)
@@ -253,7 +255,7 @@ class DigitalSignaturePadState extends State<DigitalSignaturePad> {
           children: [
             TextButton.icon(
               onPressed: _lines.isEmpty ? null : undo,
-              icon: const Icon(Icons.undo_rounded, size: 16),
+              icon: const AppIcon(icon: HugeIcons.strokeRoundedUndo, size: 16),
               label: const Text('Urungkan (Undo)'),
               style: TextButton.styleFrom(
                 foregroundColor: isDark
@@ -263,7 +265,7 @@ class DigitalSignaturePadState extends State<DigitalSignaturePad> {
             ),
             TextButton.icon(
               onPressed: _lines.isEmpty ? null : clear,
-              icon: const Icon(Icons.refresh_rounded, size: 16),
+              icon: const AppIcon(icon: HugeIcons.strokeRoundedRefresh, size: 16),
               label: const Text('Bersihkan'),
               style: TextButton.styleFrom(
                 foregroundColor: AppColors.roseDanger,

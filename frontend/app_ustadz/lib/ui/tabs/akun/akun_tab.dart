@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
@@ -55,8 +57,8 @@ class _AkunTabState extends State<AkunTab> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Row(
           children: [
-            Icon(
-              Icons.palette_outlined,
+            AppIcon(
+              icon: HugeIcons.strokeRoundedPaintBoard,
               size: 22,
               color: isDark ? AppColors.primaryDark : AppColors.primaryLight,
             ),
@@ -72,9 +74,9 @@ class _AkunTabState extends State<AkunTab> {
           children: [
             _buildThemeOption(
               ctx,
-              title: 'Mode Terang',
+              title: 'Terang',
               subtitle: 'Tema standar bersih, cerah & nyaman (Default)',
-              icon: Icons.light_mode_rounded,
+              icon: HugeIcons.strokeRoundedSun02,
               selected: themeProvider.themeMode == ThemeMode.light,
               onTap: () {
                 themeProvider.setThemeMode(ThemeMode.light);
@@ -85,9 +87,9 @@ class _AkunTabState extends State<AkunTab> {
             const SizedBox(height: 8),
             _buildThemeOption(
               ctx,
-              title: 'Mode Gelap (Super AMOLED)',
+              title: 'Gelap',
               subtitle: 'Latar hitam murni hemat daya layar',
-              icon: Icons.dark_mode_rounded,
+              icon: HugeIcons.strokeRoundedMoon02,
               selected: themeProvider.themeMode == ThemeMode.dark,
               onTap: () {
                 themeProvider.setThemeMode(ThemeMode.dark);
@@ -100,7 +102,7 @@ class _AkunTabState extends State<AkunTab> {
               ctx,
               title: 'Ikuti Pengaturan Sistem',
               subtitle: 'Menyesuaikan mode perangkat Anda',
-              icon: Icons.brightness_auto_rounded,
+              icon: HugeIcons.strokeRoundedSunCloud01,
               selected: themeProvider.themeMode == ThemeMode.system,
               onTap: () {
                 themeProvider.setThemeMode(ThemeMode.system);
@@ -134,8 +136,8 @@ class _AkunTabState extends State<AkunTab> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Row(
           children: [
-            Icon(
-              Icons.color_lens_rounded,
+            AppIcon(
+              icon: HugeIcons.strokeRoundedColors,
               size: 22,
               color: isDark ? AppColors.primaryDark : AppColors.primaryLight,
             ),
@@ -211,8 +213,8 @@ class _AkunTabState extends State<AkunTab> {
                               ],
                             ),
                             child: isSelected
-                                ? const Icon(
-                                    Icons.check_rounded,
+                                ? const AppIcon(
+                                    icon: HugeIcons.strokeRoundedTick02,
                                     size: 16,
                                     color: Colors.white,
                                   )
@@ -249,8 +251,8 @@ class _AkunTabState extends State<AkunTab> {
                             ),
                           ),
                           if (isSelected)
-                            Icon(
-                              Icons.check_circle_rounded,
+                            AppIcon(
+                              icon: HugeIcons.strokeRoundedCheckmarkCircle02,
                               size: 18,
                               color: isDark
                                   ? preset.primaryDark
@@ -279,7 +281,7 @@ class _AkunTabState extends State<AkunTab> {
     BuildContext context, {
     required String title,
     required String subtitle,
-    required IconData icon,
+    required List<List<dynamic>> icon,
     required bool selected,
     required VoidCallback onTap,
     required bool isDark,
@@ -309,8 +311,8 @@ class _AkunTabState extends State<AkunTab> {
         ),
         child: Row(
           children: [
-            Icon(
-              icon,
+            AppIcon(
+              icon: icon,
               size: 20,
               color: selected
                   ? (isDark ? AppColors.primaryDark : AppColors.primaryLight)
@@ -341,8 +343,8 @@ class _AkunTabState extends State<AkunTab> {
               ),
             ),
             if (selected)
-              Icon(
-                Icons.check_circle_rounded,
+              AppIcon(
+                icon: HugeIcons.strokeRoundedCheckmarkCircle02,
                 size: 18,
                 color: isDark ? AppColors.primaryDark : AppColors.primaryLight,
               ),
@@ -353,7 +355,7 @@ class _AkunTabState extends State<AkunTab> {
   }
 
   Widget _buildMenuTile({
-    required IconData icon,
+    required List<List<dynamic>> icon,
     required Color color,
     required String title,
     required String subtitle,
@@ -379,8 +381,8 @@ class _AkunTabState extends State<AkunTab> {
             borderRadius: BorderRadius.circular(14),
           ),
           child: Center(
-            child: Icon(
-              icon,
+            child: AppIcon(
+              icon: icon,
               size: 20,
               color: isDark && color == AppColors.primaryLight
                   ? AppColors.primaryDark
@@ -401,7 +403,9 @@ class _AkunTabState extends State<AkunTab> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        trailing: trailing ?? const Icon(Icons.chevron_right_rounded),
+        trailing:
+            trailing ??
+            const AppIcon(icon: HugeIcons.strokeRoundedArrowRight01),
       ),
     );
   }
@@ -409,9 +413,9 @@ class _AkunTabState extends State<AkunTab> {
   String _getThemeSubtitle(ThemeMode mode) {
     switch (mode) {
       case ThemeMode.light:
-        return 'Mode Terang (Default)';
+        return 'Mode Terang';
       case ThemeMode.dark:
-        return 'Mode Gelap (Super AMOLED)';
+        return 'Mode Gelap';
       case ThemeMode.system:
         return 'Ikuti Pengaturan Sistem';
     }
@@ -503,7 +507,10 @@ class _AkunTabState extends State<AkunTab> {
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 20),
+                        icon: const AppIcon(
+                          icon: HugeIcons.strokeRoundedCancel01,
+                          size: 20,
+                        ),
                         onPressed: () => Navigator.pop(ctx),
                       ),
                     ],
@@ -519,7 +526,9 @@ class _AkunTabState extends State<AkunTab> {
                           controller: namaController,
                           decoration: const InputDecoration(
                             labelText: 'Nama Lengkap Beserta Gelar *',
-                            prefixIcon: Icon(Icons.person_rounded),
+                            prefixIcon: AppIcon(
+                              icon: HugeIcons.strokeRoundedUser,
+                            ),
                           ),
                           validator: (val) {
                             if (val == null || val.trim().isEmpty) {
@@ -541,7 +550,9 @@ class _AkunTabState extends State<AkunTab> {
                                 decoration: const InputDecoration(
                                   labelText: 'NIK (16 Digit)',
                                   counterText: '',
-                                  prefixIcon: Icon(Icons.credit_card_rounded),
+                                  prefixIcon: AppIcon(
+                                    icon: HugeIcons.strokeRoundedCreditCard,
+                                  ),
                                 ),
                               ),
                             ),
@@ -553,9 +564,11 @@ class _AkunTabState extends State<AkunTab> {
                                 decoration: InputDecoration(
                                   labelText: 'NIGM (Read Only)',
                                   hintText: user?.nigm ?? '-',
-                                  prefixIcon: const Icon(Icons.badge_rounded),
-                                  suffixIcon: const Icon(
-                                    Icons.lock_outline_rounded,
+                                  prefixIcon: const AppIcon(
+                                    icon: HugeIcons.strokeRoundedIdentityCard,
+                                  ),
+                                  suffixIcon: const AppIcon(
+                                    icon: HugeIcons.strokeRoundedSquareLock02,
                                     size: 16,
                                   ),
                                   filled: true,
@@ -619,7 +632,9 @@ class _AkunTabState extends State<AkunTab> {
                                 controller: tempatLahirController,
                                 decoration: const InputDecoration(
                                   labelText: 'Tempat Lahir',
-                                  prefixIcon: Icon(Icons.location_city_rounded),
+                                  prefixIcon: AppIcon(
+                                    icon: HugeIcons.strokeRoundedCity01,
+                                  ),
                                 ),
                               ),
                             ),
@@ -641,8 +656,8 @@ class _AkunTabState extends State<AkunTab> {
                                 child: InputDecorator(
                                   decoration: const InputDecoration(
                                     labelText: 'Tanggal Lahir',
-                                    prefixIcon: Icon(
-                                      Icons.calendar_month_rounded,
+                                    prefixIcon: AppIcon(
+                                      icon: HugeIcons.strokeRoundedCalendar03,
                                     ),
                                   ),
                                   child: Text(
@@ -674,7 +689,9 @@ class _AkunTabState extends State<AkunTab> {
                                 keyboardType: TextInputType.phone,
                                 decoration: const InputDecoration(
                                   labelText: 'No. WhatsApp / HP',
-                                  prefixIcon: Icon(Icons.phone_rounded),
+                                  prefixIcon: AppIcon(
+                                    icon: HugeIcons.strokeRoundedCall02,
+                                  ),
                                 ),
                               ),
                             ),
@@ -687,7 +704,9 @@ class _AkunTabState extends State<AkunTab> {
                                 decoration: const InputDecoration(
                                   labelText: 'Tahun Mulai Mengajar',
                                   counterText: '',
-                                  prefixIcon: Icon(Icons.history_edu_rounded),
+                                  prefixIcon: AppIcon(
+                                    icon: HugeIcons.strokeRoundedCertificate01,
+                                  ),
                                 ),
                               ),
                             ),
@@ -701,7 +720,9 @@ class _AkunTabState extends State<AkunTab> {
                           maxLines: 2,
                           decoration: const InputDecoration(
                             labelText: 'Alamat Lengkap',
-                            prefixIcon: Icon(Icons.home_rounded),
+                            prefixIcon: AppIcon(
+                              icon: HugeIcons.strokeRoundedHome01,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 18),
@@ -876,7 +897,7 @@ class _AkunTabState extends State<AkunTab> {
                     controller: usernameController,
                     decoration: const InputDecoration(
                       labelText: 'Username Login *',
-                      prefixIcon: Icon(Icons.alternate_email_rounded),
+                      prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedAt),
                     ),
                     validator: (val) {
                       if (val == null || val.trim().isEmpty) {
@@ -896,7 +917,7 @@ class _AkunTabState extends State<AkunTab> {
                     keyboardType: TextInputType.emailAddress,
                     decoration: const InputDecoration(
                       labelText: 'Alamat Email *',
-                      prefixIcon: Icon(Icons.email_outlined),
+                      prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedMail01),
                     ),
                     validator: (val) {
                       if (val == null || val.trim().isEmpty) {
@@ -1060,7 +1081,10 @@ class _AkunTabState extends State<AkunTab> {
                         ],
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 20),
+                        icon: const AppIcon(
+                          icon: HugeIcons.strokeRoundedCancel01,
+                          size: 20,
+                        ),
                         onPressed: () => Navigator.pop(ctx),
                       ),
                     ],
@@ -1074,8 +1098,8 @@ class _AkunTabState extends State<AkunTab> {
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
                       labelText: 'Nominal Kas Murid Putra (Rp) *',
-                      prefixIcon: Icon(
-                        Icons.payments_rounded,
+                      prefixIcon: AppIcon(
+                        icon: HugeIcons.strokeRoundedMoney02,
                         color: isDark
                             ? AppColors.primaryDark
                             : AppColors.primaryLight,
@@ -1100,8 +1124,8 @@ class _AkunTabState extends State<AkunTab> {
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
                       labelText: 'Nominal Kas Murid Putri (Rp) *',
-                      prefixIcon: Icon(
-                        Icons.payments_rounded,
+                      prefixIcon: AppIcon(
+                        icon: HugeIcons.strokeRoundedMoney02,
                         color: isDark
                             ? AppColors.primaryDark
                             : AppColors.primaryLight,
@@ -1268,12 +1292,14 @@ class _AkunTabState extends State<AkunTab> {
                     obscureText: obscureCurrent,
                     decoration: InputDecoration(
                       labelText: 'Kata Sandi Saat Ini',
-                      prefixIcon: const Icon(Icons.lock_outline_rounded),
+                      prefixIcon: const AppIcon(
+                        icon: HugeIcons.strokeRoundedSquareLock02,
+                      ),
                       suffixIcon: IconButton(
-                        icon: Icon(
-                          obscureCurrent
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
+                        icon: AppIcon(
+                          icon: obscureCurrent
+                              ? HugeIcons.strokeRoundedView
+                              : HugeIcons.strokeRoundedViewOff,
                         ),
                         onPressed: () => setModalState(
                           () => obscureCurrent = !obscureCurrent,
@@ -1295,12 +1321,14 @@ class _AkunTabState extends State<AkunTab> {
                     obscureText: obscureNew,
                     decoration: InputDecoration(
                       labelText: 'Kata Sandi Baru (Min. 6 Karakter)',
-                      prefixIcon: const Icon(Icons.lock_reset_rounded),
+                      prefixIcon: const AppIcon(
+                        icon: HugeIcons.strokeRoundedSquareLockPassword,
+                      ),
                       suffixIcon: IconButton(
-                        icon: Icon(
-                          obscureNew
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
+                        icon: AppIcon(
+                          icon: obscureNew
+                              ? HugeIcons.strokeRoundedView
+                              : HugeIcons.strokeRoundedViewOff,
                         ),
                         onPressed: () =>
                             setModalState(() => obscureNew = !obscureNew),
@@ -1324,14 +1352,14 @@ class _AkunTabState extends State<AkunTab> {
                     obscureText: obscureConfirm,
                     decoration: InputDecoration(
                       labelText: 'Konfirmasi Kata Sandi Baru',
-                      prefixIcon: const Icon(
-                        Icons.check_circle_outline_rounded,
+                      prefixIcon: const AppIcon(
+                        icon: HugeIcons.strokeRoundedCheckmarkCircle01,
                       ),
                       suffixIcon: IconButton(
-                        icon: Icon(
-                          obscureConfirm
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
+                        icon: AppIcon(
+                          icon: obscureConfirm
+                              ? HugeIcons.strokeRoundedView
+                              : HugeIcons.strokeRoundedViewOff,
                         ),
                         onPressed: () => setModalState(
                           () => obscureConfirm = !obscureConfirm,
@@ -1501,7 +1529,10 @@ class _AkunTabState extends State<AkunTab> {
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, size: 20),
+                  icon: const AppIcon(
+                    icon: HugeIcons.strokeRoundedCancel01,
+                    size: 20,
+                  ),
                   onPressed: () => Navigator.pop(ctx),
                 ),
               ],
@@ -1538,8 +1569,8 @@ class _AkunTabState extends State<AkunTab> {
               const SizedBox(height: 14),
               Row(
                 children: [
-                  Icon(
-                    Icons.verified_rounded,
+                  AppIcon(
+                    icon: HugeIcons.strokeRoundedCheckmarkBadge01,
                     size: 16,
                     color: isDark
                         ? AppColors.primaryDark
@@ -1589,8 +1620,8 @@ class _AkunTabState extends State<AkunTab> {
                 ),
                 child: Column(
                   children: [
-                    Icon(
-                      Icons.draw_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedPenTool01,
                       size: 36,
                       color: isDark
                           ? const Color(0xFF43483E)
@@ -1713,10 +1744,10 @@ class _AkunTabState extends State<AkunTab> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
-                                user?.isWaliRuangan == true
-                                    ? Icons.shield_rounded
-                                    : Icons.school_rounded,
+                              AppIcon(
+                                icon: user?.isWaliRuangan == true
+                                    ? HugeIcons.strokeRoundedShield01
+                                    : HugeIcons.strokeRoundedGraduationCap,
                                 size: 11,
                                 color: user?.isWaliRuangan == true
                                     ? (isDark
@@ -1781,7 +1812,7 @@ class _AkunTabState extends State<AkunTab> {
           child: Column(
             children: [
               _buildMenuTile(
-                icon: Icons.badge_rounded,
+                icon: HugeIcons.strokeRoundedIdentityCard,
                 color: const Color(0xFF0284C7),
                 title: 'Biodata Pribadi',
                 subtitle: user?.nik != null && user!.nik!.isNotEmpty
@@ -1792,7 +1823,7 @@ class _AkunTabState extends State<AkunTab> {
               ),
               const Divider(height: 1),
               _buildMenuTile(
-                icon: Icons.draw_rounded,
+                icon: HugeIcons.strokeRoundedPenTool01,
                 color: const Color(0xFF8B5CF6),
                 title: 'Tanda Tangan Digital',
                 subtitle: user?.tandaTangan != null
@@ -1820,7 +1851,7 @@ class _AkunTabState extends State<AkunTab> {
           child: Column(
             children: [
               _buildMenuTile(
-                icon: Icons.manage_accounts_rounded,
+                icon: HugeIcons.strokeRoundedUserSettings01,
                 color: const Color(0xFF10B981),
                 title: 'Akun Pengguna',
                 subtitle: user?.username != null
@@ -1831,7 +1862,7 @@ class _AkunTabState extends State<AkunTab> {
               ),
               const Divider(height: 1),
               _buildMenuTile(
-                icon: Icons.lock_reset_rounded,
+                icon: HugeIcons.strokeRoundedSquareLockPassword,
                 color: const Color(0xFFF59E0B),
                 title: 'Kata Sandi Akun',
                 subtitle: '•••••••• (Disarankan perbarui berkala)',
@@ -1890,7 +1921,7 @@ class _AkunTabState extends State<AkunTab> {
                 child: Column(
                   children: [
                     _buildMenuTile(
-                      icon: Icons.admin_panel_settings_rounded,
+                      icon: HugeIcons.strokeRoundedUserShield01,
                       color: const Color(0xFF6366F1),
                       title: 'Laporan ${user?.ruanganWali ?? "Ruangan"}',
                       subtitle:
@@ -1906,7 +1937,7 @@ class _AkunTabState extends State<AkunTab> {
                     ),
                     const Divider(height: 1),
                     _buildMenuTile(
-                      icon: Icons.assessment_rounded,
+                      icon: HugeIcons.strokeRoundedAnalyticsUp,
                       color: const Color(0xFF0D9488),
                       title: 'Laporan Pengampu',
                       subtitle:
@@ -1922,7 +1953,7 @@ class _AkunTabState extends State<AkunTab> {
                     ),
                     const Divider(height: 1),
                     _buildMenuTile(
-                      icon: Icons.payments_rounded,
+                      icon: HugeIcons.strokeRoundedMoney02,
                       color: const Color(0xFF10B981),
                       title: 'Pengaturan Kas Ruangan',
                       subtitle:
@@ -1948,7 +1979,7 @@ class _AkunTabState extends State<AkunTab> {
         GlassCard(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: _buildMenuTile(
-            icon: Icons.support_agent_rounded,
+            icon: HugeIcons.strokeRoundedCustomerSupport,
             color: const Color(0xFF0284C7),
             title: 'Hubungi Admin & Pusat Bantuan',
             subtitle: 'Laporan kendala, masalah teknis, & rekomendasi fitur',
@@ -1978,7 +2009,7 @@ class _AkunTabState extends State<AkunTab> {
           child: Column(
             children: [
               _buildMenuTile(
-                icon: Icons.brightness_6_rounded,
+                icon: HugeIcons.strokeRoundedSun03,
                 color: const Color(0xFF06B6D4),
                 title: 'Tema Tampilan',
                 subtitle: _getThemeSubtitle(themeProvider.themeMode),
@@ -2019,8 +2050,8 @@ class _AkunTabState extends State<AkunTab> {
                       ],
                     ),
                     child: const Center(
-                      child: Icon(
-                        Icons.palette_rounded,
+                      child: AppIcon(
+                        icon: HugeIcons.strokeRoundedPaintBoard,
                         size: 19,
                         color: Colors.white,
                       ),
@@ -2055,7 +2086,7 @@ class _AkunTabState extends State<AkunTab> {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      const Icon(Icons.chevron_right_rounded),
+                      const AppIcon(icon: HugeIcons.strokeRoundedArrowRight01),
                     ],
                   ),
                 ),
@@ -2065,8 +2096,8 @@ class _AkunTabState extends State<AkunTab> {
                 builder: (context, bellProvider, _) {
                   return _buildMenuTile(
                     icon: bellProvider.isEnabled
-                        ? Icons.notifications_active_rounded
-                        : Icons.notifications_off_rounded,
+                        ? HugeIcons.strokeRoundedNotification02
+                        : HugeIcons.strokeRoundedNotificationOff01,
                     color: const Color(0xFFEAB308),
                     title: 'Pengingat Bel Masuk',
                     subtitle: bellProvider.isEnabled
@@ -2084,7 +2115,7 @@ class _AkunTabState extends State<AkunTab> {
               ),
               const Divider(height: 1),
               _buildMenuTile(
-                icon: Icons.security_rounded,
+                icon: HugeIcons.strokeRoundedSecurityCheck,
                 color: const Color(0xFF8B5CF6),
                 title: 'Izin Aplikasi',
                 subtitle: 'Izin alarm, notifikasi, baterai & kamera',
@@ -2116,7 +2147,7 @@ class _AkunTabState extends State<AkunTab> {
             return GlassCard(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: _buildMenuTile(
-                icon: Icons.info_outline_rounded,
+                icon: HugeIcons.strokeRoundedInformationCircle,
                 color: const Color(0xFF64748B),
                 title: 'Tentang Aplikasi',
                 subtitle: 'Versi ${appVersion.version} • Ustadz MDTHS',
@@ -2148,7 +2179,11 @@ class _AkunTabState extends State<AkunTab> {
         child: const Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.logout_rounded, size: 19, color: AppColors.roseDanger),
+            AppIcon(
+              icon: HugeIcons.strokeRoundedLogout01,
+              size: 19,
+              color: AppColors.roseDanger,
+            ),
             SizedBox(width: 8),
             Text(
               'Keluar Akun',

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -44,8 +46,8 @@ class _InputNilaiTabViewState extends State<InputNilaiTabView> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
-                Icons.error_outline_rounded,
+              const AppIcon(
+                icon: HugeIcons.strokeRoundedAlertCircle,
                 size: 48,
                 color: AppColors.roseDanger,
               ),
@@ -58,7 +60,7 @@ class _InputNilaiTabViewState extends State<InputNilaiTabView> {
               const SizedBox(height: 16),
               ElevatedButton.icon(
                 onPressed: () => provider.fetchMapelJadwal(),
-                icon: const Icon(Icons.refresh_rounded),
+                icon: const AppIcon(icon: HugeIcons.strokeRoundedRefresh),
                 label: const Text('Coba Lagi'),
               ),
             ],
@@ -118,8 +120,8 @@ class _InputNilaiTabViewState extends State<InputNilaiTabView> {
               children: [
                 Row(
                   children: [
-                    Icon(
-                      Icons.filter_list_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedFilterHorizontal,
                       size: 18,
                       color: isDark
                           ? AppColors.primaryDark
@@ -146,7 +148,7 @@ class _InputNilaiTabViewState extends State<InputNilaiTabView> {
                   initialValue: provider.selectedRuanganId,
                   decoration: const InputDecoration(
                     labelText: 'Ruangan Kelas',
-                    prefixIcon: Icon(Icons.meeting_room_rounded, size: 18),
+                    prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedDoor01, size: 18),
                     contentPadding: EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 10,
@@ -184,7 +186,7 @@ class _InputNilaiTabViewState extends State<InputNilaiTabView> {
                       : provider.currentUjian?.id,
                   decoration: const InputDecoration(
                     labelText: 'Agenda Ujian',
-                    prefixIcon: Icon(Icons.auto_stories_rounded, size: 18),
+                    prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedBookOpen01, size: 18),
                     contentPadding: EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 10,
@@ -249,8 +251,8 @@ class _InputNilaiTabViewState extends State<InputNilaiTabView> {
                         color: AppColors.amberAccent.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: const Icon(
-                        Icons.leaderboard_rounded,
+                      child: const AppIcon(
+                        icon: HugeIcons.strokeRoundedRanking,
                         size: 22,
                         color: AppColors.amberAccent,
                       ),
@@ -274,8 +276,8 @@ class _InputNilaiTabViewState extends State<InputNilaiTabView> {
                                 ),
                               ),
                               SizedBox(width: 6),
-                              Icon(
-                                Icons.workspace_premium_rounded,
+                              AppIcon(
+                                icon: HugeIcons.strokeRoundedAward02,
                                 size: 14,
                                 color: AppColors.amberAccent,
                               ),
@@ -296,8 +298,8 @@ class _InputNilaiTabViewState extends State<InputNilaiTabView> {
                         ],
                       ),
                     ),
-                    const Icon(
-                      Icons.chevron_right_rounded,
+                    const AppIcon(
+                      icon: HugeIcons.strokeRoundedArrowRight01,
                       size: 20,
                       color: Colors.grey,
                     ),
@@ -330,8 +332,8 @@ class _InputNilaiTabViewState extends State<InputNilaiTabView> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.visibility_rounded,
+                    const AppIcon(
+                      icon: HugeIcons.strokeRoundedView,
                       size: 20,
                       color: AppColors.amberAccent,
                     ),
@@ -423,8 +425,8 @@ class _InputNilaiTabViewState extends State<InputNilaiTabView> {
                                 .withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: Icon(
-                        Icons.menu_book_rounded,
+                      child: AppIcon(
+                        icon: HugeIcons.strokeRoundedBook02,
                         size: 20,
                         color: isDark
                             ? AppColors.primaryDark
@@ -448,8 +450,8 @@ class _InputNilaiTabViewState extends State<InputNilaiTabView> {
                           const SizedBox(height: 3),
                           Row(
                             children: [
-                              Icon(
-                                Icons.access_time_rounded,
+                              AppIcon(
+                                icon: HugeIcons.strokeRoundedClock01,
                                 size: 12,
                                 color: isDark
                                     ? const Color(0xFF8D9387)
@@ -502,8 +504,8 @@ class _InputNilaiTabViewState extends State<InputNilaiTabView> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        const Icon(
-                          Icons.arrow_forward_ios_rounded,
+                        const AppIcon(
+                          icon: HugeIcons.strokeRoundedArrowRight01,
                           size: 14,
                           color: Colors.grey,
                         ),
@@ -542,8 +544,8 @@ class _InputNilaiTabViewState extends State<InputNilaiTabView> {
                 color: AppColors.amberAccent.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(24),
               ),
-              child: const Icon(
-                Icons.event_busy_rounded,
+              child: const AppIcon(
+                icon: HugeIcons.strokeRoundedCalendarRemove01,
                 size: 48,
                 color: AppColors.amberAccent,
               ),
@@ -582,8 +584,8 @@ class _InputNilaiTabViewState extends State<InputNilaiTabView> {
               ),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.info_outline_rounded,
+                  const AppIcon(
+                    icon: HugeIcons.strokeRoundedInformationCircle,
                     size: 16,
                     color: AppColors.skyBlueAccent,
                   ),
@@ -628,8 +630,8 @@ class _InputNilaiTabViewState extends State<InputNilaiTabView> {
                 color: primaryColor.withValues(alpha: isDark ? 0.2 : 0.1),
                 borderRadius: BorderRadius.circular(24),
               ),
-              child: Icon(
-                Icons.meeting_room_outlined,
+              child: AppIcon(
+                icon: HugeIcons.strokeRoundedDoor01,
                 size: 48,
                 color: primaryColor,
               ),
@@ -655,7 +657,7 @@ class _InputNilaiTabViewState extends State<InputNilaiTabView> {
             const SizedBox(height: 20),
             ElevatedButton.icon(
               onPressed: () => provider.fetchMapelJadwal(),
-              icon: const Icon(Icons.refresh_rounded, size: 18),
+              icon: const AppIcon(icon: HugeIcons.strokeRoundedRefresh, size: 18),
               label: const Text('Muat Ulang Data'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryColor,
@@ -696,8 +698,8 @@ class _InputNilaiTabViewState extends State<InputNilaiTabView> {
                     .withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(24),
               ),
-              child: Icon(
-                Icons.pending_actions_rounded,
+              child: AppIcon(
+                icon: HugeIcons.strokeRoundedClock04,
                 size: 48,
                 color: isDark ? AppColors.primaryDark : AppColors.primaryLight,
               ),

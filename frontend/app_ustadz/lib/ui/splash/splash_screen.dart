@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../providers/auth_provider.dart';
@@ -132,8 +134,8 @@ class _SplashScreenState extends State<SplashScreen>
                         width: 120,
                         height: 120,
                         fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) => Icon(
-                          Icons.school_rounded,
+                        errorBuilder: (context, error, stackTrace) => AppIcon(
+                          icon: HugeIcons.strokeRoundedGraduationCap,
                           size: 52,
                           color: isDark
                               ? AppColors.primaryDark

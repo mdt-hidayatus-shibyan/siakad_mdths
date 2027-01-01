@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import '../../../core/constants/app_version_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -95,8 +97,8 @@ class _TentangAplikasiScreenState extends State<TentangAplikasiScreen> {
                             child: Image.asset(
                               'assets/logo_mdt.png',
                               fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => Icon(
-                                Icons.school_rounded,
+                              errorBuilder: (_, __, ___) => AppIcon(
+                                icon: HugeIcons.strokeRoundedGraduationCap,
                                 size: 36,
                                 color: primaryColor,
                               ),
@@ -150,8 +152,8 @@ class _TentangAplikasiScreenState extends State<TentangAplikasiScreen> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
-                                  Icons.verified_rounded,
+                                AppIcon(
+                                  icon: HugeIcons.strokeRoundedCheckmarkBadge01,
                                   size: 14,
                                   color: primaryColor,
                                 ),
@@ -187,8 +189,8 @@ class _TentangAplikasiScreenState extends State<TentangAplikasiScreen> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(
-                                    Icons.check_circle_outline_rounded,
+                                  const AppIcon(
+                                    icon: HugeIcons.strokeRoundedCheckmarkCircle01,
                                     size: 13,
                                     color: Color(0xFF10B981),
                                   ),
@@ -251,8 +253,8 @@ class _TentangAplikasiScreenState extends State<TentangAplikasiScreen> {
                                   color: primaryColor.withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: Icon(
-                                  Icons.new_releases_rounded,
+                                child: AppIcon(
+                                  icon: HugeIcons.strokeRoundedNewReleases,
                                   size: 18,
                                   color: primaryColor,
                                 ),
@@ -312,8 +314,8 @@ class _TentangAplikasiScreenState extends State<TentangAplikasiScreen> {
                       // SUB-SECTION: PENAMBAHAN FITUR BARU
                       const Row(
                         children: [
-                          Icon(
-                            Icons.add_circle_outline_rounded,
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedAddCircle,
                             size: 16,
                             color: Color(0xFF10B981),
                           ),
@@ -361,8 +363,8 @@ class _TentangAplikasiScreenState extends State<TentangAplikasiScreen> {
                       // SUB-SECTION: PERBAIKAN & PENINGKATAN SISTEM
                       const Row(
                         children: [
-                          Icon(
-                            Icons.build_circle_outlined,
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedWrench01,
                             size: 16,
                             color: Color(0xFF3B82F6),
                           ),
@@ -447,8 +449,8 @@ class _TentangAplikasiScreenState extends State<TentangAplikasiScreen> {
                                 color: primaryColor.withValues(alpha: 0.25),
                               ),
                             ),
-                            child: Icon(
-                              Icons.code_rounded,
+                            child: AppIcon(
+                              icon: HugeIcons.strokeRoundedCode,
                               size: 22,
                               color: primaryColor,
                             ),
@@ -610,7 +612,7 @@ class _TentangAplikasiScreenState extends State<TentangAplikasiScreen> {
   }
 
   Widget _buildDevInfoRow({
-    required IconData icon,
+    required List<List<dynamic>> icon,
     required String label,
     required String value,
     required Color primaryColor,
@@ -621,7 +623,7 @@ class _TentangAplikasiScreenState extends State<TentangAplikasiScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(icon, size: 16, color: primaryColor),
+          AppIcon(icon: icon, size: 16, color: primaryColor),
           const SizedBox(width: 8),
           Text(
             label,

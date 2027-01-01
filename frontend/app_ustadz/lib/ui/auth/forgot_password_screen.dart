@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/haptic_helper.dart';
@@ -140,8 +142,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                               : AppColors.primaryContainerLight,
                           borderRadius: BorderRadius.circular(22),
                         ),
-                        child: Icon(
-                          Icons.lock_reset_rounded,
+                        child: AppIcon(
+                          icon: HugeIcons.strokeRoundedSquareLockPassword,
                           size: 38,
                           color: isDark
                               ? AppColors.primaryDark
@@ -193,7 +195,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                             decoration: const InputDecoration(
                               labelText: 'Username atau Email',
                               hintText: 'nama_ustadz@madrasah.com',
-                              prefixIcon: Icon(Icons.account_circle_outlined),
+                              prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedUserCircle),
                             ),
                             validator: (val) {
                               if (val == null || val.trim().isEmpty) {
@@ -252,7 +254,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                           ),
                                         ),
                                         SizedBox(width: 8),
-                                        Icon(Icons.send_rounded, size: 18),
+                                        AppIcon(icon: HugeIcons.strokeRoundedSent, size: 18),
                                       ],
                                     ),
                             ),
@@ -278,8 +280,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       ),
                       child: Row(
                         children: [
-                          Icon(
-                            Icons.shield_outlined,
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedShield01,
                             size: 20,
                             color: isDark
                                 ? AppColors.primaryDark

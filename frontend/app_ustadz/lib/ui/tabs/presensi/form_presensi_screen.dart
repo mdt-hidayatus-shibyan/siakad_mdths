@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
@@ -131,8 +133,8 @@ class _FormPresensiScreenState extends State<FormPresensiScreen> {
                               : AppColors.primaryLight.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: Icon(
-                          Icons.edit_note_rounded,
+                        child: AppIcon(
+                          icon: HugeIcons.strokeRoundedNoteEdit,
                           color: isDark
                               ? AppColors.primaryDark
                               : AppColors.primaryLight,
@@ -382,8 +384,8 @@ class _FormPresensiScreenState extends State<FormPresensiScreen> {
             ),
             child: PopupMenuButton<String>(
               padding: EdgeInsets.zero,
-              icon: Icon(
-                Icons.more_vert_rounded,
+              icon: AppIcon(
+                icon: HugeIcons.strokeRoundedMoreVertical,
                 size: 20,
                 color: isDark ? Colors.white : const Color(0xFF1E293B),
               ),
@@ -403,8 +405,8 @@ class _FormPresensiScreenState extends State<FormPresensiScreen> {
                   value: 'hadir',
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.done_all_rounded,
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedTickDouble02,
                         size: 18,
                         color: AppColors.hadirTextLight,
                       ),
@@ -423,8 +425,8 @@ class _FormPresensiScreenState extends State<FormPresensiScreen> {
                   value: 'kosong',
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.clear_all_rounded,
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedClean,
                         size: 18,
                         color: AppColors.amberAccent,
                       ),
@@ -502,8 +504,8 @@ class _FormPresensiScreenState extends State<FormPresensiScreen> {
                                       ),
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: Icon(
-                                Icons.swap_horiz_rounded,
+                              child: AppIcon(
+                                icon: HugeIcons.strokeRoundedArrowDataTransferHorizontal,
                                 size: 16,
                                 color: isDark
                                     ? AppColors.primaryDark
@@ -549,8 +551,8 @@ class _FormPresensiScreenState extends State<FormPresensiScreen> {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(
-                                      Icons.edit_rounded,
+                                    AppIcon(
+                                      icon: HugeIcons.strokeRoundedPencilEdit01,
                                       size: 12,
                                       color: isDark
                                           ? AppColors.primaryDark

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -222,7 +224,7 @@ class _LaporanUjianScreenState extends State<LaporanUjianScreen> {
             children: [
               Row(
                 children: [
-                  Icon(Icons.tune_rounded, size: 18, color: primary),
+                  AppIcon(icon: HugeIcons.strokeRoundedPreferenceHorizontal, size: 18, color: primary),
                   const SizedBox(width: 8),
                   const Text(
                     'Filter Laporan Ujian',
@@ -260,7 +262,7 @@ class _LaporanUjianScreenState extends State<LaporanUjianScreen> {
               isExpanded: true,
               decoration: InputDecoration(
                 labelText: 'Ruangan / Kelas',
-                prefixIcon: const Icon(Icons.meeting_room_rounded, size: 18),
+                prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedDoor01, size: 18),
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 11,
@@ -308,7 +310,7 @@ class _LaporanUjianScreenState extends State<LaporanUjianScreen> {
             isExpanded: true,
             decoration: InputDecoration(
               labelText: 'Agenda Ujian',
-              prefixIcon: const Icon(Icons.auto_stories_rounded, size: 18),
+              prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedBookOpen01, size: 18),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 14,
                 vertical: 11,
@@ -354,14 +356,14 @@ class _LaporanUjianScreenState extends State<LaporanUjianScreen> {
           fontSize: 12.5,
           color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
         ),
-        prefixIcon: Icon(
-          Icons.search_rounded,
+        prefixIcon: AppIcon(
+          icon: HugeIcons.strokeRoundedSearch01,
           size: 20,
           color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
         ),
         suffixIcon: _searchQuery.isNotEmpty
             ? IconButton(
-                icon: const Icon(Icons.clear_rounded, size: 18),
+                icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, size: 18),
                 onPressed: () {
                   _searchController.clear();
                 },
@@ -412,7 +414,7 @@ class _LaporanUjianScreenState extends State<LaporanUjianScreen> {
             children: [
               Row(
                 children: [
-                  Icon(Icons.analytics_rounded, size: 18, color: primary),
+                  AppIcon(icon: HugeIcons.strokeRoundedAnalytics01, size: 18, color: primary),
                   const SizedBox(width: 8),
                   const Text(
                     'Ringkasan Nilai & Leger Kelas',
@@ -459,21 +461,21 @@ class _LaporanUjianScreenState extends State<LaporanUjianScreen> {
               _buildStatItem(
                 label: 'Total Murid',
                 value: '${data.totalMurid}',
-                icon: Icons.people_alt_outlined,
+                icon: HugeIcons.strokeRoundedUserMultiple,
                 color: AppColors.skyBlueAccent,
                 isDark: isDark,
               ),
               _buildStatItem(
                 label: 'Rata-Rata',
                 value: data.rataRataKelas.toStringAsFixed(1),
-                icon: Icons.auto_graph_rounded,
+                icon: HugeIcons.strokeRoundedChartLineData01,
                 color: primary,
                 isDark: isDark,
               ),
               _buildStatItem(
                 label: 'Tertinggi',
                 value: data.nilaiTertinggi.toStringAsFixed(1),
-                icon: Icons.arrow_upward_rounded,
+                icon: HugeIcons.strokeRoundedArrowUp01,
                 color: isDark
                     ? AppColors.hadirTextDark
                     : AppColors.hadirTextLight,
@@ -482,7 +484,7 @@ class _LaporanUjianScreenState extends State<LaporanUjianScreen> {
               _buildStatItem(
                 label: 'Terendah',
                 value: data.nilaiTerendah.toStringAsFixed(1),
-                icon: Icons.arrow_downward_rounded,
+                icon: HugeIcons.strokeRoundedArrowDown01,
                 color: isDark
                     ? AppColors.alphaTextDark
                     : AppColors.alphaTextLight,
@@ -541,7 +543,7 @@ class _LaporanUjianScreenState extends State<LaporanUjianScreen> {
   Widget _buildStatItem({
     required String label,
     required String value,
-    required IconData icon,
+    required List<List<dynamic>> icon,
     required Color color,
     required bool isDark,
   }) {
@@ -556,7 +558,7 @@ class _LaporanUjianScreenState extends State<LaporanUjianScreen> {
         ),
         child: Column(
           children: [
-            Icon(icon, size: 15, color: color),
+            AppIcon(icon: icon, size: 15, color: color),
             const SizedBox(height: 4),
             Text(
               value,
@@ -606,8 +608,8 @@ class _LaporanUjianScreenState extends State<LaporanUjianScreen> {
           const Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                Icons.emoji_events_rounded,
+              AppIcon(
+                icon: HugeIcons.strokeRoundedAward01,
                 color: AppColors.amberAccent,
                 size: 18,
               ),
@@ -1009,8 +1011,8 @@ class _LaporanUjianScreenState extends State<LaporanUjianScreen> {
                         ),
                       ),
                       const SizedBox(width: 4),
-                      Icon(
-                        Icons.chevron_right_rounded,
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedArrowRight01,
                         size: 16,
                         color: isDark
                             ? const Color(0xFF64748B)
@@ -1110,7 +1112,7 @@ class _LaporanUjianScreenState extends State<LaporanUjianScreen> {
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 20),
+                        icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, size: 20),
                         onPressed: () => Navigator.pop(modalCtx),
                       ),
                     ],
@@ -1353,8 +1355,8 @@ class _LaporanUjianScreenState extends State<LaporanUjianScreen> {
         padding: const EdgeInsets.all(24),
         child: Column(
           children: [
-            Icon(
-              Icons.assessment_outlined,
+            AppIcon(
+              icon: HugeIcons.strokeRoundedAnalyticsUp,
               size: 48,
               color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
             ),
@@ -1392,8 +1394,8 @@ class _LaporanUjianScreenState extends State<LaporanUjianScreen> {
         padding: const EdgeInsets.all(24),
         child: Column(
           children: [
-            Icon(
-              Icons.error_outline_rounded,
+            AppIcon(
+              icon: HugeIcons.strokeRoundedAlertCircle,
               size: 48,
               color: isDark
                   ? AppColors.alphaTextDark
@@ -1408,7 +1410,7 @@ class _LaporanUjianScreenState extends State<LaporanUjianScreen> {
             const SizedBox(height: 16),
             ElevatedButton.icon(
               onPressed: _loadData,
-              icon: const Icon(Icons.refresh_rounded),
+              icon: const AppIcon(icon: HugeIcons.strokeRoundedRefresh),
               label: const Text('Coba Lagi'),
             ),
           ],

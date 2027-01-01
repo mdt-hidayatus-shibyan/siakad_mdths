@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -125,8 +127,8 @@ class _DetailCatatanUstadzScreenState extends State<DetailCatatanUstadzScreen> {
                   color: Colors.black54,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(
-                  Icons.close_rounded,
+                child: const AppIcon(
+                  icon: HugeIcons.strokeRoundedCancel01,
                   color: Colors.white,
                   size: 20,
                 ),
@@ -149,7 +151,7 @@ class _DetailCatatanUstadzScreenState extends State<DetailCatatanUstadzScreen> {
         subtitleText: 'Laporan pendidik',
         actions: [
           CircularIconButton(
-            icon: Icons.edit_rounded,
+            icon: HugeIcons.strokeRoundedPencilEdit01,
             iconSize: 18,
             iconColor: isDark ? AppColors.primaryDark : AppColors.primaryLight,
             tooltip: 'Edit Catatan',
@@ -174,7 +176,7 @@ class _DetailCatatanUstadzScreenState extends State<DetailCatatanUstadzScreen> {
             },
           ),
           CircularIconButton(
-            icon: Icons.delete_outline_rounded,
+            icon: HugeIcons.strokeRoundedDelete02,
             iconSize: 18,
             iconColor: isDark
                 ? const Color(0xFFEF4444)
@@ -252,8 +254,8 @@ class _DetailCatatanUstadzScreenState extends State<DetailCatatanUstadzScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              Icons.shield_outlined,
+                            AppIcon(
+                              icon: HugeIcons.strokeRoundedShield01,
                               size: 12,
                               color: urgencyColor,
                             ),
@@ -300,8 +302,8 @@ class _DetailCatatanUstadzScreenState extends State<DetailCatatanUstadzScreen> {
                       children: [
                         Row(
                           children: [
-                            const Icon(
-                              Icons.schedule_rounded,
+                            const AppIcon(
+                              icon: HugeIcons.strokeRoundedClock01,
                               size: 14,
                               color: Colors.grey,
                             ),
@@ -318,8 +320,8 @@ class _DetailCatatanUstadzScreenState extends State<DetailCatatanUstadzScreen> {
                         if (_item.isSudahDibacaAdmin)
                           const Row(
                             children: [
-                              Icon(
-                                Icons.done_all_rounded,
+                              AppIcon(
+                                icon: HugeIcons.strokeRoundedTickDouble02,
                                 size: 14,
                                 color: Color(0xFF059669),
                               ),
@@ -355,8 +357,8 @@ class _DetailCatatanUstadzScreenState extends State<DetailCatatanUstadzScreen> {
                         color: Colors.amber.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: const Icon(
-                        Icons.person_rounded,
+                      child: const AppIcon(
+                        icon: HugeIcons.strokeRoundedUser,
                         color: Colors.amber,
                         size: 22,
                       ),
@@ -407,8 +409,8 @@ class _DetailCatatanUstadzScreenState extends State<DetailCatatanUstadzScreen> {
                         color: Colors.blue.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: const Icon(
-                        Icons.school_rounded,
+                      child: const AppIcon(
+                        icon: HugeIcons.strokeRoundedGraduationCap,
                         color: Colors.blue,
                         size: 22,
                       ),

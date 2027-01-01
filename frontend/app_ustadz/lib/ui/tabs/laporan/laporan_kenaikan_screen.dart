@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -155,8 +157,8 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
                       ),
                       child: const Row(
                         children: [
-                          Icon(
-                            Icons.school_rounded,
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedGraduationCap,
                             size: 13,
                             color: AppColors.amberAccent,
                           ),
@@ -229,11 +231,11 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
             fontSize: 12,
             color: isDark ? Colors.white38 : Colors.black38,
           ),
-          prefixIcon: Icon(Icons.search_rounded, size: 20, color: primary),
+          prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedSearch01, size: 20, color: primary),
           suffixIcon: _searchQuery.isNotEmpty
               ? IconButton(
-                  icon: Icon(
-                    Icons.clear_rounded,
+                  icon: AppIcon(
+                    icon: HugeIcons.strokeRoundedCancel01,
                     size: 18,
                     color: isDark ? Colors.white60 : Colors.black54,
                   ),
@@ -281,8 +283,8 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
                     color: primary.withValues(alpha: isDark ? 0.4 : 0.25),
                   ),
                 ),
-                child: Icon(
-                  Icons.auto_awesome_rounded,
+                child: AppIcon(
+                  icon: HugeIcons.strokeRoundedSparkles,
                   size: 18,
                   color: primary,
                 ),
@@ -312,7 +314,7 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
             ),
             child: Row(
               children: [
-                Icon(Icons.pie_chart_rounded, size: 14, color: primary),
+                AppIcon(icon: HugeIcons.strokeRoundedPieChart, size: 14, color: primary),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -346,8 +348,8 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        Icons.arrow_upward_rounded,
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedArrowUp01,
                         size: 13,
                         color: hadirText,
                       ),
@@ -379,8 +381,8 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        Icons.arrow_downward_rounded,
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedArrowDown01,
                         size: 13,
                         color: alphaText,
                       ),
@@ -425,7 +427,7 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
             title: 'Total Murid',
             value: data.totalMurid.toString(),
             color: AppColors.skyBlueAccent,
-            icon: Icons.groups_rounded,
+            icon: HugeIcons.strokeRoundedUserGroup,
           ),
         ),
         const SizedBox(width: 8),
@@ -438,7 +440,7 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
               title: 'Lulus',
               value: data.totalLulus.toString(),
               color: hadirText,
-              icon: Icons.school_rounded,
+              icon: HugeIcons.strokeRoundedGraduationCap,
             ),
           ),
         ] else ...[
@@ -448,7 +450,7 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
               title: 'Naik Kelas',
               value: data.totalNaikKelas.toString(),
               color: hadirText,
-              icon: Icons.trending_up_rounded,
+              icon: HugeIcons.strokeRoundedTradeUp,
             ),
           ),
         ],
@@ -461,7 +463,7 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
             title: 'Tinggal',
             value: data.totalTinggalKelas.toString(),
             color: alphaText,
-            icon: Icons.trending_down_rounded,
+            icon: HugeIcons.strokeRoundedTradeDown,
           ),
         ),
       ],
@@ -473,7 +475,7 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
     required String title,
     required String value,
     required Color color,
-    required IconData icon,
+    required List<List<dynamic>> icon,
   }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
@@ -500,7 +502,7 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
                       : const Color(0xFF64748B),
                 ),
               ),
-              Icon(icon, size: 14, color: color),
+              AppIcon(icon: icon, size: 14, color: color),
             ],
           ),
           const SizedBox(height: 4),
@@ -707,10 +709,10 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        isNaik
-                            ? Icons.arrow_upward_rounded
-                            : Icons.arrow_downward_rounded,
+                      AppIcon(
+                        icon: isNaik
+                            ? HugeIcons.strokeRoundedArrowUp01
+                            : HugeIcons.strokeRoundedArrowDown01,
                         size: 11.5,
                         color: statusColor,
                       ),
@@ -896,8 +898,8 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      Icons.sticky_note_2_rounded,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedStickyNote01,
                       size: 14,
                       color: primary,
                     ),
@@ -939,8 +941,8 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
                 Expanded(
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.arrow_forward_rounded,
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedArrowRight02,
                         size: 13,
                         color: isDark
                             ? const Color(0xFF94A3B8)
@@ -970,8 +972,8 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
                       ),
                       if (murid.sudahDikunci) ...[
                         const SizedBox(width: 6),
-                        Icon(
-                          Icons.verified_rounded,
+                        AppIcon(
+                          icon: HugeIcons.strokeRoundedCheckmarkBadge01,
                           size: 14,
                           color: isDark
                               ? AppColors.hadirTextDark
@@ -1010,10 +1012,10 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            hasCatatan
-                                ? Icons.edit_note_rounded
-                                : Icons.note_add_outlined,
+                          AppIcon(
+                            icon: hasCatatan
+                                ? HugeIcons.strokeRoundedNoteEdit
+                                : HugeIcons.strokeRoundedNoteAdd,
                             size: 13,
                             color: AppColors.amberAccent,
                           ),
@@ -1066,8 +1068,8 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
                           ),
                         ),
                         const SizedBox(width: 2),
-                        Icon(
-                          Icons.chevron_right_rounded,
+                        AppIcon(
+                          icon: HugeIcons.strokeRoundedArrowRight01,
                           size: 14,
                           color: primary,
                         ),
@@ -1139,8 +1141,8 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
                           color: primary.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Icon(
-                          Icons.sticky_note_2_rounded,
+                        child: AppIcon(
+                          icon: HugeIcons.strokeRoundedStickyNote01,
                           color: primary,
                           size: 20,
                         ),
@@ -1427,7 +1429,7 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
 
               // Rata-rata Ujian
               _buildDetailItemRow(
-                icon: Icons.assignment_rounded,
+                icon: HugeIcons.strokeRoundedTask01,
                 color: AppColors.skyBlueAccent,
                 title: '1. Nilai Ujian (Bobot ${detail?.bobotUjian ?? 60}%)',
                 sem1Text: 'Sem 1: ${detail?.rataUjianSem1 ?? 0}',
@@ -1438,7 +1440,7 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
 
               // Presensi & Kehadiran (Alpha & Izin)
               _buildDetailItemRow(
-                icon: Icons.how_to_reg_rounded,
+                icon: HugeIcons.strokeRoundedUserCheck01,
                 color: isDark
                     ? AppColors.hadirTextDark
                     : AppColors.hadirTextLight,
@@ -1454,7 +1456,7 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
 
               // Poin Pelanggaran Kedisiplinan
               _buildDetailItemRow(
-                icon: Icons.rule_rounded,
+                icon: HugeIcons.strokeRoundedTaskDaily01,
                 color: isDark
                     ? AppColors.alphaTextDark
                     : AppColors.alphaTextLight,
@@ -1470,7 +1472,7 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
 
               // Total Skor Semester
               _buildDetailItemRow(
-                icon: Icons.calculate_rounded,
+                icon: HugeIcons.strokeRoundedCalculator,
                 color: AppColors.amberAccent,
                 title: 'Total Skor Per Semester',
                 sem1Text: 'Skor Sem 1: ${murid.skorSem1.toStringAsFixed(2)}',
@@ -1558,7 +1560,7 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
   }
 
   Widget _buildDetailItemRow({
-    required IconData icon,
+    required List<List<dynamic>> icon,
     required Color color,
     required String title,
     required String sem1Text,
@@ -1581,7 +1583,7 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
         children: [
           Row(
             children: [
-              Icon(icon, size: 14, color: color),
+              AppIcon(icon: icon, size: 14, color: color),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -1636,8 +1638,8 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
       ),
       child: Column(
         children: [
-          Icon(
-            Icons.search_off_rounded,
+          AppIcon(
+            icon: HugeIcons.strokeRoundedSearchRemove,
             size: 48,
             color: isDark ? Colors.white30 : Colors.black26,
           ),
@@ -1678,8 +1680,8 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
       ),
       child: Column(
         children: [
-          const Icon(
-            Icons.error_outline_rounded,
+          const AppIcon(
+            icon: HugeIcons.strokeRoundedAlertCircle,
             size: 40,
             color: AppColors.roseDanger,
           ),
@@ -1699,7 +1701,7 @@ class _LaporanKenaikanScreenState extends State<LaporanKenaikanScreen> {
               foregroundColor: Colors.white,
             ),
             onPressed: () => _loadData(),
-            icon: const Icon(Icons.refresh_rounded, size: 16),
+            icon: const AppIcon(icon: HugeIcons.strokeRoundedRefresh, size: 16),
             label: const Text('Coba Lagi'),
           ),
         ],

@@ -1,5 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
@@ -136,8 +138,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                         color: colorScheme.primary.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Icon(
-                        Icons.tune_rounded,
+                      child: AppIcon(
+                        icon: HugeIcons.strokeRoundedPreferenceHorizontal,
                         color: colorScheme.primary,
                         size: 20,
                       ),
@@ -181,7 +183,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
                     labelText: 'Target Kas Murid Putra (Rp)',
-                    prefixIcon: Icon(Icons.male_rounded, color: Colors.blue),
+                    prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedMaleSymbol, color: Colors.blue),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -191,7 +193,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
                     labelText: 'Target Kas Murid Putri (Rp)',
-                    prefixIcon: Icon(Icons.female_rounded, color: Colors.pink),
+                    prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedFemaleSymbol, color: Colors.pink),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -401,7 +403,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
                     labelText: 'Nominal Pembayaran (Rp)',
-                    prefixIcon: Icon(Icons.attach_money_rounded),
+                    prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedDollarCircle),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -410,9 +412,9 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                   controller: tanggalController,
                   decoration: InputDecoration(
                     labelText: 'Tanggal Pembayaran (YYYY-MM-DD)',
-                    prefixIcon: const Icon(Icons.calendar_today_rounded),
+                    prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedCalendar01),
                     suffixIcon: IconButton(
-                      icon: const Icon(Icons.edit_calendar_rounded),
+                      icon: const AppIcon(icon: HugeIcons.strokeRoundedCalendarSetting01),
                       onPressed: () async {
                         final picked = await showDatePicker(
                           context: context,
@@ -544,8 +546,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                         color: colorScheme.primary.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Icon(
-                        Icons.edit_note_rounded,
+                      child: AppIcon(
+                        icon: HugeIcons.strokeRoundedNoteEdit,
                         color: colorScheme.primary,
                         size: 20,
                       ),
@@ -603,7 +605,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
                     labelText: 'Nominal Pembayaran (Rp)',
-                    prefixIcon: Icon(Icons.attach_money_rounded),
+                    prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedDollarCircle),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -612,9 +614,9 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                   controller: tanggalController,
                   decoration: InputDecoration(
                     labelText: 'Tanggal Pembayaran (YYYY-MM-DD)',
-                    prefixIcon: const Icon(Icons.calendar_today_rounded),
+                    prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedCalendar01),
                     suffixIcon: IconButton(
-                      icon: const Icon(Icons.edit_calendar_rounded),
+                      icon: const AppIcon(icon: HugeIcons.strokeRoundedCalendarSetting01),
                       onPressed: () async {
                         final initial =
                             DateTime.tryParse(tanggalController.text) ??
@@ -824,8 +826,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                                       if (!r.isDisetor) ...[
                                         const SizedBox(width: 4),
                                         IconButton(
-                                          icon: Icon(
-                                            Icons.edit_outlined,
+                                          icon: AppIcon(
+                                            icon: HugeIcons.strokeRoundedPencilEdit01,
                                             size: 18,
                                             color: colorScheme.primary,
                                           ),
@@ -835,8 +837,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                                           },
                                         ),
                                         IconButton(
-                                          icon: const Icon(
-                                            Icons.delete_outline_rounded,
+                                          icon: const AppIcon(
+                                            icon: HugeIcons.strokeRoundedDelete02,
                                             size: 18,
                                             color: AppColors.roseDanger,
                                           ),
@@ -980,8 +982,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                           color: colorScheme.primary.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: Icon(
-                          Icons.account_balance_rounded,
+                        child: AppIcon(
+                          icon: HugeIcons.strokeRoundedBank,
                           color: colorScheme.primary,
                           size: 20,
                         ),
@@ -1032,8 +1034,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                       children: [
                         Row(
                           children: [
-                            Icon(
-                              Icons.info_outline_rounded,
+                            AppIcon(
+                              icon: HugeIcons.strokeRoundedInformationCircle,
                               color: colorScheme.primary,
                               size: 18,
                             ),
@@ -1103,8 +1105,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(
-                          Icons.hourglass_empty_rounded,
+                        const AppIcon(
+                          icon: HugeIcons.strokeRoundedHourglass,
                           size: 16,
                           color: AppColors.amberAccent,
                         ),
@@ -1175,7 +1177,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                     keyboardType: TextInputType.number,
                     decoration: const InputDecoration(
                       labelText: 'Jumlah yang Disetorkan (Rp)',
-                      prefixIcon: Icon(Icons.payments_outlined),
+                      prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedMoney02),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -1184,9 +1186,9 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                     controller: tanggalController,
                     decoration: InputDecoration(
                       labelText: 'Tanggal Setoran (YYYY-MM-DD)',
-                      prefixIcon: const Icon(Icons.calendar_today_rounded),
+                      prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedCalendar01),
                       suffixIcon: IconButton(
-                        icon: const Icon(Icons.edit_calendar_rounded),
+                        icon: const AppIcon(icon: HugeIcons.strokeRoundedCalendarSetting01),
                         onPressed: () async {
                           final picked = await showDatePicker(
                             context: context,
@@ -1212,7 +1214,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                       initialValue: selectedPenerimaId,
                       decoration: const InputDecoration(
                         labelText: 'Petugas / Penerima Verifikasi',
-                        prefixIcon: Icon(Icons.person_outline_rounded),
+                        prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedUser),
                       ),
                       items: kas.penerimaList.map((p) {
                         return DropdownMenuItem<int>(
@@ -1231,7 +1233,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                     decoration: const InputDecoration(
                       labelText: 'Keterangan / Catatan Setoran (Opsional)',
                       hintText: 'Misal: Setoran Kas Bulan September',
-                      prefixIcon: Icon(Icons.notes_rounded),
+                      prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedNote01),
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -1375,8 +1377,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                           color: colorScheme.primary.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: Icon(
-                          Icons.edit_note_rounded,
+                        child: AppIcon(
+                          icon: HugeIcons.strokeRoundedNoteEdit,
                           color: colorScheme.primary,
                           size: 20,
                         ),
@@ -1400,7 +1402,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                     keyboardType: TextInputType.number,
                     decoration: const InputDecoration(
                       labelText: 'Jumlah yang Disetorkan (Rp)',
-                      prefixIcon: Icon(Icons.payments_outlined),
+                      prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedMoney02),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -1409,9 +1411,9 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                     controller: tanggalController,
                     decoration: InputDecoration(
                       labelText: 'Tanggal Setoran (YYYY-MM-DD)',
-                      prefixIcon: const Icon(Icons.calendar_today_rounded),
+                      prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedCalendar01),
                       suffixIcon: IconButton(
-                        icon: const Icon(Icons.edit_calendar_rounded),
+                        icon: const AppIcon(icon: HugeIcons.strokeRoundedCalendarSetting01),
                         onPressed: () async {
                           final initial =
                               DateTime.tryParse(tanggalController.text) ??
@@ -1441,7 +1443,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                           selectedPenerimaId ?? kas.penerimaList.first.id,
                       decoration: const InputDecoration(
                         labelText: 'Petugas / Penerima Verifikasi',
-                        prefixIcon: Icon(Icons.person_outline_rounded),
+                        prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedUser),
                       ),
                       items: kas.penerimaList.map((p) {
                         return DropdownMenuItem<int>(
@@ -1459,7 +1461,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                     controller: keteranganController,
                     decoration: const InputDecoration(
                       labelText: 'Keterangan / Catatan Setoran (Opsional)',
-                      prefixIcon: Icon(Icons.notes_rounded),
+                      prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedNote01),
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -1634,7 +1636,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                       ),
                       const SizedBox(height: 12),
                       ListTile(
-                        leading: const Icon(Icons.camera_alt_rounded),
+                        leading: const AppIcon(icon: HugeIcons.strokeRoundedCamera01),
                         title: const Text('Kamera Langsung'),
                         onTap: () {
                           Navigator.pop(sourceCtx);
@@ -1642,7 +1644,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                         },
                       ),
                       ListTile(
-                        leading: const Icon(Icons.photo_library_rounded),
+                        leading: const AppIcon(icon: HugeIcons.strokeRoundedAlbum02),
                         title: const Text('Galeri HP'),
                         onTap: () {
                           Navigator.pop(sourceCtx);
@@ -1688,8 +1690,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                           color: AppColors.roseDanger.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(
-                          Icons.receipt_long_rounded,
+                        child: const AppIcon(
+                          icon: HugeIcons.strokeRoundedInvoice01,
                           color: AppColors.roseDanger,
                           size: 20,
                         ),
@@ -1738,8 +1740,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                       children: [
                         Row(
                           children: [
-                            const Icon(
-                              Icons.wallet_rounded,
+                            const AppIcon(
+                              icon: HugeIcons.strokeRoundedWallet01,
                               color: AppColors.roseDanger,
                               size: 18,
                             ),
@@ -1782,7 +1784,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                     initialValue: selectedKategori,
                     decoration: const InputDecoration(
                       labelText: 'Kategori Pengeluaran',
-                      prefixIcon: Icon(Icons.category_rounded),
+                      prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedDashboardSquare01),
                     ),
                     items: kategoriList.map((k) {
                       return DropdownMenuItem<String>(value: k, child: Text(k));
@@ -1802,7 +1804,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                       labelText: 'Judul / Keperluan Pengeluaran',
                       hintText:
                           'Cth: Beli Sapu & Pel Kelas / Spidol Whiteboard',
-                      prefixIcon: Icon(Icons.edit_note_rounded),
+                      prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedNoteEdit),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -1813,7 +1815,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                     keyboardType: TextInputType.number,
                     decoration: const InputDecoration(
                       labelText: 'Nominal Pengeluaran (Rp)',
-                      prefixIcon: Icon(Icons.payments_outlined),
+                      prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedMoney02),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -1849,9 +1851,9 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                     controller: tanggalController,
                     decoration: InputDecoration(
                       labelText: 'Tanggal Pengeluaran (YYYY-MM-DD)',
-                      prefixIcon: const Icon(Icons.calendar_today_rounded),
+                      prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedCalendar01),
                       suffixIcon: IconButton(
-                        icon: const Icon(Icons.edit_calendar_rounded),
+                        icon: const AppIcon(icon: HugeIcons.strokeRoundedCalendarSetting01),
                         onPressed: () async {
                           final picked = await showDatePicker(
                             context: context,
@@ -1879,7 +1881,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                     decoration: const InputDecoration(
                       labelText: 'Keterangan Tambahan (Opsional)',
                       hintText: 'Rincian toko, rincian barang, dsb.',
-                      prefixIcon: Icon(Icons.notes_rounded),
+                      prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedNote01),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -1925,8 +1927,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                                 color: Colors.black54,
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: const Icon(
-                                Icons.close_rounded,
+                              child: const AppIcon(
+                                icon: HugeIcons.strokeRoundedCancel01,
                                 color: Colors.white,
                                 size: 18,
                               ),
@@ -1960,7 +1962,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                           right: 8,
                           child: ElevatedButton.icon(
                             onPressed: showImageSourceModal,
-                            icon: const Icon(Icons.edit_rounded, size: 16),
+                            icon: const AppIcon(icon: HugeIcons.strokeRoundedPencilEdit01, size: 16),
                             label: const Text(
                               'Ganti Nota',
                               style: TextStyle(fontSize: 11),
@@ -1990,8 +1992,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(
-                              Icons.add_a_photo_outlined,
+                            AppIcon(
+                              icon: HugeIcons.strokeRoundedCameraAdd01,
                               size: 24,
                               color: colorScheme.primary,
                             ),
@@ -2150,7 +2152,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
       builder: (ctx) => AlertDialog(
         title: const Row(
           children: [
-            Icon(Icons.delete_outline_rounded, color: AppColors.roseDanger),
+            AppIcon(icon: HugeIcons.strokeRoundedDelete02, color: AppColors.roseDanger),
             SizedBox(width: 8),
             Text('Hapus Pengeluaran?'),
           ],
@@ -2243,7 +2245,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01),
                     onPressed: () => Navigator.pop(ctx),
                   ),
                 ],
@@ -2294,20 +2296,20 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
     );
   }
 
-  IconData _getKategoriIcon(String kategori) {
+  List<List<dynamic>> _getKategoriIcon(String kategori) {
     switch (kategori) {
       case 'Alat Kebersihan':
-        return Icons.cleaning_services_rounded;
+        return HugeIcons.strokeRoundedClean;
       case 'ATK & Perlengkapan':
-        return Icons.edit_note_rounded;
+        return HugeIcons.strokeRoundedNoteEdit;
       case 'Kegiatan Kelas':
-        return Icons.groups_rounded;
+        return HugeIcons.strokeRoundedUserGroup;
       case 'Konsumsi':
-        return Icons.restaurant_rounded;
+        return HugeIcons.strokeRoundedRestaurant01;
       case 'Sosial / Menjenguk':
-        return Icons.volunteer_activism_rounded;
+        return HugeIcons.strokeRoundedHandHeart;
       default:
-        return Icons.receipt_long_rounded;
+        return HugeIcons.strokeRoundedInvoice01;
     }
   }
 
@@ -2342,7 +2344,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
         subtitleText: kas.ringkasan?.namaRuangan ?? 'Kelas Binaan',
         actions: [
           CircularIconButton(
-            icon: Icons.tune_rounded,
+            icon: HugeIcons.strokeRoundedPreferenceHorizontal,
             tooltip: 'Pengaturan Target Kas',
             iconColor: colorScheme.primary,
             onPressed: _openPengaturanSheet,
@@ -2366,7 +2368,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.meeting_room_outlined, size: 18),
+                    const AppIcon(icon: HugeIcons.strokeRoundedDoor01, size: 18),
                     const SizedBox(width: 8),
                     const Text(
                       'Pilih Kelas: ',
@@ -2422,20 +2424,20 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
             },
             items: [
               SegmentedTabItem(
-                activeIcon: Icons.payments_rounded,
-                inactiveIcon: Icons.payments_outlined,
+                activeIcon: HugeIcons.strokeRoundedMoney02,
+                inactiveIcon: HugeIcons.strokeRoundedMoney02,
                 label: 'Bayar Kas',
                 activeColor: colorScheme.primary,
               ),
               SegmentedTabItem(
-                activeIcon: Icons.receipt_long_rounded,
-                inactiveIcon: Icons.receipt_long_outlined,
+                activeIcon: HugeIcons.strokeRoundedInvoice01,
+                inactiveIcon: HugeIcons.strokeRoundedInvoice01,
                 label: 'Pengeluaran',
                 activeColor: colorScheme.primary,
               ),
               SegmentedTabItem(
-                activeIcon: Icons.account_balance_rounded,
-                inactiveIcon: Icons.account_balance_outlined,
+                activeIcon: HugeIcons.strokeRoundedBank,
+                inactiveIcon: HugeIcons.strokeRoundedBank,
                 label: 'Setor ke Tabungan',
                 activeColor: colorScheme.primary,
               ),
@@ -2510,8 +2512,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                               ),
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: Icon(
-                              Icons.account_balance_wallet_rounded,
+                            child: AppIcon(
+                              icon: HugeIcons.strokeRoundedWallet01,
                               color: colorScheme.primary,
                               size: 20,
                             ),
@@ -2614,8 +2616,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                                   children: [
                                     Row(
                                       children: [
-                                        Icon(
-                                          Icons.flag_circle_rounded,
+                                        AppIcon(
+                                          icon: HugeIcons.strokeRoundedFlag02,
                                           size: 16,
                                           color: colorScheme.primary,
                                         ),
@@ -2649,8 +2651,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                                           ),
                                         ),
                                         const SizedBox(width: 4),
-                                        Icon(
-                                          Icons.tune_rounded,
+                                        AppIcon(
+                                          icon: HugeIcons.strokeRoundedPreferenceHorizontal,
                                           size: 13,
                                           color: colorScheme.onSurfaceVariant,
                                         ),
@@ -2733,8 +2735,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                       ),
                       child: Row(
                         children: [
-                          Icon(
-                            Icons.account_balance_rounded,
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedBank,
                             size: 16,
                             color: colorScheme.primary,
                           ),
@@ -2847,8 +2849,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                         ),
                         child: Row(
                           children: [
-                            const Icon(
-                              Icons.hourglass_top_rounded,
+                            const AppIcon(
+                              icon: HugeIcons.strokeRoundedHourglass,
                               size: 14,
                               color: AppColors.amberAccent,
                             ),
@@ -2888,7 +2890,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                 child: TextField(
                   decoration: InputDecoration(
                     hintText: 'Cari murid...',
-                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                    prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedSearch01, size: 20),
                     contentPadding: const EdgeInsets.symmetric(
                       vertical: 8,
                       horizontal: 12,
@@ -3149,8 +3151,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                             color: AppColors.roseDanger.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(
-                            Icons.receipt_long_rounded,
+                          child: const AppIcon(
+                            icon: HugeIcons.strokeRoundedInvoice01,
                             color: AppColors.roseDanger,
                             size: 20,
                           ),
@@ -3243,7 +3245,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                   width: double.infinity,
                   child: ElevatedButton.icon(
                     onPressed: () => _openFormPengeluaranSheet(),
-                    icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
+                    icon: const AppIcon(icon: HugeIcons.strokeRoundedShoppingCartAdd01, size: 18),
                     label: const Text(
                       'Catat Pengeluaran Kas',
                       style: TextStyle(
@@ -3267,7 +3269,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
           TextField(
             decoration: InputDecoration(
               hintText: 'Cari keperluan pengeluaran...',
-              prefixIcon: const Icon(Icons.search_rounded, size: 20),
+              prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedSearch01, size: 20),
               contentPadding: const EdgeInsets.symmetric(
                 vertical: 8,
                 horizontal: 12,
@@ -3333,8 +3335,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
               child: Center(
                 child: Column(
                   children: [
-                    Icon(
-                      Icons.receipt_long_outlined,
+                    AppIcon(
+                      icon: HugeIcons.strokeRoundedInvoice01,
                       size: 48,
                       color: isDark ? Colors.white24 : Colors.black26,
                     ),
@@ -3386,7 +3388,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(catIcon, size: 12, color: catColor),
+                              AppIcon(icon: catIcon, size: 12, color: catColor),
                               const SizedBox(width: 4),
                               Text(
                                 item.kategori,
@@ -3478,8 +3480,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
-                                    Icons.receipt_rounded,
+                                  AppIcon(
+                                    icon: HugeIcons.strokeRoundedReceiptText,
                                     size: 14,
                                     color: colorScheme.primary,
                                   ),
@@ -3501,15 +3503,15 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                         Row(
                           children: [
                             IconButton(
-                              icon: const Icon(Icons.edit_outlined, size: 18),
+                              icon: const AppIcon(icon: HugeIcons.strokeRoundedPencilEdit01, size: 18),
                               tooltip: 'Edit Pengeluaran',
                               onPressed: () =>
                                   _openFormPengeluaranSheet(item: item),
                               visualDensity: VisualDensity.compact,
                             ),
                             IconButton(
-                              icon: const Icon(
-                                Icons.delete_outline_rounded,
+                              icon: const AppIcon(
+                                icon: HugeIcons.strokeRoundedDelete02,
                                 size: 18,
                                 color: AppColors.roseDanger,
                               ),
@@ -3570,8 +3572,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                             ),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(
-                            Icons.account_balance_rounded,
+                          child: const AppIcon(
+                            icon: HugeIcons.strokeRoundedBank,
                             color: AppColors.skyBlueAccent,
                             size: 20,
                           ),
@@ -3721,8 +3723,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                       ),
                       child: Row(
                         children: [
-                          const Icon(
-                            Icons.info_outline_rounded,
+                          const AppIcon(
+                            icon: HugeIcons.strokeRoundedInformationCircle,
                             size: 14,
                             color: AppColors.skyBlueAccent,
                           ),
@@ -3785,7 +3787,7 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                   width: double.infinity,
                   child: ElevatedButton.icon(
                     onPressed: sisaDiWali > 0 ? _openSetorSheet : null,
-                    icon: const Icon(Icons.payments_rounded, size: 18),
+                    icon: const AppIcon(icon: HugeIcons.strokeRoundedMoney02, size: 18),
                     label: Text(
                       sisaDiWali > 0
                           ? 'Ajukan Setor ke Tabungan (${_formatRupiah(sisaDiWali)})'
@@ -3846,8 +3848,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(
-                            Icons.arrow_downward_rounded,
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedArrowDown01,
                             size: 15,
                             color: _riwayatTabType == 0
                                 ? colorScheme.primary
@@ -3902,8 +3904,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(
-                            Icons.arrow_upward_rounded,
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedArrowUp01,
                             size: 15,
                             color: _riwayatTabType == 1
                                 ? AppColors.amberAccent
@@ -4092,8 +4094,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                           children: [
                             if (s.canEdit)
                               TextButton.icon(
-                                icon: Icon(
-                                  Icons.edit_outlined,
+                                icon: AppIcon(
+                                  icon: HugeIcons.strokeRoundedPencilEdit01,
                                   size: 15,
                                   color: colorScheme.primary,
                                 ),
@@ -4111,8 +4113,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                             if (s.canDelete) ...[
                               const SizedBox(width: 8),
                               TextButton.icon(
-                                icon: const Icon(
-                                  Icons.cancel_outlined,
+                                icon: const AppIcon(
+                                  icon: HugeIcons.strokeRoundedCancelCircle,
                                   size: 15,
                                   color: AppColors.roseDanger,
                                 ),
@@ -4204,8 +4206,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                                   ),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: const Icon(
-                                  Icons.arrow_outward_rounded,
+                                child: const AppIcon(
+                                  icon: HugeIcons.strokeRoundedArrowUpRight01,
                                   size: 16,
                                   color: AppColors.amberAccent,
                                 ),
@@ -4304,8 +4306,8 @@ class _KasRuanganScreenState extends State<KasRuanganScreen>
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              Icons.check_circle_outline_rounded,
+                            AppIcon(
+                              icon: HugeIcons.strokeRoundedCheckmarkCircle01,
                               size: 13,
                               color: colorScheme.onPrimaryContainer,
                             ),

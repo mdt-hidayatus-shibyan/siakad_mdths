@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/responsive_layout.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -69,32 +70,32 @@ class _UjianTabState extends State<UjianTab>
             },
             items: [
               SegmentedTabItem(
-                activeIcon: Icons.calendar_month_rounded,
-                inactiveIcon: Icons.calendar_month_outlined,
+                activeIcon: HugeIcons.strokeRoundedCalendar03,
+                inactiveIcon: HugeIcons.strokeRoundedCalendar03,
                 label: 'Jadwal',
                 activeColor: isDark
                     ? AppColors.primaryDark
                     : AppColors.primaryLight,
               ),
               SegmentedTabItem(
-                activeIcon: Icons.verified_user_rounded,
-                inactiveIcon: Icons.verified_user_outlined,
+                activeIcon: HugeIcons.strokeRoundedSecurityCheck,
+                inactiveIcon: HugeIcons.strokeRoundedSecurityCheck,
                 label: 'Syarat',
                 activeColor: isDark
                     ? AppColors.primaryDark
                     : AppColors.primaryLight,
               ),
               SegmentedTabItem(
-                activeIcon: Icons.fact_check_rounded,
-                inactiveIcon: Icons.fact_check_outlined,
+                activeIcon: HugeIcons.strokeRoundedCheckList,
+                inactiveIcon: HugeIcons.strokeRoundedCheckList,
                 label: 'Presensi',
                 activeColor: isDark
                     ? AppColors.primaryDark
                     : AppColors.primaryLight,
               ),
               SegmentedTabItem(
-                activeIcon: Icons.edit_document,
-                inactiveIcon: Icons.edit_note_rounded,
+                activeIcon: HugeIcons.strokeRoundedFileEdit,
+                inactiveIcon: HugeIcons.strokeRoundedNoteEdit,
                 label: 'Input Nilai',
                 activeColor: isDark
                     ? AppColors.primaryDark

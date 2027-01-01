@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
@@ -67,7 +69,7 @@ class _DirektoriMuridScreenState extends State<DirektoriMuridScreen> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, color: Colors.white),
+                    icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, color: Colors.white),
                     onPressed: () => Navigator.pop(ctx),
                   ),
                 ],
@@ -205,8 +207,8 @@ class _DirektoriMuridScreenState extends State<DirektoriMuridScreen> {
                                         .withValues(alpha: 0.9),
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Icon(
-                                Icons.fullscreen_rounded,
+                              child: const AppIcon(
+                                icon: HugeIcons.strokeRoundedFullscreen,
                                 size: 14,
                                 color: Colors.white,
                               ),
@@ -405,7 +407,7 @@ class _DirektoriMuridScreenState extends State<DirektoriMuridScreen> {
                       TextField(
                         decoration: const InputDecoration(
                           hintText: 'Cari murid berdasarkan nama / NISM...',
-                          prefixIcon: Icon(Icons.search_rounded, size: 20),
+                          prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedSearch01, size: 20),
                           contentPadding: EdgeInsets.symmetric(
                             vertical: 10,
                             horizontal: 14,
@@ -523,8 +525,8 @@ class _DirektoriMuridScreenState extends State<DirektoriMuridScreen> {
                                       ),
                                     ),
                                   const SizedBox(width: 6),
-                                  const Icon(
-                                    Icons.chevron_right_rounded,
+                                  const AppIcon(
+                                    icon: HugeIcons.strokeRoundedArrowRight01,
                                     size: 20,
                                   ),
                                 ],

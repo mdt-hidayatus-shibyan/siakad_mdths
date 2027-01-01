@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_helper.dart';
@@ -141,7 +143,7 @@ class _MassalTabViewState extends State<MassalTabView> {
                   TextField(
                     decoration: InputDecoration(
                       hintText: 'Cari nama pelanggaran / nomor ID...',
-                      prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                      prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedSearch01, size: 20),
                       filled: true,
                       fillColor: isDark
                           ? const Color(0xFF1B241B)
@@ -219,12 +221,12 @@ class _MassalTabViewState extends State<MassalTabView> {
                                   ),
                                 ),
                                 trailing: isSelected
-                                    ? Icon(
-                                        Icons.check_circle_rounded,
+                                    ? AppIcon(
+                                        icon: HugeIcons.strokeRoundedCheckmarkCircle02,
                                         color: AppColors.primaryLight,
                                       )
-                                    : const Icon(
-                                        Icons.chevron_right_rounded,
+                                    : const AppIcon(
+                                        icon: HugeIcons.strokeRoundedArrowRight01,
                                         size: 18,
                                       ),
                                 onTap: () {
@@ -363,8 +365,8 @@ class _MassalTabViewState extends State<MassalTabView> {
                           .withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(
-                  Icons.group_add_rounded,
+                child: AppIcon(
+                  icon: HugeIcons.strokeRoundedUserAdd01,
                   color: isDark
                       ? AppColors.primaryDark
                       : AppColors.primaryLight,
@@ -419,8 +421,8 @@ class _MassalTabViewState extends State<MassalTabView> {
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      prefixIcon: const Icon(
-                        Icons.meeting_room_rounded,
+                      prefixIcon: const AppIcon(
+                        icon: HugeIcons.strokeRoundedDoor01,
                         size: 18,
                       ),
                     ),
@@ -476,7 +478,7 @@ class _MassalTabViewState extends State<MassalTabView> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.calendar_today_rounded, size: 14),
+                        const AppIcon(icon: HugeIcons.strokeRoundedCalendar01, size: 14),
                         const SizedBox(width: 6),
                         Text(
                           DateHelper.formatTanggalIndo(_tanggal),
@@ -543,7 +545,7 @@ class _MassalTabViewState extends State<MassalTabView> {
           controller: _searchMuridController,
           decoration: InputDecoration(
             hintText: 'Cari nama murid di kelas ini...',
-            prefixIcon: const Icon(Icons.search_rounded, size: 18),
+            prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedSearch01, size: 18),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 12,
               vertical: 8,
@@ -665,7 +667,7 @@ class _MassalTabViewState extends State<MassalTabView> {
             ),
             TextButton.icon(
               onPressed: _pilihDariKatalog,
-              icon: const Icon(Icons.list_alt_rounded, size: 14),
+              icon: const AppIcon(icon: HugeIcons.strokeRoundedLeftToRightListBullet, size: 14),
               label: const Text('Buka Katalog', style: TextStyle(fontSize: 11)),
               style: TextButton.styleFrom(
                 visualDensity: VisualDensity.compact,
@@ -680,9 +682,9 @@ class _MassalTabViewState extends State<MassalTabView> {
           keyboardType: TextInputType.number,
           decoration: InputDecoration(
             hintText: 'Ketik nomor ID (contoh: 1, 5, 12...)',
-            prefixIcon: const Icon(Icons.tag_rounded, size: 20),
+            prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedTag01, size: 20),
             suffixIcon: IconButton(
-              icon: const Icon(Icons.search_rounded),
+              icon: const AppIcon(icon: HugeIcons.strokeRoundedSearch01),
               tooltip: 'Pilih dari katalog',
               onPressed: _pilihDariKatalog,
             ),
@@ -708,8 +710,8 @@ class _MassalTabViewState extends State<MassalTabView> {
                       color: badgeColor.withValues(alpha: 0.4),
                     ),
                   ),
-                  child: Icon(
-                    Icons.warning_amber_rounded,
+                  child: AppIcon(
+                    icon: HugeIcons.strokeRoundedAlert02,
                     color: badgeColor,
                     size: 22,
                   ),
@@ -775,8 +777,8 @@ class _MassalTabViewState extends State<MassalTabView> {
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.info_outline_rounded,
+                const AppIcon(
+                  icon: HugeIcons.strokeRoundedInformationCircle,
                   size: 16,
                   color: Colors.red,
                 ),
@@ -839,7 +841,7 @@ class _MassalTabViewState extends State<MassalTabView> {
                 : Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.group_add_rounded, size: 18),
+                      const AppIcon(icon: HugeIcons.strokeRoundedUserAdd01, size: 18),
                       const SizedBox(width: 8),
                       Text(
                         'Simpan Pelanggaran Massal (${_selectedMuridIds.length} Murid)',

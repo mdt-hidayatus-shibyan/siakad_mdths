@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/haptic_helper.dart';
@@ -198,8 +200,8 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                           : AppColors.primaryContainerLight,
                       borderRadius: BorderRadius.circular(22),
                     ),
-                    child: Icon(
-                      Icons.mark_email_read_rounded,
+                    child: AppIcon(
+                      icon: HugeIcons.strokeRoundedMailValidation01,
                       size: 38,
                       color: isDark
                           ? AppColors.primaryDark
@@ -259,7 +261,7 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                         decoration: InputDecoration(
                           hintText: '......',
                           counterText: '',
-                          prefixIcon: const Icon(Icons.pin_outlined),
+                          prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedPin),
                           suffixIcon: _resendCountdown > 0
                               ? Padding(
                                   padding: const EdgeInsets.symmetric(
@@ -341,7 +343,7 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                                       ),
                                     ),
                                     SizedBox(width: 8),
-                                    Icon(Icons.check_circle_rounded, size: 20),
+                                    AppIcon(icon: HugeIcons.strokeRoundedCheckmarkCircle02, size: 20),
                                   ],
                                 ),
                         ),

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
 import '../../data/models/dashboard_model.dart';
@@ -53,10 +55,10 @@ class ScheduleCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        item.isEvent
-                            ? Icons.celebration_rounded
-                            : Icons.schedule_rounded,
+                      AppIcon(
+                        icon: item.isEvent
+                            ? HugeIcons.strokeRoundedParty
+                            : HugeIcons.strokeRoundedClock01,
                         size: 11.5,
                         color: isDark
                             ? AppColors.primaryDark
@@ -106,10 +108,10 @@ class ScheduleCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        item.isUjianImni
-                            ? Icons.school_rounded
-                            : Icons.assignment_turned_in_rounded,
+                      AppIcon(
+                        icon: item.isUjianImni
+                            ? HugeIcons.strokeRoundedGraduationCap
+                            : HugeIcons.strokeRoundedTaskDone01,
                         size: 11,
                         color: item.isUjianImni
                             ? AppColors.amberAccent
@@ -145,8 +147,8 @@ class ScheduleCard extends StatelessWidget {
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.pause_circle_outline_rounded,
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedPauseCircle,
                         size: 11,
                         color: AppColors.amberAccent,
                       ),
@@ -294,8 +296,8 @@ class ScheduleCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (item.isUtama) ...[
-                        const Icon(
-                          Icons.star_rounded,
+                        const AppIcon(
+                          icon: HugeIcons.strokeRoundedStar,
                           size: 11,
                           color: AppColors.amberAccent,
                         ),
@@ -326,10 +328,10 @@ class ScheduleCard extends StatelessWidget {
           // 3. Info Ruang & Guru / Agenda Kegiatan
           Row(
             children: [
-              Icon(
-                item.isEvent && item.ruanganId == null
-                    ? Icons.event_note_rounded
-                    : Icons.meeting_room_rounded,
+              AppIcon(
+                icon: item.isEvent && item.ruanganId == null
+                    ? HugeIcons.strokeRoundedCalendar04
+                    : HugeIcons.strokeRoundedDoor01,
                 size: 13,
                 color: isDark
                     ? const Color(0xFF8D9387)
@@ -395,8 +397,8 @@ class ScheduleCard extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.groups_rounded,
+                  AppIcon(
+                    icon: HugeIcons.strokeRoundedUserGroup,
                     size: 13.5,
                     color: isDark
                         ? AppColors.primaryDark
@@ -443,10 +445,10 @@ class ScheduleCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(
-                        item.isUjianImni
-                            ? Icons.school_rounded
-                            : Icons.assignment_turned_in_rounded,
+                      AppIcon(
+                        icon: item.isUjianImni
+                            ? HugeIcons.strokeRoundedGraduationCap
+                            : HugeIcons.strokeRoundedTaskDone01,
                         size: 14,
                         color: item.isUjianImni
                             ? AppColors.amberAccent
@@ -477,8 +479,8 @@ class ScheduleCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        const Icon(
-                          Icons.lock_outline_rounded,
+                        const AppIcon(
+                          icon: HugeIcons.strokeRoundedSquareLock02,
                           size: 12,
                           color: Colors.redAccent,
                         ),
@@ -520,8 +522,8 @@ class ScheduleCard extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 4),
-                            Icon(
-                              Icons.arrow_forward_rounded,
+                            AppIcon(
+                              icon: HugeIcons.strokeRoundedArrowRight02,
                               size: 13,
                               color: item.isUjianImni
                                   ? AppColors.amberAccent
@@ -551,8 +553,8 @@ class ScheduleCard extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.info_outline_rounded,
+                  const AppIcon(
+                    icon: HugeIcons.strokeRoundedInformationCircle,
                     size: 14,
                     color: AppColors.amberAccent,
                   ),
@@ -597,8 +599,8 @@ class ScheduleCard extends StatelessWidget {
                         child: item.sudahAbsenUstadz
                             ? OutlinedButton.icon(
                                 onPressed: onPresensiGuruTap,
-                                icon: Icon(
-                                  Icons.check_circle_rounded,
+                                icon: AppIcon(
+                                  icon: HugeIcons.strokeRoundedCheckmarkCircle02,
                                   size: 14,
                                   color: isDark
                                       ? AppColors.hadirTextDark
@@ -636,7 +638,7 @@ class ScheduleCard extends StatelessWidget {
                               )
                             : OutlinedButton.icon(
                                 onPressed: onPresensiGuruTap,
-                                icon: const Icon(Icons.badge_rounded, size: 14),
+                                icon: const AppIcon(icon: HugeIcons.strokeRoundedIdentityCard, size: 14),
                                 label: const Text(
                                   'Presensi Ustadz',
                                   style: TextStyle(
@@ -676,10 +678,10 @@ class ScheduleCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(10),
                         child: FilledButton.icon(
                           onPressed: onAbsenTap,
-                          icon: Icon(
-                            item.sudahAbsenMurid
-                                ? Icons.edit_note_rounded
-                                : Icons.fact_check_rounded,
+                          icon: AppIcon(
+                            icon: item.sudahAbsenMurid
+                                ? HugeIcons.strokeRoundedNoteEdit
+                                : HugeIcons.strokeRoundedCheckList,
                             size: 15,
                           ),
                           label: Text(
@@ -721,10 +723,10 @@ class ScheduleCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                   child: FilledButton.icon(
                     onPressed: onAbsenTap,
-                    icon: Icon(
-                      item.sudahAbsenMurid
-                          ? Icons.edit_note_rounded
-                          : Icons.fact_check_rounded,
+                    icon: AppIcon(
+                      icon: item.sudahAbsenMurid
+                          ? HugeIcons.strokeRoundedNoteEdit
+                          : HugeIcons.strokeRoundedCheckList,
                       size: 15,
                     ),
                     label: Text(
@@ -760,8 +762,8 @@ class ScheduleCard extends StatelessWidget {
                   child: item.sudahAbsenUstadz
                       ? OutlinedButton.icon(
                           onPressed: onPresensiGuruTap,
-                          icon: Icon(
-                            Icons.check_circle_rounded,
+                          icon: AppIcon(
+                            icon: HugeIcons.strokeRoundedCheckmarkCircle02,
                             size: 15,
                             color: isDark
                                 ? AppColors.hadirTextDark
@@ -796,8 +798,8 @@ class ScheduleCard extends StatelessWidget {
                         )
                       : FilledButton.icon(
                           onPressed: onPresensiGuruTap,
-                          icon: const Icon(
-                            Icons.how_to_reg_rounded,
+                          icon: const AppIcon(
+                            icon: HugeIcons.strokeRoundedUserCheck01,
                             size: 15,
                           ),
                           label: const Text(

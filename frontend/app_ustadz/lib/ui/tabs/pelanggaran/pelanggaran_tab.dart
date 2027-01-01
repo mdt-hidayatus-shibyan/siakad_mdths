@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/responsive_layout.dart';
@@ -76,24 +77,24 @@ class _PelanggaranTabState extends State<PelanggaranTab>
             },
             items: [
               SegmentedTabItem(
-                activeIcon: Icons.today_rounded,
-                inactiveIcon: Icons.today_outlined,
+                activeIcon: HugeIcons.strokeRoundedCalendar01,
+                inactiveIcon: HugeIcons.strokeRoundedCalendar01,
                 label: 'Harian',
                 activeColor: isDark
                     ? AppColors.primaryDark
                     : AppColors.primaryLight,
               ),
               SegmentedTabItem(
-                activeIcon: Icons.group_add_rounded,
-                inactiveIcon: Icons.group_add_outlined,
+                activeIcon: HugeIcons.strokeRoundedUserAdd01,
+                inactiveIcon: HugeIcons.strokeRoundedUserAdd01,
                 label: 'Massal',
                 activeColor: isDark
                     ? AppColors.primaryDark
                     : AppColors.primaryLight,
               ),
               SegmentedTabItem(
-                activeIcon: Icons.history_rounded,
-                inactiveIcon: Icons.history_outlined,
+                activeIcon: HugeIcons.strokeRoundedTimeSchedule,
+                inactiveIcon: HugeIcons.strokeRoundedTimeSchedule,
                 label: 'Riwayat',
                 activeColor: isDark
                     ? AppColors.primaryDark

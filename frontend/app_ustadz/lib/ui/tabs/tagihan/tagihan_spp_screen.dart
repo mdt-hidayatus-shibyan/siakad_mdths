@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -111,8 +113,8 @@ class _TagihanSppScreenState extends State<TagihanSppScreen> {
                         color: AppColors.primaryLight.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Icon(
-                        Icons.receipt_long_rounded,
+                      child: AppIcon(
+                        icon: HugeIcons.strokeRoundedInvoice01,
                         color: AppColors.primaryLight,
                         size: 22,
                       ),
@@ -241,7 +243,7 @@ class _TagihanSppScreenState extends State<TagihanSppScreen> {
                       ? const Padding(
                           padding: EdgeInsets.symmetric(vertical: 24),
                           child: EmptyStateView(
-                            icon: Icons.credit_card_off_rounded,
+                            icon: HugeIcons.strokeRoundedCreditCardNotFound,
                             title: 'Tagihan SPP Belum Diterbitkan',
                             description:
                                 'Data kartu SPP untuk murid ini belum diterbitkan atau belum diatur oleh Bendahara.',
@@ -251,7 +253,7 @@ class _TagihanSppScreenState extends State<TagihanSppScreen> {
                       ? const Padding(
                           padding: EdgeInsets.symmetric(vertical: 24),
                           child: EmptyStateView(
-                            icon: Icons.credit_card_off_rounded,
+                            icon: HugeIcons.strokeRoundedCreditCardNotFound,
                             title: 'Bulan SPP Belum Diterbitkan',
                             description:
                                 'Belum ada rincian bulan Syahriyah/SPP yang diterbitkan untuk murid ini.',
@@ -365,8 +367,8 @@ class _TagihanSppScreenState extends State<TagihanSppScreen> {
                   ),
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.visibility_outlined,
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedView,
                         size: 16,
                         color: AppColors.primaryLight,
                       ),
@@ -420,7 +422,7 @@ class _TagihanSppScreenState extends State<TagihanSppScreen> {
             children: [
               const SizedBox(height: 60),
               EmptyStateView(
-                icon: Icons.error_outline_rounded,
+                icon: HugeIcons.strokeRoundedAlertCircle,
                 title: 'Gagal Memuat Data',
                 description: tagihan.errorMessage!,
                 actionLabel: 'Coba Lagi',
@@ -452,7 +454,7 @@ class _TagihanSppScreenState extends State<TagihanSppScreen> {
             children: [
               const SizedBox(height: 60),
               EmptyStateView(
-                icon: Icons.pending_actions_rounded,
+                icon: HugeIcons.strokeRoundedClock04,
                 title: 'Tagihan SPP Belum Diterbitkan',
                 description:
                     'Tagihan Syahriyah (SPP) untuk ${ringkasan?.namaRuangan ?? "Ruangan ini"} belum diterbitkan oleh Administrator Madrasah.',
@@ -500,8 +502,8 @@ class _TagihanSppScreenState extends State<TagihanSppScreen> {
                                 ),
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: Icon(
-                                Icons.verified_rounded,
+                              child: AppIcon(
+                                icon: HugeIcons.strokeRoundedCheckmarkBadge01,
                                 color: AppColors.primaryLight,
                                 size: 20,
                               ),
@@ -602,7 +604,7 @@ class _TagihanSppScreenState extends State<TagihanSppScreen> {
             TextField(
               decoration: const InputDecoration(
                 hintText: 'Cari nama atau NISM murid...',
-                prefixIcon: Icon(Icons.search_rounded, size: 20),
+                prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedSearch01, size: 20),
                 contentPadding: EdgeInsets.symmetric(
                   vertical: 8,
                   horizontal: 12,
@@ -680,7 +682,7 @@ class _TagihanSppScreenState extends State<TagihanSppScreen> {
                   ? const Padding(
                       padding: EdgeInsets.symmetric(vertical: 24),
                       child: EmptyStateView(
-                        icon: Icons.search_off_rounded,
+                        icon: HugeIcons.strokeRoundedSearchRemove,
                         title: 'Tidak Ada Data Ditemukan',
                         description:
                             'Tidak ada data murid yang sesuai dengan filter atau kata kunci pencarian.',
@@ -689,7 +691,7 @@ class _TagihanSppScreenState extends State<TagihanSppScreen> {
                   : Padding(
                       padding: const EdgeInsets.symmetric(vertical: 24),
                       child: EmptyStateView(
-                        icon: Icons.credit_card_off_rounded,
+                        icon: HugeIcons.strokeRoundedCreditCardNotFound,
                         title: 'Tagihan SPP Belum Diterbitkan',
                         description:
                             'Belum ada rincian tagihan SPP murid yang diterbitkan di Ruangan ini.',
@@ -860,8 +862,8 @@ class _TagihanSppScreenState extends State<TagihanSppScreen> {
                           const SizedBox(width: 8),
                           ElevatedButton.icon(
                             onPressed: () => _openKartuSppSheet(m),
-                            icon: const Icon(
-                              Icons.receipt_long_rounded,
+                            icon: const AppIcon(
+                              icon: HugeIcons.strokeRoundedInvoice01,
                               size: 15,
                             ),
                             label: const Text(

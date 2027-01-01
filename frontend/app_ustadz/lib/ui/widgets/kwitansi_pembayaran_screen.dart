@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -77,8 +79,8 @@ class KwitansiPembayaranScreen extends StatelessWidget {
       SnackBar(
         content: Row(
           children: [
-            const Icon(
-              Icons.check_circle_outline_rounded,
+            const AppIcon(
+              icon: HugeIcons.strokeRoundedCheckmarkCircle01,
               color: Colors.white,
               size: 20,
             ),
@@ -216,8 +218,8 @@ class KwitansiPembayaranScreen extends StatelessWidget {
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: Icon(
-            Icons.close_rounded,
+          icon: AppIcon(
+            icon: HugeIcons.strokeRoundedCancel01,
             color: isDark ? Colors.white : Colors.black87,
             size: 24,
           ),
@@ -322,8 +324,8 @@ class KwitansiPembayaranScreen extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 10,
                                 ),
-                                child: Icon(
-                                  Icons.verified_outlined,
+                                child: AppIcon(
+                                  icon: HugeIcons.strokeRoundedCheckmarkBadge01,
                                   size: 13,
                                   color: primaryColor.withValues(alpha: 0.7),
                                 ),
@@ -420,8 +422,8 @@ class KwitansiPembayaranScreen extends StatelessWidget {
                               ).withValues(alpha: 0.14),
                             ),
                             child: const Center(
-                              child: Icon(
-                                Icons.check_circle_rounded,
+                              child: AppIcon(
+                                icon: HugeIcons.strokeRoundedCheckmarkCircle02,
                                 color: Color(0xFF10B981),
                                 size: 40,
                               ),
@@ -656,8 +658,8 @@ class KwitansiPembayaranScreen extends StatelessWidget {
                       ),
                       child: Row(
                         children: [
-                          const Icon(
-                            Icons.verified_user_rounded,
+                          const AppIcon(
+                            icon: HugeIcons.strokeRoundedSecurityCheck,
                             size: 20,
                             color: Color(0xFF10B981),
                           ),
@@ -688,7 +690,7 @@ class KwitansiPembayaranScreen extends StatelessWidget {
                 height: 48,
                 child: ElevatedButton.icon(
                   onPressed: () => _salinFormatWhatsApp(context),
-                  icon: const Icon(Icons.share_rounded, size: 18),
+                  icon: const AppIcon(icon: HugeIcons.strokeRoundedShare08, size: 18),
                   label: const Text(
                     'Bagikan',
                     style: TextStyle(
@@ -715,7 +717,7 @@ class KwitansiPembayaranScreen extends StatelessWidget {
                   height: 46,
                   child: OutlinedButton.icon(
                     onPressed: () => _bukaWebCetak(context),
-                    icon: const Icon(Icons.print_outlined, size: 18),
+                    icon: const AppIcon(icon: HugeIcons.strokeRoundedPrinter, size: 18),
                     label: const Text(
                       'Buka PDF',
                       style: TextStyle(
@@ -898,8 +900,8 @@ class KwitansiPembayaranScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4),
                   child: Padding(
                     padding: const EdgeInsets.all(2),
-                    child: Icon(
-                      Icons.copy_rounded,
+                    child: AppIcon(
+                      icon: HugeIcons.strokeRoundedCopy01,
                       size: 14,
                       color: isDark ? Colors.white60 : Colors.black54,
                     ),

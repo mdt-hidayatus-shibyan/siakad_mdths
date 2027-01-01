@@ -1,5 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
@@ -146,7 +148,7 @@ class _FormCatatanUstadzScreenState extends State<FormCatatanUstadzScreen> {
               ),
               const SizedBox(height: 16),
               ListTile(
-                leading: const Icon(Icons.camera_alt_rounded),
+                leading: const AppIcon(icon: HugeIcons.strokeRoundedCamera01),
                 title: const Text('Kamera Langsung'),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -154,7 +156,7 @@ class _FormCatatanUstadzScreenState extends State<FormCatatanUstadzScreen> {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.photo_library_rounded),
+                leading: const AppIcon(icon: HugeIcons.strokeRoundedAlbum02),
                 title: const Text('Galeri HP'),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -299,21 +301,21 @@ class _FormCatatanUstadzScreenState extends State<FormCatatanUstadzScreen> {
                   _buildTargetOption(
                     id: 'murid',
                     label: 'Murid',
-                    icon: Icons.person_rounded,
+                    icon: HugeIcons.strokeRoundedUser,
                     isDark: isDark,
                   ),
                   const SizedBox(width: 8),
                   _buildTargetOption(
                     id: 'madrasah',
                     label: 'Madrasah',
-                    icon: Icons.school_rounded,
+                    icon: HugeIcons.strokeRoundedGraduationCap,
                     isDark: isDark,
                   ),
                   const SizedBox(width: 8),
                   _buildTargetOption(
                     id: 'umum',
                     label: 'Umum',
-                    icon: Icons.chat_bubble_outline_rounded,
+                    icon: HugeIcons.strokeRoundedMessage01,
                     isDark: isDark,
                   ),
                 ],
@@ -347,8 +349,8 @@ class _FormCatatanUstadzScreenState extends State<FormCatatanUstadzScreen> {
                     ),
                     child: Row(
                       children: [
-                        Icon(
-                          Icons.person_search_rounded,
+                        AppIcon(
+                          icon: HugeIcons.strokeRoundedUserSearch01,
                           size: 20,
                           color: isDark
                               ? AppColors.primaryDark
@@ -373,7 +375,7 @@ class _FormCatatanUstadzScreenState extends State<FormCatatanUstadzScreen> {
                             ),
                           ),
                         ),
-                        const Icon(Icons.arrow_drop_down_rounded),
+                        const AppIcon(icon: HugeIcons.strokeRoundedArrowDown01),
                       ],
                     ),
                   ),
@@ -633,8 +635,8 @@ class _FormCatatanUstadzScreenState extends State<FormCatatanUstadzScreen> {
                             color: Colors.black54,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(
-                            Icons.close_rounded,
+                          child: const AppIcon(
+                            icon: HugeIcons.strokeRoundedCancel01,
                             color: Colors.white,
                             size: 18,
                           ),
@@ -669,7 +671,7 @@ class _FormCatatanUstadzScreenState extends State<FormCatatanUstadzScreen> {
                       right: 8,
                       child: ElevatedButton.icon(
                         onPressed: _showImageSourceDialog,
-                        icon: const Icon(Icons.edit_rounded, size: 16),
+                        icon: const AppIcon(icon: HugeIcons.strokeRoundedPencilEdit01, size: 16),
                         label: const Text(
                           'Ganti Foto',
                           style: TextStyle(fontSize: 11),
@@ -702,8 +704,8 @@ class _FormCatatanUstadzScreenState extends State<FormCatatanUstadzScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(
-                          Icons.add_a_photo_outlined,
+                        AppIcon(
+                          icon: HugeIcons.strokeRoundedCameraAdd01,
                           size: 28,
                           color: isDark
                               ? AppColors.primaryDark
@@ -739,7 +741,7 @@ class _FormCatatanUstadzScreenState extends State<FormCatatanUstadzScreen> {
                             color: Colors.white,
                           ),
                         )
-                      : const Icon(Icons.save_rounded, size: 20),
+                      : const AppIcon(icon: HugeIcons.strokeRoundedFloppyDisk, size: 20),
                   label: Text(
                     provider.isSaving
                         ? 'Menyimpan...'
@@ -785,7 +787,7 @@ class _FormCatatanUstadzScreenState extends State<FormCatatanUstadzScreen> {
   Widget _buildTargetOption({
     required String id,
     required String label,
-    required IconData icon,
+    required List<List<dynamic>> icon,
     required bool isDark,
   }) {
     final isSelected = _selectedTarget == id;
@@ -822,8 +824,8 @@ class _FormCatatanUstadzScreenState extends State<FormCatatanUstadzScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                icon,
+              AppIcon(
+                icon: icon,
                 size: 20,
                 color: isSelected
                     ? primaryColor
@@ -1016,8 +1018,8 @@ class _MuridPickerModalState extends State<_MuridPickerModal> {
                   fontWeight: FontWeight.bold,
                   color: isDark ? Colors.white70 : Colors.black87,
                 ),
-                prefixIcon: const Icon(
-                  Icons.door_front_door_outlined,
+                prefixIcon: const AppIcon(
+                  icon: HugeIcons.strokeRoundedDoor01,
                   size: 20,
                 ),
                 filled: true,
@@ -1077,10 +1079,10 @@ class _MuridPickerModalState extends State<_MuridPickerModal> {
               hintText: _selectedRuangan != null
                   ? 'Ketik NISM atau nama murid di kelas $_selectedRuangan...'
                   : 'Ketik NISM atau nama murid...',
-              prefixIcon: const Icon(Icons.search_rounded, size: 20),
+              prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedSearch01, size: 20),
               suffixIcon: _searchCtrl.text.isNotEmpty
                   ? IconButton(
-                      icon: const Icon(Icons.clear_rounded, size: 18),
+                      icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, size: 18),
                       onPressed: () {
                         _searchCtrl.clear();
                         _applyFilter();
@@ -1113,8 +1115,8 @@ class _MuridPickerModalState extends State<_MuridPickerModal> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(
-                            Icons.person_search_rounded,
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedUserSearch01,
                             size: 44,
                             color: isDark ? Colors.white24 : Colors.black26,
                           ),
@@ -1145,7 +1147,7 @@ class _MuridPickerModalState extends State<_MuridPickerModal> {
                                 _searchCtrl.clear();
                                 _applyFilter();
                               },
-                              icon: const Icon(Icons.clear_rounded, size: 16),
+                              icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, size: 16),
                               label: const Text(
                                 'Hapus Pencarian',
                                 style: TextStyle(fontSize: 12),
@@ -1180,8 +1182,8 @@ class _MuridPickerModalState extends State<_MuridPickerModal> {
                             borderRadius: BorderRadius.circular(20 * 0.55),
                           ),
                           alignment: Alignment.center,
-                          child: Icon(
-                            Icons.person_rounded,
+                          child: AppIcon(
+                            icon: HugeIcons.strokeRoundedUser,
                             size: 20,
                             color: primaryColor,
                           ),
@@ -1242,8 +1244,8 @@ class _MuridPickerModalState extends State<_MuridPickerModal> {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(
-                                      Icons.door_front_door_outlined,
+                                    AppIcon(
+                                      icon: HugeIcons.strokeRoundedDoor01,
                                       size: 10,
                                       color: primaryColor,
                                     ),
@@ -1263,8 +1265,8 @@ class _MuridPickerModalState extends State<_MuridPickerModal> {
                           ),
                         ),
                         trailing: isSelected
-                            ? Icon(
-                                Icons.check_circle_rounded,
+                            ? AppIcon(
+                                icon: HugeIcons.strokeRoundedCheckmarkCircle02,
                                 color: primaryColor,
                               )
                             : null,

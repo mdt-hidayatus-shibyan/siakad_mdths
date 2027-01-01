@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
@@ -158,8 +160,8 @@ class _LaporanIkhtibarScreenState extends State<LaporanIkhtibarScreen>
                                                   .withValues(alpha: 0.15),
                                           shape: BoxShape.circle,
                                         ),
-                                        child: Icon(
-                                          Icons.assessment_rounded,
+                                        child: AppIcon(
+                                          icon: HugeIcons.strokeRoundedAnalyticsUp,
                                           color: isDark
                                               ? AppColors.primaryDark
                                               : AppColors.primaryLight,
@@ -267,24 +269,24 @@ class _LaporanIkhtibarScreenState extends State<LaporanIkhtibarScreen>
                         },
                         items: [
                           SegmentedTabItem(
-                            activeIcon: Icons.map_rounded,
-                            inactiveIcon: Icons.map_outlined,
+                            activeIcon: HugeIcons.strokeRoundedMaps,
+                            inactiveIcon: HugeIcons.strokeRoundedMaps,
                             label: 'Dusun',
                             activeColor: isDark
                                 ? AppColors.primaryDark
                                 : AppColors.primaryLight,
                           ),
                           SegmentedTabItem(
-                            activeIcon: Icons.badge_rounded,
-                            inactiveIcon: Icons.badge_outlined,
+                            activeIcon: HugeIcons.strokeRoundedIdentityCard,
+                            inactiveIcon: HugeIcons.strokeRoundedIdentityCard,
                             label: 'Pengurus',
                             activeColor: isDark
                                 ? AppColors.primaryDark
                                 : AppColors.primaryLight,
                           ),
                           SegmentedTabItem(
-                            activeIcon: Icons.receipt_long_rounded,
-                            inactiveIcon: Icons.receipt_long_outlined,
+                            activeIcon: HugeIcons.strokeRoundedInvoice01,
+                            inactiveIcon: HugeIcons.strokeRoundedInvoice01,
                             label: 'Riwayat',
                             activeColor: isDark
                                 ? AppColors.primaryDark
@@ -512,8 +514,8 @@ class _LaporanIkhtibarScreenState extends State<LaporanIkhtibarScreen>
                             color: Colors.amber.withValues(alpha: 0.15),
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(
-                            Icons.account_balance_rounded,
+                          child: AppIcon(
+                            icon: HugeIcons.strokeRoundedBank,
                             size: 18,
                             color: Colors.amber.shade700,
                           ),
@@ -704,8 +706,8 @@ class _LaporanIkhtibarScreenState extends State<LaporanIkhtibarScreen>
                       children: [
                         Row(
                           children: [
-                            Icon(
-                              Icons.payments_outlined,
+                            AppIcon(
+                              icon: HugeIcons.strokeRoundedMoney02,
                               size: 14,
                               color: isDark
                                   ? AppColors.primaryDark
@@ -723,8 +725,8 @@ class _LaporanIkhtibarScreenState extends State<LaporanIkhtibarScreen>
                         ),
                         Row(
                           children: [
-                            Icon(
-                              Icons.account_balance_outlined,
+                            AppIcon(
+                              icon: HugeIcons.strokeRoundedBank,
                               size: 14,
                               color: Colors.amber.shade700,
                             ),
@@ -805,7 +807,7 @@ class _LaporanIkhtibarScreenState extends State<LaporanIkhtibarScreen>
               children: [
                 IconButton(
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.chevron_left_rounded),
+                  icon: const AppIcon(icon: HugeIcons.strokeRoundedArrowLeft01),
                   tooltip: 'Hari Sebelumnya',
                   onPressed: () => _shiftDate(-1),
                 ),
@@ -818,8 +820,8 @@ class _LaporanIkhtibarScreenState extends State<LaporanIkhtibarScreen>
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(
-                            Icons.calendar_today_rounded,
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedCalendar01,
                             size: 14,
                             color: isDark
                                 ? AppColors.primaryDark
@@ -850,8 +852,8 @@ class _LaporanIkhtibarScreenState extends State<LaporanIkhtibarScreen>
                   IconButton(
                     visualDensity: VisualDensity.compact,
                     tooltip: 'Kembali ke Hari Ini',
-                    icon: Icon(
-                      Icons.today_rounded,
+                    icon: AppIcon(
+                      icon: HugeIcons.strokeRoundedCalendar01,
                       size: 18,
                       color: isDark
                           ? AppColors.primaryDark
@@ -864,7 +866,7 @@ class _LaporanIkhtibarScreenState extends State<LaporanIkhtibarScreen>
                   ),
                 IconButton(
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.chevron_right_rounded),
+                  icon: const AppIcon(icon: HugeIcons.strokeRoundedArrowRight01),
                   tooltip: 'Hari Berikutnya',
                   onPressed: () => _shiftDate(1),
                 ),
@@ -984,8 +986,8 @@ class _LaporanIkhtibarScreenState extends State<LaporanIkhtibarScreen>
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(
-                                    Icons.account_balance_wallet_outlined,
+                                  const AppIcon(
+                                    icon: HugeIcons.strokeRoundedWallet01,
                                     size: 13,
                                     color: Colors.amber,
                                   ),
@@ -1069,8 +1071,8 @@ class _LaporanIkhtibarScreenState extends State<LaporanIkhtibarScreen>
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Icon(
-                                          Icons.receipt_long_rounded,
+                                        AppIcon(
+                                          icon: HugeIcons.strokeRoundedInvoice01,
                                           size: 12,
                                           color: isDark
                                               ? AppColors.primaryDark

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_helper.dart';
@@ -40,7 +42,7 @@ class _TabunganScreenState extends State<TabunganScreen> {
         titleText: 'Tabungan Pribadi',
         actions: [
           CircularIconButton(
-            icon: Icons.refresh_rounded,
+            icon: HugeIcons.strokeRoundedRefresh,
             tooltip: 'Segarkan',
             iconColor: isDark ? AppColors.primaryDark : AppColors.primaryLight,
             onPressed: () {
@@ -88,8 +90,8 @@ class _TabunganScreenState extends State<TabunganScreen> {
                           : const Color(0xFFF1F5F9),
                       borderRadius: BorderRadius.circular(24),
                     ),
-                    child: Icon(
-                      Icons.account_balance_wallet_outlined,
+                    child: AppIcon(
+                      icon: HugeIcons.strokeRoundedWallet01,
                       size: 48,
                       color: isDark ? Colors.white38 : Colors.black38,
                     ),
@@ -270,8 +272,8 @@ class _TabunganScreenState extends State<TabunganScreen> {
                   ),
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.arrow_downward_rounded,
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedArrowDown01,
                         color: isDark
                             ? AppColors.primaryDark
                             : AppColors.primaryLight,
@@ -319,8 +321,8 @@ class _TabunganScreenState extends State<TabunganScreen> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(
-                        Icons.arrow_upward_rounded,
+                      const AppIcon(
+                        icon: HugeIcons.strokeRoundedArrowUp01,
                         color: AppColors.roseDanger,
                       ),
                       const SizedBox(width: 8),
@@ -420,10 +422,10 @@ class _TabunganScreenState extends State<TabunganScreen> {
                                   : const Color(0xFFFFE4E6)),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Icon(
-                        isSetor
-                            ? Icons.arrow_downward_rounded
-                            : Icons.arrow_upward_rounded,
+                      child: AppIcon(
+                        icon: isSetor
+                            ? HugeIcons.strokeRoundedArrowDown01
+                            : HugeIcons.strokeRoundedArrowUp01,
                         size: 18,
                         color: isSetor
                             ? (isDark
@@ -506,8 +508,8 @@ class _TabunganScreenState extends State<TabunganScreen> {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.account_balance_rounded,
+              AppIcon(
+                icon: HugeIcons.strokeRoundedBank,
                 size: 14,
                 color: isDark ? AppColors.primaryDark : AppColors.primaryLight,
               ),
@@ -569,10 +571,10 @@ class _TabunganScreenState extends State<TabunganScreen> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            isSelected
-                                ? Icons.check_circle_rounded
-                                : Icons.radio_button_unchecked_rounded,
+                          AppIcon(
+                            icon: isSelected
+                                ? HugeIcons.strokeRoundedCheckmarkCircle02
+                                : HugeIcons.strokeRoundedCircle,
                             size: 16,
                             color: isSelected
                                 ? (isDark

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
@@ -38,16 +40,16 @@ class DetailEvaluasiIkhtibarScreen extends StatelessWidget {
     }
   }
 
-  IconData _tahapIcon(String tahap) {
+  List<List<dynamic>> _tahapIcon(String tahap) {
     switch (tahap) {
       case 'pra_acara':
-        return Icons.event_note_rounded;
+        return HugeIcons.strokeRoundedCalendar04;
       case 'saat_acara':
-        return Icons.celebration_rounded;
+        return HugeIcons.strokeRoundedParty;
       case 'pasca_acara':
-        return Icons.fact_check_rounded;
+        return HugeIcons.strokeRoundedCheckList;
       default:
-        return Icons.rate_review_rounded;
+        return HugeIcons.strokeRoundedComment02;
     }
   }
 
@@ -140,8 +142,8 @@ class DetailEvaluasiIkhtibarScreen extends StatelessWidget {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
-                                  _tahapIcon(item.tahap),
+                                AppIcon(
+                                  icon: _tahapIcon(item.tahap),
                                   size: 12,
                                   color: stageColor,
                                 ),
@@ -172,14 +174,14 @@ class DetailEvaluasiIkhtibarScreen extends StatelessWidget {
                       const Divider(height: 1),
                       const SizedBox(height: 10),
                       _buildMetaRow(
-                        icon: Icons.person_outline_rounded,
+                        icon: HugeIcons.strokeRoundedUser,
                         label: 'Penginput',
                         value: item.penginputNama,
                         mutedColor: mutedColor,
                       ),
                       const SizedBox(height: 6),
                       _buildMetaRow(
-                        icon: Icons.workspaces_outline,
+                        icon: HugeIcons.strokeRoundedHierarchySquare02,
                         label: 'Bidang / Divisi',
                         value:
                             (item.namaDivisi != null &&
@@ -190,14 +192,14 @@ class DetailEvaluasiIkhtibarScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       _buildMetaRow(
-                        icon: Icons.calendar_today_rounded,
+                        icon: HugeIcons.strokeRoundedCalendar01,
                         label: 'Tanggal',
                         value: item.tanggalEvaluasiLabel,
                         mutedColor: mutedColor,
                       ),
                       const SizedBox(height: 6),
                       _buildMetaRow(
-                        icon: Icons.update_rounded,
+                        icon: HugeIcons.strokeRoundedSystemUpdate01,
                         label: 'Diperbarui',
                         value: item.diperbaruiLabel,
                         mutedColor: mutedColor,
@@ -215,8 +217,8 @@ class DetailEvaluasiIkhtibarScreen extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Icon(
-                            Icons.notes_rounded,
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedNote01,
                             size: 18,
                             color: primaryColor,
                           ),
@@ -269,8 +271,8 @@ class DetailEvaluasiIkhtibarScreen extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            Icon(
-                              Icons.lightbulb_outline_rounded,
+                            AppIcon(
+                              icon: HugeIcons.strokeRoundedIdea01,
                               size: 18,
                               color: primaryColor,
                             ),
@@ -334,8 +336,8 @@ class DetailEvaluasiIkhtibarScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        icon: const Icon(
-                          Icons.delete_outline_rounded,
+                        icon: const AppIcon(
+                          icon: HugeIcons.strokeRoundedDelete02,
                           size: 18,
                         ),
                         label: const Text(
@@ -360,7 +362,7 @@ class DetailEvaluasiIkhtibarScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                          icon: const Icon(Icons.edit_rounded, size: 18),
+                          icon: const AppIcon(icon: HugeIcons.strokeRoundedPencilEdit01, size: 18),
                           label: const Text(
                             'Edit Catatan Evaluasi',
                             style: TextStyle(fontWeight: FontWeight.bold),
@@ -378,7 +380,7 @@ class DetailEvaluasiIkhtibarScreen extends StatelessWidget {
   }
 
   Widget _buildMetaRow({
-    required IconData icon,
+    required List<List<dynamic>> icon,
     required String label,
     required String value,
     required Color mutedColor,
@@ -386,7 +388,7 @@ class DetailEvaluasiIkhtibarScreen extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 14, color: mutedColor),
+        AppIcon(icon: icon, size: 14, color: mutedColor),
         const SizedBox(width: 6),
         SizedBox(
           width: 96,

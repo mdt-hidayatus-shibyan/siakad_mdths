@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:mdt_hidayatus_shibyan_mobile/ui/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
@@ -61,11 +63,11 @@ class NotificationBellButton extends StatelessWidget {
                         : null,
                   ),
                   child: Center(
-                    child: Icon(
-                      hasUnread
-                          ? Icons.notifications_active_rounded
-                          : Icons.notifications_outlined,
-                      size: 18,
+                    child: AppIcon(
+                      icon: hasUnread
+                          ? HugeIcons.strokeRoundedNotification02
+                          : HugeIcons.strokeRoundedNotification01,
+                      size: size >= 38 ? 20 : 18,
                       color: accentColor,
                     ),
                   ),
@@ -232,10 +234,10 @@ class EvaluasiNotificationSheet extends StatelessWidget {
                                   .withValues(alpha: isDark ? 0.20 : 0.12),
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: Icon(
-                          unreadCount > 0
-                              ? Icons.notifications_active_rounded
-                              : Icons.notifications_none_rounded,
+                        child: AppIcon(
+                          icon: unreadCount > 0
+                              ? HugeIcons.strokeRoundedNotification02
+                              : HugeIcons.strokeRoundedNotification01,
                           size: 20,
                           color: unreadCount > 0
                               ? AppColors.amberAccent
@@ -290,7 +292,7 @@ class EvaluasiNotificationSheet extends StatelessWidget {
                           ),
                         ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 20),
+                        icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, size: 20),
                         onPressed: () => Navigator.pop(context),
                       ),
                     ],
@@ -335,8 +337,8 @@ class EvaluasiNotificationSheet extends StatelessWidget {
                   ),
                   child: Column(
                     children: [
-                      Icon(
-                        Icons.notifications_paused_rounded,
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedNotificationSnooze01,
                         size: 36,
                         color: isDark ? Colors.white38 : Colors.black26,
                       ),
@@ -375,7 +377,7 @@ class EvaluasiNotificationSheet extends StatelessWidget {
                       tahap: items.isNotEmpty ? items.first.tahap : null,
                     );
                   },
-                  icon: const Icon(Icons.rate_review_rounded, size: 17),
+                  icon: const AppIcon(icon: HugeIcons.strokeRoundedComment02, size: 17),
                   label: const Text(
                     'Buka Evaluasi',
                     style: TextStyle(fontWeight: FontWeight.bold),
