@@ -8,6 +8,7 @@ class EventPresensiInfo {
   final List<String> sesiList;
   final String? tanggalMulai;
   final String? tanggalSelesai;
+  final String? keterangan;
 
   EventPresensiInfo({
     required this.id,
@@ -17,6 +18,7 @@ class EventPresensiInfo {
     required this.sesiList,
     this.tanggalMulai,
     this.tanggalSelesai,
+    this.keterangan,
   });
 
   factory EventPresensiInfo.fromJson(Map<String, dynamic> json) {
@@ -29,6 +31,7 @@ class EventPresensiInfo {
       sesiList: rawSesi.map((e) => e.toString()).toList(),
       tanggalMulai: json['tanggal_mulai'],
       tanggalSelesai: json['tanggal_selesai'],
+      keterangan: json['keterangan'],
     );
   }
 }

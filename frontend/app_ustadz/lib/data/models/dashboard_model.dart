@@ -1,8 +1,12 @@
 import '../../core/utils/jam_order_helper.dart';
+import 'presensi_model.dart';
 
 class DashboardModel {
   final bool isLiburHariIni;
   final String? keteranganLiburHariIni;
+  final bool isEventHariIni;
+  final EventPresensiInfo? eventInfoHariIni;
+  final bool canInputPresensiMurid;
   final bool isUjianHariIni;
   final bool isUjianImniHariIni;
   final String? namaUjianHariIni;
@@ -20,6 +24,9 @@ class DashboardModel {
   DashboardModel({
     this.isLiburHariIni = false,
     this.keteranganLiburHariIni,
+    this.isEventHariIni = false,
+    this.eventInfoHariIni,
+    this.canInputPresensiMurid = true,
     this.isUjianHariIni = false,
     this.isUjianImniHariIni = false,
     this.namaUjianHariIni,
@@ -41,10 +48,17 @@ class DashboardModel {
     final rawJadwalUjian = json['jadwal_ujian_hari_ini'] as List? ?? [];
     final rawPengumuman = json['pengumuman'] as List? ?? [];
     final rawPanitia = json['panitia_imni'];
+    final bool isEventHariIni = json['is_event_hari_ini'] ?? false;
+    final rawEventInfo = json['event_info_hari_ini'];
 
     return DashboardModel(
       isLiburHariIni: json['is_libur_hari_ini'] ?? false,
       keteranganLiburHariIni: json['keterangan_libur_hari_ini'],
+      isEventHariIni: isEventHariIni,
+      eventInfoHariIni: rawEventInfo != null
+          ? EventPresensiInfo.fromJson(rawEventInfo)
+          : null,
+      canInputPresensiMurid: json['can_input_presensi_murid'] ?? true,
       isUjianHariIni: json['is_ujian_hari_ini'] ?? false,
       isUjianImniHariIni: json['is_ujian_imni_hari_ini'] ?? false,
       namaUjianHariIni: json['nama_ujian_hari_ini'],
@@ -58,6 +72,13 @@ class DashboardModel {
           .map((e) => JadwalHariIniItem.fromJson(e))
           .toList())
         ..sort((a, b) {
+          if (isEventHariIni || a.isEvent || b.isEvent) {
+            const sesiOrder = {'pagi': 1, 'siang': 2, 'malam': 3, 'harian': 4};
+            final sA = sesiOrder[(a.sesi ?? a.jamKe).toLowerCase()] ?? 9;
+            final sB = sesiOrder[(b.sesi ?? b.jamKe).toLowerCase()] ?? 9;
+            if (sA != sB) return sA.compareTo(sB);
+            return a.kelas.toLowerCase().compareTo(b.kelas.toLowerCase());
+          }
           final wA = JamOrderHelper.getWeight(a.jam, a.jamKe);
           final wB = JamOrderHelper.getWeight(b.jam, b.jamKe);
           if (wA != wB) return wA.compareTo(wB);
@@ -174,6 +195,7 @@ class JadwalHariIniItem {
   final bool isTeamTeaching;
   final bool sudahAbsen; // backward compatibility
   final bool sudahAbsenMurid;
+  final bool canAbsenMurid;
   final bool sudahAbsenUstadz;
   final String statusPresensiUstadz;
   final bool isBebasKbm;
@@ -182,6 +204,17 @@ class JadwalHariIniItem {
   final bool isUjianImni;
   final String? namaUjian;
   final int? ujianId;
+  final bool isEvent;
+  final int? kalendarPendidikanId;
+  final String? sesi;
+  final String? namaKegiatan;
+  final String? kategoriKegiatan;
+  final String? tipePresensi;
+  final int? ruanganId;
+  final int hadirCount;
+  final int sakitCount;
+  final int izinCount;
+  final int alphaCount;
 
   JadwalHariIniItem({
     required this.id,
@@ -195,6 +228,7 @@ class JadwalHariIniItem {
     this.isTeamTeaching = false,
     required this.sudahAbsen,
     this.sudahAbsenMurid = false,
+    this.canAbsenMurid = true,
     this.sudahAbsenUstadz = false,
     this.statusPresensiUstadz = 'Belum Absen',
     this.isBebasKbm = false,
@@ -203,6 +237,17 @@ class JadwalHariIniItem {
     this.isUjianImni = false,
     this.namaUjian,
     this.ujianId,
+    this.isEvent = false,
+    this.kalendarPendidikanId,
+    this.sesi,
+    this.namaKegiatan,
+    this.kategoriKegiatan,
+    this.tipePresensi,
+    this.ruanganId,
+    this.hadirCount = 0,
+    this.sakitCount = 0,
+    this.izinCount = 0,
+    this.alphaCount = 0,
   });
 
   factory JadwalHariIniItem.fromJson(Map<String, dynamic> json) {
@@ -224,6 +269,7 @@ class JadwalHariIniItem {
       isTeamTeaching: json['is_team_teaching'] ?? false,
       sudahAbsen: muridAbsen,
       sudahAbsenMurid: muridAbsen,
+      canAbsenMurid: json['can_absen_murid'] ?? true,
       sudahAbsenUstadz: ustadzAbsen,
       statusPresensiUstadz:
           json['status_presensi_ustadz'] ??
@@ -234,6 +280,17 @@ class JadwalHariIniItem {
       isUjianImni: json['is_ujian_imni'] ?? false,
       namaUjian: json['nama_ujian'],
       ujianId: json['ujian_id'],
+      isEvent: json['is_event'] ?? false,
+      kalendarPendidikanId: json['kalendar_pendidikan_id'],
+      sesi: json['sesi']?.toString(),
+      namaKegiatan: json['nama_kegiatan'],
+      kategoriKegiatan: json['kategori_kegiatan'],
+      tipePresensi: json['tipe_presensi'],
+      ruanganId: json['ruangan_id'],
+      hadirCount: json['hadir_count'] ?? 0,
+      sakitCount: json['sakit_count'] ?? 0,
+      izinCount: json['izin_count'] ?? 0,
+      alphaCount: json['alpha_count'] ?? 0,
     );
   }
 }

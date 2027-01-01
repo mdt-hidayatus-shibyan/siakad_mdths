@@ -5,6 +5,7 @@ import '../../../core/theme/app_motion.dart';
 import '../../../core/utils/haptic_helper.dart';
 import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/dashboard_model.dart';
+import '../../../data/models/presensi_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/dashboard_provider.dart';
 import '../../widgets/app_avatar.dart';
@@ -335,16 +336,39 @@ class _HomeTabState extends State<HomeTab> {
 
   Future<void> _handlePresensiGuru(JadwalHariIniItem j) async {
     HapticHelper.light();
+    final today = DateTime.now();
+
+    if (j.isEvent) {
+      final sesiEvent = SesiPresensiUstadzItem(
+        jadwalId: j.id,
+        jamKe: j.sesi ?? j.jamKe,
+        jam: j.jam,
+        mapel: '${j.namaKegiatan ?? j.mapel} (${j.sesi ?? j.jamKe})',
+        ruangan: j.kelas,
+        guruPengajar: j.guru ?? 'Ustadz',
+        sudahCheckin: j.sudahAbsenUstadz,
+        status: j.sudahAbsenUstadz ? j.statusPresensiUstadz : 'Hadir',
+        isEvent: true,
+        kalendarPendidikanId: j.kalendarPendidikanId,
+        sesi: j.sesi ?? j.jamKe,
+        namaKegiatan: j.namaKegiatan ?? j.mapel,
+      );
+      await CheckinUstadzSheet.show(context, sesiEvent, today);
+      if (!mounted) return;
+      context.read<DashboardProvider>().fetchDashboard();
+      return;
+    }
+
     final presensiP = context.read<PresensiProvider>();
-    if (presensiP.sesiUstadzList.isEmpty) {
+    if (presensiP.sesiUstadzList.isEmpty || presensiP.isEventUstadz) {
       await presensiP.fetchSesiUstadz();
     }
     if (!mounted) return;
     final matching = presensiP.sesiUstadzList
-        .where((s) => s.jadwalId == j.id)
+        .where((s) => !s.isEvent && s.jadwalId == j.id)
         .firstOrNull;
     if (matching != null) {
-      await CheckinUstadzSheet.show(context, matching);
+      await CheckinUstadzSheet.show(context, matching, today);
       if (!mounted) return;
       context.read<DashboardProvider>().fetchDashboard();
     } else {
@@ -371,15 +395,30 @@ class _HomeTabState extends State<HomeTab> {
       return;
     }
 
+    final today = DateTime.now();
     await ResponsiveLayout.openFormScreen(
       context,
       maxWidth: 620,
-      builder: (_) => FormPresensiScreen(
-        jadwalId: j.id,
-        mapel: j.mapel,
-        ruangan: j.kelas,
-        jam: j.jam,
-      ),
+      builder: (_) => j.isEvent
+          ? FormPresensiScreen(
+              isEvent: true,
+              kalendarId: j.kalendarPendidikanId,
+              ruanganId: j.ruanganId,
+              sesi: j.sesi ?? j.jamKe,
+              mapel: j.namaKegiatan ?? j.mapel,
+              ruangan: j.kelas,
+              jam: 'Sesi ${j.sesi ?? j.jamKe}',
+              tanggal: today,
+              sudahAbsen: j.sudahAbsenMurid,
+            )
+          : FormPresensiScreen(
+              jadwalId: j.id,
+              mapel: j.mapel,
+              ruangan: j.kelas,
+              jam: j.jam,
+              tanggal: today,
+              sudahAbsen: j.sudahAbsenMurid,
+            ),
     );
     if (!mounted) return;
     context.read<DashboardProvider>().fetchDashboard();
@@ -469,6 +508,9 @@ class _HomeTabState extends State<HomeTab> {
             ],
           );
 
+          final isEventToday = dashboard.dashboardData?.isEventHariIni ?? false;
+          final eventInfoToday = dashboard.dashboardData?.eventInfoHariIni;
+
           final jadwalSection = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -478,22 +520,52 @@ class _HomeTabState extends State<HomeTab> {
                   Row(
                     children: [
                       Icon(
-                        Icons.event_available_rounded,
+                        isEventToday
+                            ? Icons.celebration_rounded
+                            : Icons.event_available_rounded,
                         size: 19,
                         color: isDark
                             ? AppColors.primaryDark
                             : AppColors.primaryLight,
                       ),
                       const SizedBox(width: 6),
-                      const Text(
-                        'Jadwal Mengajar Hari Ini',
-                        style: TextStyle(
+                      Text(
+                        isEventToday
+                            ? 'Agenda Kegiatan Hari Ini'
+                            : 'Jadwal Mengajar Hari Ini',
+                        style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                     ],
                   ),
+                  if (isEventToday)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: (isDark
+                                ? AppColors.primaryDark
+                                : AppColors.primaryLight)
+                            .withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        eventInfoToday?.tipePresensi == 'multi_sesi'
+                            ? 'Multi Sesi'
+                            : 'Hari Efektif',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.bold,
+                          color: isDark
+                              ? AppColors.primaryDark
+                              : AppColors.primaryLight,
+                        ),
+                      ),
+                    ),
                 ],
               ),
               const SizedBox(height: 10),
@@ -703,30 +775,130 @@ class _HomeTabState extends State<HomeTab> {
                     ],
                   ),
                 )
-              else
-                ...dashboard.dashboardData!.jadwalHariIniList.map(
-                  (j) => ScheduleCard(
-                    item: j,
-                    isPanitiaImni: user?.isPanitiaImni ?? false,
-                    onPresensiGuruTap: () => _handlePresensiGuru(j),
-                    onAbsenTap: (user?.isWaliRuangan ?? false)
-                        ? () => _handleAbsenMurid(j)
-                        : null,
-                    onUjianTap: () {
-                      HapticHelper.medium();
-                      if (j.isUjianImni) {
-                        if (user?.isPanitiaImni ?? false) {
-                          ResponsiveLayout.openSecondaryPage(
-                            context,
-                            builder: (_) => const PresensiImniScreen(),
-                          );
-                        }
-                      } else {
-                        widget.onNavigateToUjian?.call(subTabIndex: 2);
-                      }
-                    },
+              else ...[
+                if (isEventToday && eventInfoToday != null)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? AppColors.primaryContainerDark.withValues(
+                              alpha: 0.3,
+                            )
+                          : AppColors.primaryContainerLight.withValues(
+                              alpha: 0.55,
+                            ),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: isDark
+                            ? AppColors.primaryDark.withValues(alpha: 0.4)
+                            : AppColors.primaryLight.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(9),
+                          decoration: BoxDecoration(
+                            color: (isDark
+                                    ? AppColors.primaryDark
+                                    : AppColors.primaryLight)
+                                .withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            Icons.celebration_rounded,
+                            size: 20,
+                            color: isDark
+                                ? AppColors.primaryDark
+                                : AppColors.primaryLight,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                eventInfoToday.namaKegiatan,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: isDark
+                                      ? AppColors.onPrimaryContainerDark
+                                      : AppColors.onPrimaryContainerLight,
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${eventInfoToday.kategori} • KBM reguler dialihkan ke presensi kegiatan (${eventInfoToday.tipePresensi == 'multi_sesi' ? 'Multi Sesi' : 'Presensi Harian'})',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: isDark
+                                      ? AppColors.primaryDark
+                                      : AppColors.primaryLight,
+                                ),
+                              ),
+                              if (eventInfoToday.keterangan != null &&
+                                  eventInfoToday.keterangan!
+                                      .trim()
+                                      .isNotEmpty) ...[
+                                const SizedBox(height: 3),
+                                Text(
+                                  eventInfoToday.keterangan!.trim(),
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    color: isDark
+                                        ? const Color(0xFF94A3B8)
+                                        : const Color(0xFF475569),
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                ...dashboard.dashboardData!.jadwalHariIniList.map(
+                  (j) {
+                    final canAbsenMurid =
+                        (user?.isWaliRuangan ?? false) &&
+                        (dashboard.dashboardData?.canInputPresensiMurid ??
+                            true) &&
+                        j.canAbsenMurid &&
+                        (!j.isEvent || j.ruanganId != null);
+                    return ScheduleCard(
+                      item: j,
+                      isPanitiaImni: user?.isPanitiaImni ?? false,
+                      onPresensiGuruTap: () => _handlePresensiGuru(j),
+                      onAbsenTap: canAbsenMurid
+                          ? () => _handleAbsenMurid(j)
+                          : null,
+                      onUjianTap: () {
+                        HapticHelper.medium();
+                        if (j.isUjianImni) {
+                          if (user?.isPanitiaImni ?? false) {
+                            ResponsiveLayout.openSecondaryPage(
+                              context,
+                              builder: (_) => const PresensiImniScreen(),
+                            );
+                          }
+                        } else {
+                          widget.onNavigateToUjian?.call(subTabIndex: 2);
+                        }
+                      },
+                    );
+                  },
                 ),
+              ],
             ],
           );
 

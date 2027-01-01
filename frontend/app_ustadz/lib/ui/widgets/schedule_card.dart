@@ -54,7 +54,9 @@ class ScheduleCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        Icons.schedule_rounded,
+                        item.isEvent
+                            ? Icons.celebration_rounded
+                            : Icons.schedule_rounded,
                         size: 11.5,
                         color: isDark
                             ? AppColors.primaryDark
@@ -63,7 +65,9 @@ class ScheduleCard extends StatelessWidget {
                       const SizedBox(width: 3.5),
                       Flexible(
                         child: Text(
-                          'Jam Ke-${item.jamKe} • ${item.jam}',
+                          item.isEvent
+                              ? 'Sesi ${item.sesi ?? item.jamKe} • ${item.jam}'
+                              : 'Jam Ke-${item.jamKe} • ${item.jam}',
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
@@ -178,29 +182,35 @@ class ScheduleCard extends StatelessWidget {
                     children: [
                       // Status Ustadz
                       _buildInlineStatusDot(
-                        label: item.sudahAbsenUstadz
-                            ? 'U: ${item.statusPresensiUstadz}'
-                            : 'U: Belum',
+                        label: onAbsenTap == null
+                            ? (item.sudahAbsenUstadz
+                                  ? 'Check-In: ${item.statusPresensiUstadz}'
+                                  : 'Belum Check-In')
+                            : (item.sudahAbsenUstadz
+                                  ? 'U: ${item.statusPresensiUstadz}'
+                                  : 'U: Belum'),
                         isSuccess: item.sudahAbsenUstadz,
                         statusType: item.sudahAbsenUstadz
                             ? item.statusPresensiUstadz
                             : null,
                         isDark: isDark,
                       ),
-                      Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 5),
-                        width: 1,
-                        height: 9,
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.2)
-                            : Colors.black.withValues(alpha: 0.15),
-                      ),
-                      // Status Murid
-                      _buildInlineStatusDot(
-                        label: item.sudahAbsenMurid ? 'M: Sudah' : 'M: Belum',
-                        isSuccess: item.sudahAbsenMurid,
-                        isDark: isDark,
-                      ),
+                      if (onAbsenTap != null) ...[
+                        Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 5),
+                          width: 1,
+                          height: 9,
+                          color: isDark
+                              ? Colors.white.withValues(alpha: 0.2)
+                              : Colors.black.withValues(alpha: 0.15),
+                        ),
+                        // Status Murid
+                        _buildInlineStatusDot(
+                          label: item.sudahAbsenMurid ? 'M: Sudah' : 'M: Belum',
+                          isSuccess: item.sudahAbsenMurid,
+                          isDark: isDark,
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -208,12 +218,12 @@ class ScheduleCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
 
-          // 2. Mapel & Peran
+          // 2. Mapel / Nama Kegiatan & Peran
           Row(
             children: [
               Expanded(
                 child: Text(
-                  item.mapel,
+                  item.isEvent ? (item.namaKegiatan ?? item.mapel) : item.mapel,
                   style: const TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.bold,
@@ -221,7 +231,40 @@ class ScheduleCard extends StatelessWidget {
                   ),
                 ),
               ),
-              if (item.isTeamTeaching || !item.isUtama) ...[
+              if (item.isEvent &&
+                  item.kategoriKegiatan != null &&
+                  item.kategoriKegiatan!.isNotEmpty) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: (isDark
+                            ? AppColors.primaryDark
+                            : AppColors.primaryLight)
+                        .withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: (isDark
+                              ? AppColors.primaryDark
+                              : AppColors.primaryLight)
+                          .withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Text(
+                    item.kategoriKegiatan!,
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.bold,
+                      color: isDark
+                          ? AppColors.primaryDark
+                          : AppColors.primaryLight,
+                    ),
+                  ),
+                ),
+              ] else if (item.isTeamTeaching || !item.isUtama) ...[
                 const SizedBox(width: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -280,11 +323,13 @@ class ScheduleCard extends StatelessWidget {
           ),
           const SizedBox(height: 3),
 
-          // 3. Info Ruang & Guru
+          // 3. Info Ruang & Guru / Agenda Kegiatan
           Row(
             children: [
               Icon(
-                Icons.meeting_room_rounded,
+                item.isEvent && item.ruanganId == null
+                    ? Icons.event_note_rounded
+                    : Icons.meeting_room_rounded,
                 size: 13,
                 color: isDark
                     ? const Color(0xFF8D9387)
@@ -292,7 +337,9 @@ class ScheduleCard extends StatelessWidget {
               ),
               const SizedBox(width: 4),
               Text(
-                'Ruang: ${item.kelas}',
+                item.isEvent && item.ruanganId == null
+                    ? item.kelas
+                    : 'Ruang: ${item.kelas}',
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w500,
@@ -313,7 +360,7 @@ class ScheduleCard extends StatelessWidget {
                 ),
                 Expanded(
                   child: Text(
-                    'Guru: ${item.guru}',
+                    item.isEvent ? item.guru! : 'Guru: ${item.guru}',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w500,
@@ -327,6 +374,51 @@ class ScheduleCard extends StatelessWidget {
               ],
             ],
           ),
+
+          // Ringkasan Presensi Murid pada Sesi Kegiatan (jika sudah presensi)
+          if (item.isEvent &&
+              item.ruanganId != null &&
+              item.sudahAbsenMurid) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.04)
+                    : Colors.black.withValues(alpha: 0.03),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : Colors.black.withValues(alpha: 0.06),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.groups_rounded,
+                    size: 13.5,
+                    color: isDark
+                        ? AppColors.primaryDark
+                        : AppColors.primaryLight,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Murid: H ${item.hadirCount} • S ${item.sakitCount} • I ${item.izinCount} • A ${item.alphaCount}',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: isDark
+                            ? const Color(0xFFCBD5E1)
+                            : const Color(0xFF475569),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
 
           // Ujian / IMNI Notice Banner
           if (item.isUjian) ...[
@@ -660,25 +752,25 @@ class ScheduleCard extends StatelessWidget {
             else if (onPresensiGuruTap != null)
               SizedBox(
                 width: double.infinity,
-                height: 34,
+                height: 36,
                 child: M3ScaleOnPress(
                   onTap: onPresensiGuruTap,
-                  pressedScale: 0.94,
+                  pressedScale: 0.95,
                   borderRadius: BorderRadius.circular(10),
                   child: item.sudahAbsenUstadz
                       ? OutlinedButton.icon(
                           onPressed: onPresensiGuruTap,
                           icon: Icon(
                             Icons.check_circle_rounded,
-                            size: 14,
+                            size: 15,
                             color: isDark
                                 ? AppColors.hadirTextDark
                                 : AppColors.hadirTextLight,
                           ),
                           label: Text(
-                            '✓ Ustadz (${item.statusPresensiUstadz})',
+                            '✓ Check-In Ustadz (${item.statusPresensiUstadz})',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.bold,
                               color: isDark
                                   ? AppColors.hadirTextDark
@@ -690,7 +782,7 @@ class ScheduleCard extends StatelessWidget {
                                     ? AppColors.hadirBgDark
                                     : AppColors.hadirBgLight)
                                 .withValues(alpha: 0.5),
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
                             side: BorderSide(
                               color: (isDark
                                       ? AppColors.hadirTextDark
@@ -702,27 +794,27 @@ class ScheduleCard extends StatelessWidget {
                             ),
                           ),
                         )
-                      : OutlinedButton.icon(
+                      : FilledButton.icon(
                           onPressed: onPresensiGuruTap,
-                          icon: const Icon(Icons.badge_rounded, size: 14),
+                          icon: const Icon(
+                            Icons.how_to_reg_rounded,
+                            size: 15,
+                          ),
                           label: const Text(
-                            'Presensi Ustadz',
+                            'Check-In Ustadz',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: isDark
+                          style: FilledButton.styleFrom(
+                            backgroundColor: isDark
                                 ? AppColors.primaryDark
                                 : AppColors.primaryLight,
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            side: BorderSide(
-                              color: (isDark
-                                      ? AppColors.primaryDark
-                                      : AppColors.primaryLight)
-                                  .withValues(alpha: 0.5),
-                            ),
+                            foregroundColor: isDark
+                                ? AppColors.onPrimaryDark
+                                : AppColors.onPrimaryLight,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),

@@ -7,6 +7,8 @@ use App\Models\HariLibur;
 use App\Models\JadwalPelajaran;
 use App\Models\KalendarPendidikan;
 use App\Models\Pengumuman;
+use App\Models\PresensiKegiatanMurid;
+use App\Models\PresensiKegiatanUstadz;
 use App\Models\PresensiMurid;
 use App\Models\PresensiUstadz;
 use App\Models\Ruangan;
@@ -40,6 +42,7 @@ class DashboardController extends Controller
         $ustadzId = $access['ustadz_id'];
         $ruanganSekretaris = $access['ruangan_sekretaris'];
         $ruanganSekretarisId = $access['ruangan_sekretaris_id'];
+        $canInputPresensiMurid = $isSekretaris || !empty($access['ruangan_wali_ids']);
 
         $todayDate = date('Y-m-d');
 
@@ -87,8 +90,175 @@ class DashboardController extends Controller
         $isUjianImniHariIni = false;
         $namaUjianHariIni = null;
         $ujianIdHariIni = null;
+        $isEventHariIni = false;
+        $eventInfoHariIni = null;
 
         if (!$isLiburHariIni) {
+            // Cek apakah hari ini bertepatan dengan Event / Kegiatan Khusus (Hari Efektif Harian / Multi-Sesi)
+            $eventPresensi = KalendarPendidikan::getActiveEventPresensi($todayDate);
+
+            if ($eventPresensi) {
+                $isEventHariIni = true;
+                $sesiList = $eventPresensi->tipe_presensi === 'multi_sesi'
+                    ? ($eventPresensi->sesi_kegiatan ?: ['Siang', 'Malam'])
+                    : ['Harian'];
+                if (empty($sesiList)) {
+                    $sesiList = ['Harian'];
+                }
+
+                $kategoriKegiatan = $eventPresensi->kategoriKegiatan?->nama_kategori ?? 'Kegiatan';
+                $eventInfoHariIni = [
+                    'id'              => $eventPresensi->id,
+                    'nama_kegiatan'   => $eventPresensi->nama_kegiatan,
+                    'kategori'        => $kategoriKegiatan,
+                    'tipe_presensi'   => $eventPresensi->tipe_presensi,
+                    'sesi_list'       => array_values($sesiList),
+                    'tanggal_mulai'   => $eventPresensi->tanggal_mulai?->format('Y-m-d'),
+                    'tanggal_selesai' => $eventPresensi->tanggal_selesai?->format('Y-m-d'),
+                    'keterangan'      => $eventPresensi->keterangan,
+                ];
+
+                if ($isSekretaris && $ruanganSekretaris) {
+                    $ruanganWaliList = collect([$ruanganSekretaris->loadMissing('level')]);
+                } else {
+                    $ruanganWaliList = $ustadzId
+                        ? Ruangan::with('level')
+                            ->where('ustadz_id', $ustadzId)
+                            ->when($tahunAktif, function ($q) use ($tahunAktif) {
+                                $q->where(function ($sub) use ($tahunAktif) {
+                                    $sub->where('tahun_pelajaran_id', $tahunAktif->id)
+                                        ->orWhereNull('tahun_pelajaran_id');
+                                });
+                            })
+                            ->get()
+                        : collect();
+                }
+
+                $ruanganWaliIds = $ruanganWaliList->pluck('id')->toArray();
+
+                $presensiKegiatanUstadzBySesi = (!$isSekretaris && $ustadzId)
+                    ? PresensiKegiatanUstadz::where('kalendar_pendidikan_id', $eventPresensi->id)
+                        ->where('tanggal', $todayDate)
+                        ->where('ustadz_id', $ustadzId)
+                        ->get()
+                        ->keyBy('sesi')
+                    : collect();
+
+                $presensiKegiatanMuridGrouped = !empty($ruanganWaliIds)
+                    ? PresensiKegiatanMurid::where('kalendar_pendidikan_id', $eventPresensi->id)
+                        ->where('tanggal', $todayDate)
+                        ->whereIn('ruangan_id', $ruanganWaliIds)
+                        ->get()
+                        ->groupBy(fn($row) => $row->sesi . '_' . $row->ruangan_id)
+                    : collect();
+
+                $ustadzNama = $user->ustadz?->nama_lengkap ?? $user->name;
+                $eventFormatted = [];
+
+                foreach (array_values($sesiList) as $idx => $namaSesi) {
+                    $jamText = match ($namaSesi) {
+                        'Siang'  => '13:30 - 17:00 WIB',
+                        'Malam'  => '19:30 - 23:00 WIB',
+                        'Pagi'   => '08:00 - 11:30 WIB',
+                        'Harian' => 'Hari Efektif Kegiatan',
+                        default  => 'Sesi ' . $namaSesi,
+                    };
+
+                    $presUstadz = $presensiKegiatanUstadzBySesi->get($namaSesi);
+                    $sudahAbsenUstadz = $presUstadz !== null;
+                    $statusPresensiUstadz = $presUstadz ? $presUstadz->status : 'Belum Absen';
+
+                    if ($ruanganWaliList->isNotEmpty()) {
+                        foreach ($ruanganWaliList as $r) {
+                            $muridRows = $presensiKegiatanMuridGrouped->get($namaSesi . '_' . $r->id, collect());
+                            $sudahAbsenMurid = $muridRows->isNotEmpty();
+                            $hadirCount = $muridRows->where('status', 'Hadir')->count();
+                            $sakitCount = $muridRows->where('status', 'Sakit')->count();
+                            $izinCount = $muridRows->where('status', 'Izin')->count();
+                            $alphaCount = $muridRows->where('status', 'Alpha')->count();
+
+                            if (($isSekretaris && $sudahAbsenMurid) || (!$isSekretaris && $sudahAbsenMurid && $sudahAbsenUstadz)) {
+                                $presensiSelesaiCount++;
+                            }
+
+                            $eventFormatted[] = [
+                                'id'                     => ($idx + 1) * 1000 + $eventPresensi->id,
+                                'jam_ke'                 => $namaSesi,
+                                'jam'                    => $jamText,
+                                'mapel'                  => $eventPresensi->nama_kegiatan,
+                                'kelas'                  => $r->nama_ruangan,
+                                'guru'                   => $ustadzNama,
+                                'is_utama'               => true,
+                                'peran'                  => $isSekretaris ? 'Sekretaris Ruangan' : 'Wali Ruangan',
+                                'is_team_teaching'       => false,
+                                'sudah_absen'            => $sudahAbsenMurid,
+                                'sudah_absen_murid'      => $sudahAbsenMurid,
+                                'can_absen_murid'        => true,
+                                'sudah_absen_ustadz'     => $sudahAbsenUstadz,
+                                'status_presensi_ustadz' => $statusPresensiUstadz,
+                                'is_bebas_kbm'           => false,
+                                'keterangan_bebas_kbm'   => null,
+                                'is_ujian'               => false,
+                                'is_ujian_imni'          => false,
+                                'nama_ujian'             => null,
+                                'ujian_id'               => null,
+                                'is_event'               => true,
+                                'kalendar_pendidikan_id' => $eventPresensi->id,
+                                'sesi'                   => $namaSesi,
+                                'nama_kegiatan'          => $eventPresensi->nama_kegiatan,
+                                'kategori_kegiatan'      => $kategoriKegiatan,
+                                'tipe_presensi'          => $eventPresensi->tipe_presensi,
+                                'ruangan_id'             => $r->id,
+                                'hadir_count'            => $hadirCount,
+                                'sakit_count'            => $sakitCount,
+                                'izin_count'             => $izinCount,
+                                'alpha_count'            => $alphaCount,
+                            ];
+                        }
+                    } else {
+                        if ($sudahAbsenUstadz) {
+                            $presensiSelesaiCount++;
+                        }
+
+                        $eventFormatted[] = [
+                            'id'                     => ($idx + 1) * 1000 + $eventPresensi->id,
+                            'jam_ke'                 => $namaSesi,
+                            'jam'                    => $jamText,
+                            'mapel'                  => $eventPresensi->nama_kegiatan,
+                            'kelas'                  => 'Agenda Madrasah',
+                            'guru'                   => $ustadzNama,
+                            'is_utama'               => true,
+                            'peran'                  => 'Peserta Kegiatan',
+                            'is_team_teaching'       => false,
+                            'sudah_absen'            => false,
+                            'sudah_absen_murid'      => false,
+                            'can_absen_murid'        => false,
+                            'sudah_absen_ustadz'     => $sudahAbsenUstadz,
+                            'status_presensi_ustadz' => $statusPresensiUstadz,
+                            'is_bebas_kbm'           => false,
+                            'keterangan_bebas_kbm'   => null,
+                            'is_ujian'               => false,
+                            'is_ujian_imni'          => false,
+                            'nama_ujian'             => null,
+                            'ujian_id'               => null,
+                            'is_event'               => true,
+                            'kalendar_pendidikan_id' => $eventPresensi->id,
+                            'sesi'                   => $namaSesi,
+                            'nama_kegiatan'          => $eventPresensi->nama_kegiatan,
+                            'kategori_kegiatan'      => $kategoriKegiatan,
+                            'tipe_presensi'          => $eventPresensi->tipe_presensi,
+                            'ruangan_id'             => null,
+                            'hadir_count'            => 0,
+                            'sakit_count'            => 0,
+                            'izin_count'             => 0,
+                            'alpha_count'            => 0,
+                        ];
+                    }
+                }
+
+                $formattedJadwal = collect($eventFormatted);
+                $jadwalHariIniCount = $formattedJadwal->count();
+            } else {
             $jadwalHariIniQuery = JadwalPelajaran::with(['mataPelajaran', 'ruangan.level', 'ustadz', 'ustadzs'])
                 ->where('hari', $hariIni);
 
@@ -197,7 +367,7 @@ class DashboardController extends Controller
                 ->get()
                 : collect();
 
-            $formattedJadwal = $jadwalHariIniList->map(function ($j) use ($sudahAbsenMuridMap, $presensiUstadzList, &$presensiSelesaiCount, $ustadzId, $isSekretaris, $todayDate, $ujianPerJadwal) {
+            $formattedJadwal = $jadwalHariIniList->map(function ($j) use ($sudahAbsenMuridMap, $presensiUstadzList, &$presensiSelesaiCount, $ustadzId, $isSekretaris, $todayDate, $ujianPerJadwal, $canInputPresensiMurid) {
                 $checkSesi = HariLibur::checkBebasKbm($todayDate, $j->jam_ke, $j->ruangan_id, $j->ruangan?->level_id);
                 $isBebasKbm = $checkSesi['is_libur'];
                 $keteranganBebasKbm = $checkSesi['keterangan'];
@@ -219,7 +389,7 @@ class DashboardController extends Controller
                 $sudahAbsenUstadz = ($presUstadz != null);
                 $statusPresensiUstadz = $presUstadz ? $presUstadz->status : 'Belum Absen';
 
-                if (($sudahAbsenMurid && $sudahAbsenUstadz) || $isBebasKbm || $isUjianItem) {
+                if ((($canInputPresensiMurid ? $sudahAbsenMurid : true) && $sudahAbsenUstadz) || $isBebasKbm || $isUjianItem) {
                     $presensiSelesaiCount++;
                 }
 
@@ -257,6 +427,7 @@ class DashboardController extends Controller
                     'is_team_teaching'       => $j->daftar_ustadz->count() > 1,
                     'sudah_absen'            => $sudahAbsenMurid, // backward compatibility
                     'sudah_absen_murid'      => $sudahAbsenMurid,
+                    'can_absen_murid'        => $canInputPresensiMurid,
                     'sudah_absen_ustadz'     => $sudahAbsenUstadz,
                     'status_presensi_ustadz' => $statusPresensiUstadz,
                     'is_bebas_kbm'           => $isBebasKbm,
@@ -265,8 +436,10 @@ class DashboardController extends Controller
                     'is_ujian_imni'          => $isUjianImniItem,
                     'nama_ujian'             => $ujianItem?->nama_ujian,
                     'ujian_id'               => $ujianItem?->id,
+                    'is_event'               => false,
                 ];
             });
+            }
         }
 
         // Total Murid Wali / Ruangan Sekretaris
@@ -374,6 +547,9 @@ class DashboardController extends Controller
             'data' => [
                 'is_libur_hari_ini' => $isLiburHariIni,
                 'keterangan_libur_hari_ini' => $keteranganLiburHariIni,
+                'is_event_hari_ini' => $isEventHariIni,
+                'event_info_hari_ini' => $eventInfoHariIni,
+                'can_input_presensi_murid' => $canInputPresensiMurid,
                 'is_ujian_hari_ini' => $isUjianHariIni,
                 'is_ujian_imni_hari_ini' => $isUjianImniHariIni,
                 'nama_ujian_hari_ini' => $namaUjianHariIni,

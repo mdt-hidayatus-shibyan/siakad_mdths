@@ -343,7 +343,8 @@ class _CheckinUstadzSheetState extends State<CheckinUstadzSheet> {
               onPressed: provider.isCheckingInUstadz
                   ? null
                   : () async {
-                      Navigator.pop(context);
+                      final navigator = Navigator.of(context);
+                      final messenger = ScaffoldMessenger.of(context);
                       final bool success;
                       if (widget.sesi.isEvent) {
                         success = await provider.checkinKegiatanUstadz(
@@ -363,12 +364,13 @@ class _CheckinUstadzSheetState extends State<CheckinUstadzSheet> {
                         );
                       }
 
-                      if (!context.mounted) return;
+                      if (!mounted) return;
+                      navigator.pop(success);
                       if (success) {
                         final msg = widget.sesi.isEvent
                             ? 'Presensi Ustadz sesi ${widget.sesi.sesi} (${widget.sesi.namaKegiatan ?? "Kegiatan"}) berhasil disimpan!'
                             : 'Presensi sesi ${widget.sesi.mapel} berhasil disimpan!';
-                        ScaffoldMessenger.of(context).showSnackBar(
+                        messenger.showSnackBar(
                           SnackBar(
                             content: Text(msg),
                             backgroundColor: AppColors.hadirTextLight,
@@ -379,7 +381,7 @@ class _CheckinUstadzSheetState extends State<CheckinUstadzSheet> {
                           ),
                         );
                       } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
+                        messenger.showSnackBar(
                           SnackBar(
                             content: Text(
                               provider.errorMessage ??
@@ -394,11 +396,22 @@ class _CheckinUstadzSheetState extends State<CheckinUstadzSheet> {
                         );
                       }
                     },
-              icon: const Icon(Icons.check_rounded, size: 18),
+              icon: provider.isCheckingInUstadz
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.check_rounded, size: 18),
               label: Text(
-                widget.sesi.isEvent
-                    ? 'Simpan Presensi Kegiatan'
-                    : 'Simpan Presensi Mengajar',
+                provider.isCheckingInUstadz
+                    ? 'Menyimpan...'
+                    : (widget.sesi.isEvent
+                          ? 'Simpan Presensi Kegiatan'
+                          : 'Simpan Presensi Mengajar'),
               ),
             ),
           ],

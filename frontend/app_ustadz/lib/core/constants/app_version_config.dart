@@ -41,9 +41,9 @@ class AppVersionConfig {
   // ---------------------------------------------------------------------------
   static const String appTitle = 'Ustadz - MDTHS';
   static const String appSubtitle = 'MDT Hidayatus Shibyan';
-  static const String version = '3.8.0';
-  static const String buildNumber = '2027.01.01';
-  static const String releaseDate = 'Desember 2027';
+  static const String version = '3.8.1';
+  static const String buildNumber = '2027.01.02';
+  static const String releaseDate = 'Januari 2027';
   static const String statusBadge = 'Versi Stabil';
   static const bool isLatest = true;
 
@@ -60,16 +60,16 @@ class AppVersionConfig {
       description:
           'Tampilan aplikasi kini mendukung mode tablet dengan tata letak yang lebih luas dan responsif, memberikan pengalaman pengguna yang lebih baik pada perangkat layar besar.',
     ),
-    ChangelogEntry(
-      title: 'Perbaikan Presensi Kegiatan',
-      description:
-          'Perbaikan pada fitur Presensi Kegiatan agar lebih akurat dan responsif terhadap perubahan jadwal.',
-    ),
   ];
 
   /// 🛠️ DAFTAR PERBAIKAN & PENINGKATAN SISTEM
   /// Ubah / tambahkan perbaikan bug atau peningkatan sistem di sini:
   static const List<ChangelogEntry> improvements = [
+    ChangelogEntry(
+      title: 'Perbaikan Tampilan Presensi di Home Page',
+      description:
+          'Perbaikan tampilan informasi presensi hari efektif atau kegiatan non KBM',
+    ),
     ChangelogEntry(
       title: 'Perbaikan Sistem',
       description:
