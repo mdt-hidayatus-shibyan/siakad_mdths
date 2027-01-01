@@ -13,6 +13,7 @@ use App\Models\Semester;
 use App\Models\TahunPelajaran;
 use App\Models\Ustadz;
 use App\Repositories\MuridRuanganRepository;
+use App\Traits\ResolvesMobileRuanganAccess;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,8 @@ use Illuminate\Support\Facades\Validator;
 
 class BadalController extends Controller
 {
+    use ResolvesMobileRuanganAccess;
+
     protected $muridRuanganRepo;
 
     public function __construct(MuridRuanganRepository $muridRuanganRepo)
@@ -34,6 +37,15 @@ class BadalController extends Controller
     {
         $tahunAktif = TahunPelajaran::where('is_active', true)->first();
         $tahunId = $tahunAktif->id ?? 0;
+
+        $access = $this->resolveMobileRuanganAccess($request->user(), $tahunAktif?->id);
+        if (empty($access['ruangan_wali_ids'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Fitur presensi Guru Pengganti (Badal) pada hari efektif hanya diperuntukkan bagi Wali Ruangan.',
+                'data' => [],
+            ], 403);
+        }
 
         $query = Ruangan::with(['level', 'waliRuangan'])
             ->where(function ($q) use ($tahunId) {
@@ -99,6 +111,16 @@ class BadalController extends Controller
         }
 
         $user = $request->user();
+        $tahunAktifCheck = TahunPelajaran::where('is_active', true)->first();
+        $access = $this->resolveMobileRuanganAccess($user, $tahunAktifCheck?->id);
+        if (empty($access['ruangan_wali_ids'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Fitur presensi Guru Pengganti (Badal) pada hari efektif hanya diperuntukkan bagi Wali Ruangan.',
+                'data' => [],
+            ], 403);
+        }
+
         $currentUstadz = $user->ustadz;
         $currentUstadzId = $currentUstadz->id ?? null;
 

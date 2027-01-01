@@ -42,6 +42,8 @@ class SesiPresensiResponse {
   final int? ujianId;
   final bool isEvent;
   final EventPresensiInfo? eventInfo;
+  final bool canInputPresensi;
+  final String? restrictedMessage;
   final List<SesiPresensiItem> sesiList;
 
   SesiPresensiResponse({
@@ -53,6 +55,8 @@ class SesiPresensiResponse {
     this.ujianId,
     this.isEvent = false,
     this.eventInfo,
+    this.canInputPresensi = true,
+    this.restrictedMessage,
     required this.sesiList,
   });
 
@@ -72,6 +76,8 @@ class SesiPresensiResponse {
       ujianId: json['ujian_id'],
       isEvent: isEvent,
       eventInfo: eventInfo,
+      canInputPresensi: json['can_input_presensi'] ?? true,
+      restrictedMessage: json['restricted_message'],
       sesiList: (rawList.map((e) => SesiPresensiItem.fromJson(e)).toList())
         ..sort((a, b) {
           if (isEvent) {
@@ -284,6 +290,8 @@ class SesiPresensiUstadzResponse {
   final int? ujianId;
   final bool isEvent;
   final EventPresensiInfo? eventInfo;
+  final bool canInputPresensi;
+  final String? restrictedMessage;
   final List<SesiPresensiUstadzItem> sesiList;
 
   SesiPresensiUstadzResponse({
@@ -295,6 +303,8 @@ class SesiPresensiUstadzResponse {
     this.ujianId,
     this.isEvent = false,
     this.eventInfo,
+    this.canInputPresensi = true,
+    this.restrictedMessage,
     required this.sesiList,
   });
 
@@ -314,6 +324,8 @@ class SesiPresensiUstadzResponse {
       ujianId: json['ujian_id'],
       isEvent: isEvent,
       eventInfo: eventInfo,
+      canInputPresensi: json['can_input_presensi'] ?? true,
+      restrictedMessage: json['restricted_message'],
       sesiList:
           (rawList.map((e) => SesiPresensiUstadzItem.fromJson(e)).toList())
             ..sort((a, b) {

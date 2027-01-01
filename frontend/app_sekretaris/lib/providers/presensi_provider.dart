@@ -96,7 +96,11 @@ class PresensiProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> fetchMurid(int jadwalId, [DateTime? customDate]) async {
+  Future<void> fetchMurid(
+    int jadwalId, [
+    DateTime? customDate,
+    bool clearDefaultStatus = false,
+  ]) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -105,6 +109,11 @@ class PresensiProvider extends ChangeNotifier {
       final targetDate = customDate ?? _selectedDate;
       final dateStr = DateHelper.toYmd(targetDate);
       _muridList = await _repo.getMuridPerJadwal(jadwalId, dateStr);
+      if (clearDefaultStatus) {
+        for (final murid in _muridList) {
+          murid.status = null;
+        }
+      }
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');
     } finally {
@@ -118,6 +127,7 @@ class PresensiProvider extends ChangeNotifier {
     int ruanganId,
     String sesi, [
     DateTime? customDate,
+    bool clearDefaultStatus = false,
   ]) async {
     _isLoading = true;
     _errorMessage = null;
@@ -132,6 +142,11 @@ class PresensiProvider extends ChangeNotifier {
         tanggal: dateStr,
         sesi: sesi,
       );
+      if (clearDefaultStatus) {
+        for (final murid in _muridList) {
+          murid.status = null;
+        }
+      }
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');
     } finally {

@@ -151,10 +151,38 @@ class PresensiMuridController extends Controller
                 $sesiList = ['Harian'];
             }
 
-            // Ambil ruangan binaan ustadz (Wali Ruangan) atau seluruh ruangan jika dia bukan wali
-            $ruangans = !empty($ruanganWaliList) && $ruanganWaliList->isNotEmpty()
-                ? $ruanganWaliList
-                : Ruangan::with('level')->orderBy('nama_ruangan')->get();
+            $eventInfoPayload = [
+                'id'              => $eventPresensi->id,
+                'nama_kegiatan'   => $eventPresensi->nama_kegiatan,
+                'kategori'        => $eventPresensi->kategoriKegiatan?->nama_kategori ?? 'Kegiatan',
+                'tipe_presensi'   => $eventPresensi->tipe_presensi,
+                'sesi_list'       => $sesiList,
+                'tanggal_mulai'   => $eventPresensi->tanggal_mulai->format('Y-m-d'),
+                'tanggal_selesai' => $eventPresensi->tanggal_selesai->format('Y-m-d'),
+            ];
+
+            // Ustadz yang bukan Wali Ruangan tidak dapat menginput presensi murid pada hari efektif (termasuk kegiatan khusus)
+            if (!$isSekretaris && empty($ruanganWaliIds)) {
+                return response()->json([
+                    'success'            => true,
+                    'is_libur'           => false,
+                    'keterangan_libur'   => null,
+                    'is_ujian'           => false,
+                    'is_ujian_imni'      => false,
+                    'nama_ujian'         => null,
+                    'ujian_id'           => null,
+                    'is_event'           => true,
+                    'event_info'         => $eventInfoPayload,
+                    'is_wali_ruangan'    => false,
+                    'can_input_presensi' => false,
+                    'restricted_message' => 'Akses input presensi murid pada hari efektif (KBM reguler maupun kegiatan khusus) hanya diperuntukkan bagi Wali Ruangan.',
+                    'ruangan_wali'       => null,
+                    'data'               => [],
+                ], 200);
+            }
+
+            // Ambil ruangan binaan Wali Ruangan / Sekretaris Ruangan
+            $ruangans = $ruanganWaliList;
 
             $eventData = [];
             foreach ($sesiList as $namaSesi) {
@@ -208,25 +236,20 @@ class PresensiMuridController extends Controller
             }
 
             return response()->json([
-                'success'          => true,
-                'is_libur'         => false,
-                'keterangan_libur' => null,
-                'is_ujian'         => false,
-                'is_ujian_imni'    => false,
-                'nama_ujian'       => null,
-                'ujian_id'         => null,
-                'is_event'         => true,
-                'event_info'       => [
-                    'id'              => $eventPresensi->id,
-                    'nama_kegiatan'   => $eventPresensi->nama_kegiatan,
-                    'kategori'        => $eventPresensi->kategoriKegiatan?->nama_kategori ?? 'Kegiatan',
-                    'tipe_presensi'   => $eventPresensi->tipe_presensi,
-                    'sesi_list'       => $sesiList,
-                    'tanggal_mulai'   => $eventPresensi->tanggal_mulai->format('Y-m-d'),
-                    'tanggal_selesai' => $eventPresensi->tanggal_selesai->format('Y-m-d'),
-                ],
-                'ruangan_wali'     => $ruanganWaliNama ?: null,
-                'data'             => $eventData
+                'success'            => true,
+                'is_libur'           => false,
+                'keterangan_libur'   => null,
+                'is_ujian'           => false,
+                'is_ujian_imni'      => false,
+                'nama_ujian'         => null,
+                'ujian_id'           => null,
+                'is_event'           => true,
+                'event_info'         => $eventInfoPayload,
+                'is_wali_ruangan'    => true,
+                'can_input_presensi' => true,
+                'restricted_message' => null,
+                'ruangan_wali'       => $ruanganWaliNama ?: null,
+                'data'               => $eventData
             ], 200);
         }
 
@@ -299,7 +322,28 @@ class PresensiMuridController extends Controller
                 'is_ujian_imni' => $isUjianImni,
                 'nama_ujian' => $namaUjian,
                 'ujian_id' => $ujianId,
+                'is_wali_ruangan' => $isSekretaris || !empty($ruanganWaliIds),
+                'can_input_presensi' => $isSekretaris || !empty($ruanganWaliIds),
+                'restricted_message' => null,
                 'ruangan_wali' => $ruanganWaliNama ?: null,
+                'data' => []
+            ], 200);
+        }
+
+        // Ustadz yang bukan Wali Ruangan tidak dapat menginput presensi murid pada hari efektif KBM reguler
+        if (!$isSekretaris && empty($ruanganWaliIds)) {
+            return response()->json([
+                'success' => true,
+                'is_libur' => false,
+                'keterangan_libur' => null,
+                'is_ujian' => false,
+                'is_ujian_imni' => false,
+                'nama_ujian' => null,
+                'ujian_id' => null,
+                'is_wali_ruangan' => false,
+                'can_input_presensi' => false,
+                'restricted_message' => 'Akses input presensi murid pada hari efektif hanya diperuntukkan bagi Wali Ruangan.',
+                'ruangan_wali' => null,
                 'data' => []
             ], 200);
         }
@@ -361,6 +405,9 @@ class PresensiMuridController extends Controller
             'is_ujian_imni' => false,
             'nama_ujian' => null,
             'ujian_id' => null,
+            'is_wali_ruangan' => true,
+            'can_input_presensi' => true,
+            'restricted_message' => null,
             'ruangan_wali' => $ruanganWaliNama ?: null,
             'data' => $data
         ], 200);
@@ -424,19 +471,17 @@ class PresensiMuridController extends Controller
             ], 422);
         }
 
-        // Validasi Otorisasi: Guru Pengajar, Wali Ruangan, atau Sekretaris Ruangan
+        // Validasi Otorisasi: Hanya Wali Ruangan atau Sekretaris Ruangan pada hari efektif
         if ($isSekretaris) {
             $isBadal = false;
         } else {
-            $ruanganWaliIds = Ruangan::where('ustadz_id', $ustadzId)
-                ->when($tahunAktif, function ($q) use ($tahunAktif) {
-                    $q->where(function ($sub) use ($tahunAktif) {
-                        $sub->where('tahun_pelajaran_id', $tahunAktif->id)
-                            ->orWhereNull('tahun_pelajaran_id');
-                    });
-                })
-                ->pluck('id')
-                ->toArray();
+            $ruanganWaliIds = $access['ruangan_wali_ids'];
+            if (empty($ruanganWaliIds)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Akses ditolak. Hanya Wali Ruangan yang dapat menginput presensi murid pada hari efektif.',
+                ], 403);
+            }
 
             $isGuruPengajar = $jadwal->daftar_ustadz->contains('id', $ustadzId);
             $isWaliRuangan = in_array($jadwal->ruangan_id, $ruanganWaliIds);
@@ -547,19 +592,17 @@ class PresensiMuridController extends Controller
             ], 422);
         }
 
-        // Otorisasi: Pengajar Pribadi, Wali Ruangan, Guru Pengganti (Badal), atau Sekretaris Ruangan
+        // Otorisasi: Hanya Wali Ruangan atau Sekretaris Ruangan pada hari efektif
         if ($isSekretaris) {
             $isBadal = false;
         } else {
-            $ruanganWaliIds = Ruangan::where('ustadz_id', $ustadzId)
-                ->when($tahunAktif, function ($q) use ($tahunAktif) {
-                    $q->where(function ($sub) use ($tahunAktif) {
-                        $sub->where('tahun_pelajaran_id', $tahunAktif->id)
-                            ->orWhereNull('tahun_pelajaran_id');
-                    });
-                })
-                ->pluck('id')
-                ->toArray();
+            $ruanganWaliIds = $access['ruangan_wali_ids'];
+            if (empty($ruanganWaliIds)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Akses ditolak. Hanya Wali Ruangan yang dapat menyimpan presensi murid pada hari efektif.',
+                ], 403);
+            }
 
             $isGuruPengajar = $jadwal->daftar_ustadz->contains('id', $ustadzId);
             $isWaliRuangan = in_array($jadwal->ruangan_id, $ruanganWaliIds);
@@ -696,6 +739,11 @@ class PresensiMuridController extends Controller
                 'success' => false,
                 'message' => 'Akun Anda tidak terhubung dengan profil Ustadz.'
             ], 403);
+        } elseif (empty($access['ruangan_wali_ids'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Hanya Wali Ruangan yang dapat menginput presensi kegiatan murid pada hari efektif.'
+            ], 403);
         }
 
         $tanggal = Carbon::parse($request->tanggal)->format('Y-m-d');
@@ -720,21 +768,23 @@ class PresensiMuridController extends Controller
             $p = $presensiExisting->get($m->id);
             return [
                 'id'            => $m->id,
-                'nis'           => $m->nis ?? '-',
+                'nism'          => $m->nism ?? '-',
                 'nama_lengkap'  => $m->nama_lengkap,
                 'jenis_kelamin' => $m->jenis_kelamin,
-                'status'        => $p ? $p->status : 'Hadir',
+                'status'        => $p ? $p->status : null,
                 'catatan'       => $p ? $p->catatan : null,
                 'foto'          => $m->foto ? asset('storage/' . $m->foto) : null,
             ];
         });
 
         $rekap = [
-            'total' => $dataMurid->count(),
-            'hadir' => $dataMurid->where('status', 'Hadir')->count(),
-            'sakit' => $dataMurid->where('status', 'Sakit')->count(),
-            'izin'  => $dataMurid->where('status', 'Izin')->count(),
-            'alpha' => $dataMurid->where('status', 'Alpha')->count(),
+            'total'      => $dataMurid->count(),
+            'hadir'      => $dataMurid->where('status', 'Hadir')->count(),
+            'sakit'      => $dataMurid->where('status', 'Sakit')->count(),
+            'izin'       => $dataMurid->where('status', 'Izin')->count(),
+            'alpha'      => $dataMurid->where('status', 'Alpha')->count(),
+            'dispensasi' => $dataMurid->where('status', 'Dispensasi')->count(),
+            'belum'      => $dataMurid->whereNull('status')->count(),
         ];
 
         return response()->json([
@@ -770,7 +820,7 @@ class PresensiMuridController extends Controller
             'sesi'                   => 'required|string',
             'presensi'               => 'required|array',
             'presensi.*.murid_id'    => 'required|exists:murids,id',
-            'presensi.*.status'      => 'required|in:Hadir,Sakit,Izin,Alpha,Dispensasi',
+            'presensi.*.status'      => 'nullable|in:Hadir,Sakit,Izin,Alpha,Dispensasi',
             'presensi.*.catatan'     => 'nullable|string|max:255',
         ]);
 
@@ -796,6 +846,11 @@ class PresensiMuridController extends Controller
                 'success' => false,
                 'message' => 'Akun Anda tidak terhubung dengan profil Ustadz.'
             ], 403);
+        } elseif (empty($access['ruangan_wali_ids'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Hanya Wali Ruangan yang dapat menyimpan presensi kegiatan murid pada hari efektif.'
+            ], 403);
         }
 
         $tanggal = Carbon::parse($request->tanggal)->format('Y-m-d');
@@ -806,20 +861,29 @@ class PresensiMuridController extends Controller
         DB::beginTransaction();
         try {
             foreach ($request->presensi as $item) {
-                PresensiKegiatanMurid::updateOrCreate(
-                    [
-                        'kalendar_pendidikan_id' => $kalendarId,
-                        'tanggal'                => $tanggal,
-                        'sesi'                   => $sesi,
-                        'ruangan_id'             => $ruanganId,
-                        'murid_id'               => $item['murid_id'],
-                    ],
-                    [
-                        'status'       => $item['status'],
-                        'catatan'      => $item['catatan'] ?? null,
-                        'diinput_oleh' => $user->id,
-                    ]
-                );
+                if (!empty($item['status'])) {
+                    PresensiKegiatanMurid::updateOrCreate(
+                        [
+                            'kalendar_pendidikan_id' => $kalendarId,
+                            'tanggal'                => $tanggal,
+                            'sesi'                   => $sesi,
+                            'ruangan_id'             => $ruanganId,
+                            'murid_id'               => $item['murid_id'],
+                        ],
+                        [
+                            'status'       => $item['status'],
+                            'catatan'      => $item['catatan'] ?? null,
+                            'diinput_oleh' => $user->id,
+                        ]
+                    );
+                } else {
+                    PresensiKegiatanMurid::where('kalendar_pendidikan_id', $kalendarId)
+                        ->where('tanggal', $tanggal)
+                        ->where('sesi', $sesi)
+                        ->where('ruangan_id', $ruanganId)
+                        ->where('murid_id', $item['murid_id'])
+                        ->delete();
+                }
             }
 
             DB::commit();

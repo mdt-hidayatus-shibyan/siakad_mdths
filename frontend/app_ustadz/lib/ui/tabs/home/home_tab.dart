@@ -353,6 +353,23 @@ class _HomeTabState extends State<HomeTab> {
 
   Future<void> _handleAbsenMurid(JadwalHariIniItem j) async {
     HapticHelper.light();
+    final isWali = context.read<AuthProvider>().user?.isWaliRuangan ?? false;
+    if (!isWali) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text(
+            'Hanya Wali Ruangan yang dapat menginput presensi murid pada hari efektif.',
+          ),
+          backgroundColor: AppColors.amberAccent,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      );
+      return;
+    }
+
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -844,7 +861,9 @@ class _HomeTabState extends State<HomeTab> {
                     item: j,
                     isPanitiaImni: user?.isPanitiaImni ?? false,
                     onPresensiGuruTap: () => _handlePresensiGuru(j),
-                    onAbsenTap: () => _handleAbsenMurid(j),
+                    onAbsenTap: (user?.isWaliRuangan ?? false)
+                        ? () => _handleAbsenMurid(j)
+                        : null,
                     onUjianTap: () {
                       HapticHelper.medium();
                       if (j.isUjianImni) {
@@ -1299,6 +1318,8 @@ class _HomeTabState extends State<HomeTab> {
 
   List<QuickMenuItemData> _getAllMenuCepatItems() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isWaliRuangan =
+        context.read<AuthProvider>().user?.isWaliRuangan ?? false;
     final primaryColor = isDark
         ? AppColors.primaryDark
         : AppColors.primaryLight;
@@ -1418,20 +1439,21 @@ class _HomeTabState extends State<HomeTab> {
           );
         },
       ),
-      QuickMenuItemData(
-        id: 'badal',
-        icon: Icons.swap_horiz_rounded,
-        title: 'Ustadz Pengganti',
-        shortTitle: 'Badal',
-        subtitle: 'Tukar Jadwal / Piket',
-        accentColor: const Color(0xFFD946EF),
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const BadalPresensiScreen()),
-          );
-        },
-      ),
+      if (isWaliRuangan)
+        QuickMenuItemData(
+          id: 'badal',
+          icon: Icons.swap_horiz_rounded,
+          title: 'Ustadz Pengganti',
+          shortTitle: 'Badal',
+          subtitle: 'Tukar Jadwal / Piket',
+          accentColor: const Color(0xFFD946EF),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const BadalPresensiScreen()),
+            );
+          },
+        ),
       QuickMenuItemData(
         id: 'pengingat_bel',
         icon: Icons.notifications_active_rounded,

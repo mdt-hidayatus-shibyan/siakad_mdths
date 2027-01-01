@@ -41,50 +41,30 @@ class AppVersionConfig {
   // ---------------------------------------------------------------------------
   static const String appTitle = 'Ustadz - MDTHS';
   static const String appSubtitle = 'MDT Hidayatus Shibyan';
-  static const String version = '3.7.2';
-  static const String buildNumber = '2026.12.25';
-  static const String releaseDate = 'Desember 2026';
+  static const String version = '3.7.3';
+  static const String buildNumber = '2027.01.01';
+  static const String releaseDate = 'Desember 2027';
   static const String statusBadge = 'Versi Stabil';
   static const bool isLatest = true;
 
   // ---------------------------------------------------------------------------
   // 2. CATATAN RILIS (CHANGELOG)
   // ---------------------------------------------------------------------------
-  static const String releaseSubtitle = 'Stable Release - Desember 2026';
+  static const String releaseSubtitle = 'Stable Release - Januari 2027';
   static const String releaseBadge = 'Stable Version';
 
   /// Ubah / tambahkan fitur baru di sini:
   static const List<ChangelogEntry> newFeatures = [
     ChangelogEntry(
-      title: 'Progres Input Nilai Ujian IMNI',
+      title: 'Perbaikan Presensi Kegiatan',
       description:
           'Fitur ini memungkinkan guru untuk memantau progres input nilai ujian IMNI secara real-time, sehingga memudahkan pengawasan dan evaluasi hasil ujian.',
-    ),
-    ChangelogEntry(
-      title: 'Catatan Khusus Ustadz',
-      description:
-          'Fitur ini memungkinkan ustadz untuk menambahkan catatan khusus terkait murid, yang dapat digunakan untuk evaluasi dan tindak lanjut pembelajaran.',
-    ),
-    ChangelogEntry(
-      title: 'Catatan Wali Ruangan',
-      description:
-          'Fitur ini memungkinkan Wali Ruangan untuk menambahkan catatan khusus terkait murid, yang dapat digunakan untuk evaluasi dan tindak lanjut pembelajaran.',
-    ),
-    ChangelogEntry(
-      title: 'Catatan Evaluasi Ikhtibar',
-      description:
-          'Fitur ini memungkinkan BPH dan Koordinator Divisi untuk menambahkan catatan evaluasi ikhtibar terkait jalannya Ikhtibar, yang dapat digunakan untuk evaluasi dan tindak lanjut kegiatan.',
     ),
   ];
 
   /// 🛠️ DAFTAR PERBAIKAN & PENINGKATAN SISTEM
   /// Ubah / tambahkan perbaikan bug atau peningkatan sistem di sini:
   static const List<ChangelogEntry> improvements = [
-    ChangelogEntry(
-      title: 'Mode Perbaikan Sistem',
-      description:
-          'Aplikasi terkunci sementara untuk perbaikan sistem, sehingga pengguna tidak dapat mengakses aplikasi selama proses pemeliharaan berlangsung.',
-    ),
     ChangelogEntry(
       title: 'Perbaikan Sistem',
       description:

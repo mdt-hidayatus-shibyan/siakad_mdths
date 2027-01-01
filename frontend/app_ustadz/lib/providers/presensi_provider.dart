@@ -20,6 +20,8 @@ class PresensiProvider extends ChangeNotifier {
   int? _ujianId;
   bool _isEvent = false;
   EventPresensiInfo? _eventInfo;
+  bool _canInputPresensiMurid = true;
+  String? _restrictedMessageMurid;
   bool _isLoading = false;
   bool _isSaving = false;
   String? _errorMessage;
@@ -35,6 +37,8 @@ class PresensiProvider extends ChangeNotifier {
   int? get ujianId => _ujianId;
   bool get isEvent => _isEvent;
   EventPresensiInfo? get eventInfo => _eventInfo;
+  bool get canInputPresensiMurid => _canInputPresensiMurid;
+  String? get restrictedMessageMurid => _restrictedMessageMurid;
   bool get isLoading => _isLoading;
   bool get isSaving => _isSaving;
   String? get errorMessage => _errorMessage;
@@ -74,6 +78,8 @@ class PresensiProvider extends ChangeNotifier {
       _ujianId = response.ujianId;
       _isEvent = response.isEvent;
       _eventInfo = response.eventInfo;
+      _canInputPresensiMurid = response.canInputPresensi;
+      _restrictedMessageMurid = response.restrictedMessage;
       _sortSesiList();
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');
@@ -83,7 +89,11 @@ class PresensiProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> fetchMurid(int jadwalId, [DateTime? customDate]) async {
+  Future<void> fetchMurid(
+    int jadwalId, [
+    DateTime? customDate,
+    bool clearDefaultStatus = false,
+  ]) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -92,6 +102,11 @@ class PresensiProvider extends ChangeNotifier {
       final targetDate = customDate ?? _selectedDate;
       final dateStr = DateHelper.toYmd(targetDate);
       _muridList = await _repo.getMuridPerJadwal(jadwalId, dateStr);
+      if (clearDefaultStatus) {
+        for (final murid in _muridList) {
+          murid.status = null;
+        }
+      }
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');
     } finally {
@@ -105,6 +120,7 @@ class PresensiProvider extends ChangeNotifier {
     int ruanganId,
     String sesi, [
     DateTime? customDate,
+    bool clearDefaultStatus = false,
   ]) async {
     _isLoading = true;
     _errorMessage = null;
@@ -119,6 +135,11 @@ class PresensiProvider extends ChangeNotifier {
         tanggal: dateStr,
         sesi: sesi,
       );
+      if (clearDefaultStatus) {
+        for (final murid in _muridList) {
+          murid.status = null;
+        }
+      }
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');
     } finally {
@@ -241,6 +262,8 @@ class PresensiProvider extends ChangeNotifier {
   int? _ujianIdUstadz;
   bool _isEventUstadz = false;
   EventPresensiInfo? _eventInfoUstadz;
+  bool _canInputPresensiUstadz = true;
+  String? _restrictedMessageUstadz;
   bool _isLoadingUstadz = false;
   bool _isCheckingInUstadz = false;
 
@@ -256,6 +279,8 @@ class PresensiProvider extends ChangeNotifier {
   int? get ujianIdUstadz => _ujianIdUstadz;
   bool get isEventUstadz => _isEventUstadz;
   EventPresensiInfo? get eventInfoUstadz => _eventInfoUstadz;
+  bool get canInputPresensiUstadz => _canInputPresensiUstadz;
+  String? get restrictedMessageUstadz => _restrictedMessageUstadz;
   bool get isLoadingUstadz => _isLoadingUstadz;
   bool get isCheckingInUstadz => _isCheckingInUstadz;
 
@@ -281,6 +306,8 @@ class PresensiProvider extends ChangeNotifier {
       _ujianIdUstadz = response.ujianId;
       _isEventUstadz = response.isEvent;
       _eventInfoUstadz = response.eventInfo;
+      _canInputPresensiUstadz = response.canInputPresensi;
+      _restrictedMessageUstadz = response.restrictedMessage;
       _sortSesiUstadzList();
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');
@@ -420,6 +447,8 @@ class PresensiProvider extends ChangeNotifier {
     _ujianId = null;
     _isEvent = false;
     _eventInfo = null;
+    _canInputPresensiMurid = true;
+    _restrictedMessageMurid = null;
     _isLoading = false;
     _isSaving = false;
     _errorMessage = null;
@@ -436,6 +465,8 @@ class PresensiProvider extends ChangeNotifier {
     _ujianIdUstadz = null;
     _isEventUstadz = false;
     _eventInfoUstadz = null;
+    _canInputPresensiUstadz = true;
+    _restrictedMessageUstadz = null;
     _isLoadingUstadz = false;
     _isCheckingInUstadz = false;
     notifyListeners();

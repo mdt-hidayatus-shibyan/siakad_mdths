@@ -413,14 +413,136 @@ class _PresensiTabState extends State<PresensiTab>
     );
   }
 
+  Widget _buildWaliOnlyStateCard({
+    required BuildContext context,
+    required bool isDark,
+    required bool isMuridTab,
+    String? customMessage,
+  }) {
+    final description = (customMessage != null && customMessage.trim().isNotEmpty)
+        ? customMessage.trim()
+        : (isMuridTab
+              ? 'Ustadz yang bukan Wali Ruangan tidak dapat menginput presensi murid pada hari efektif (KBM reguler maupun kegiatan khusus).'
+              : 'Ustadz yang bukan Wali Ruangan tidak dapat menginput presensi ustadz pada hari efektif (KBM reguler maupun kegiatan khusus).');
+
+    return GlassCard(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 76,
+            height: 76,
+            decoration: BoxDecoration(
+              color: isDark
+                  ? const Color(0xFF382305)
+                  : const Color(0xFFFEF3C7),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: AppColors.amberAccent.withValues(alpha: 0.5),
+                width: 1.5,
+              ),
+            ),
+            child: const Icon(
+              Icons.lock_person_rounded,
+              size: 40,
+              color: AppColors.amberAccent,
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            'Khusus Wali Ruangan',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: isDark ? Colors.white : const Color(0xFF92400E),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? const Color(0xFF241505)
+                  : const Color(0xFFFDE68A),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              isMuridTab
+                  ? 'Input Presensi Murid Terbatas'
+                  : 'Input Presensi Ustadz Terbatas',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: isDark
+                    ? AppColors.amberAccent
+                    : const Color(0xFF78350F),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            description,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12.5,
+              height: 1.45,
+              color: isDark
+                  ? const Color(0xFFCBD5E1)
+                  : const Color(0xFF475569),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.red.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.red.withValues(alpha: 0.25)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.info_outline_rounded,
+                  size: 16,
+                  color: Colors.redAccent,
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'Pencatatan presensi hari efektif dilakukan oleh Wali Ruangan atau Sekretaris Ruangan.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: isDark
+                          ? const Color(0xFFFCA5A5)
+                          : const Color(0xFFB91C1C),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final colorScheme = theme.colorScheme;
     final presensi = context.watch<PresensiProvider>();
-    final isPanitiaImni =
-        context.watch<AuthProvider>().user?.isPanitiaImni ?? false;
+    final authUser = context.watch<AuthProvider>().user;
+    final isPanitiaImni = authUser?.isPanitiaImni ?? false;
+    final isWaliRuangan = authUser?.isWaliRuangan ?? false;
+    final isRestrictedMurid = !isWaliRuangan || !presensi.canInputPresensiMurid;
+    final isRestrictedUstadz = !presensi.canInputPresensiUstadz;
 
     return Scaffold(
       appBar: CustomAppBar(titleText: 'Presensi'),
@@ -526,8 +648,8 @@ class _PresensiTabState extends State<PresensiTab>
                       ),
                       const SizedBox(height: 12),
 
-                      // BANNER GURU PENGGANTI (BADAL) - Hanya tampil jika KBM Reguler
-                      if (!presensi.isEvent) ...[
+                      // BANNER GURU PENGGANTI (BADAL) - Hanya tampil jika KBM Reguler & Wali Ruangan
+                      if (!presensi.isEvent && !isRestrictedMurid) ...[
                         M3ScaleOnPress(
                           onTap: () {
                             HapticHelper.medium();
@@ -615,7 +737,7 @@ class _PresensiTabState extends State<PresensiTab>
                           ),
                         ),
                         const SizedBox(height: 12),
-                      ] else ...[
+                      ] else if (presensi.isEvent) ...[
                         // BANNER KEGIATAN / ACARA KHUSUS (HARI EFEKTIF NON-KBM / HAFLAH / LOMBA)
                         Container(
                           padding: const EdgeInsets.all(14),
@@ -728,7 +850,8 @@ class _PresensiTabState extends State<PresensiTab>
                         const SizedBox(height: 12),
 
                         // FILTER CHIP JIKA MULTI SESI
-                        if (presensi.eventInfo != null &&
+                        if (!isRestrictedMurid &&
+                            presensi.eventInfo != null &&
                             presensi.eventInfo!.tipePresensi == 'multi_sesi' &&
                             presensi.eventInfo!.sesiList.length > 1) ...[
                           SingleChildScrollView(
@@ -893,6 +1016,13 @@ class _PresensiTabState extends State<PresensiTab>
                               ),
                             ],
                           ),
+                        ),
+                      ] else if (isRestrictedMurid) ...[
+                        _buildWaliOnlyStateCard(
+                          context: context,
+                          isDark: isDark,
+                          isMuridTab: true,
+                          customMessage: presensi.restrictedMessageMurid,
                         ),
                       ] else ...[
                         // 2. Kondisi Hari Aktif KBM / Acara Khusus: Tampilkan Daftar Sesi
@@ -1323,6 +1453,8 @@ class _PresensiTabState extends State<PresensiTab>
                                                               'Sesi ${sesi.sesi ?? ""}',
                                                           tanggal: presensi
                                                               .selectedDate,
+                                                          sudahAbsen:
+                                                              sesi.sudahAbsen,
                                                         ),
                                                       ),
                                                     );
@@ -1340,6 +1472,8 @@ class _PresensiTabState extends State<PresensiTab>
                                                               jam: sesi.jam,
                                                               tanggal: presensi
                                                                   .selectedDate,
+                                                              sudahAbsen: sesi
+                                                                  .sudahAbsen,
                                                             ),
                                                       ),
                                                     );
@@ -1445,8 +1579,8 @@ class _PresensiTabState extends State<PresensiTab>
                       ),
                       const SizedBox(height: 12),
 
-                      // BANNER GURU PENGGANTI (BADAL) - Hanya jika KBM Reguler
-                      if (!presensi.isEventUstadz) ...[
+                      // BANNER GURU PENGGANTI (BADAL) - Hanya jika KBM Reguler & Wali Ruangan
+                      if (!presensi.isEventUstadz && isWaliRuangan) ...[
                         M3ScaleOnPress(
                           onTap: () {
                             HapticHelper.medium();
@@ -1534,7 +1668,7 @@ class _PresensiTabState extends State<PresensiTab>
                           ),
                         ),
                         const SizedBox(height: 12),
-                      ] else ...[
+                      ] else if (presensi.isEventUstadz) ...[
                         // BANNER KEGIATAN / ACARA KHUSUS (USTADZ)
                         Container(
                           padding: const EdgeInsets.all(14),
@@ -1651,7 +1785,8 @@ class _PresensiTabState extends State<PresensiTab>
                         const SizedBox(height: 12),
 
                         // FILTER CHIP JIKA MULTI SESI
-                        if (presensi.eventInfoUstadz != null &&
+                        if (!isRestrictedUstadz &&
+                            presensi.eventInfoUstadz != null &&
                             presensi.eventInfoUstadz!.tipePresensi ==
                                 'multi_sesi' &&
                             presensi.eventInfoUstadz!.sesiList.length > 1) ...[
@@ -1799,6 +1934,14 @@ class _PresensiTabState extends State<PresensiTab>
                               ),
                             ],
                           ),
+                        ),
+                        const SizedBox(height: 16),
+                      ] else if (isRestrictedUstadz) ...[
+                        _buildWaliOnlyStateCard(
+                          context: context,
+                          isDark: isDark,
+                          isMuridTab: false,
+                          customMessage: presensi.restrictedMessageUstadz,
                         ),
                         const SizedBox(height: 16),
                       ] else ...[

@@ -142,23 +142,28 @@ class PresensiUstadzController extends Controller
                 $sesiList = ['Harian'];
             }
 
+            $eventInfoPayload = [
+                'id'              => $eventPresensi->id,
+                'nama_kegiatan'   => $eventPresensi->nama_kegiatan,
+                'kategori'        => $eventPresensi->kategoriKegiatan?->nama_kategori ?? 'Kegiatan',
+                'tipe_presensi'   => $eventPresensi->tipe_presensi,
+                'sesi_list'       => $sesiList,
+                'tanggal_mulai'   => $eventPresensi->tanggal_mulai->format('Y-m-d'),
+                'tanggal_selesai' => $eventPresensi->tanggal_selesai->format('Y-m-d'),
+            ];
+
             if ($isSekretaris) {
                 return response()->json([
-                    'success'          => true,
-                    'is_libur'         => false,
-                    'keterangan_libur' => null,
-                    'is_event'         => true,
-                    'event_info'       => [
-                        'id'              => $eventPresensi->id,
-                        'nama_kegiatan'   => $eventPresensi->nama_kegiatan,
-                        'kategori'        => $eventPresensi->kategoriKegiatan?->nama_kategori ?? 'Kegiatan',
-                        'tipe_presensi'   => $eventPresensi->tipe_presensi,
-                        'sesi_list'       => $sesiList,
-                        'tanggal_mulai'   => $eventPresensi->tanggal_mulai->format('Y-m-d'),
-                        'tanggal_selesai' => $eventPresensi->tanggal_selesai->format('Y-m-d'),
-                    ],
-                    'ruangan_wali'     => $ruanganWaliNama ?: null,
-                    'data'             => []
+                    'success'            => true,
+                    'is_libur'           => false,
+                    'keterangan_libur'   => null,
+                    'is_event'           => true,
+                    'event_info'         => $eventInfoPayload,
+                    'is_wali_ruangan'    => true,
+                    'can_input_presensi' => true,
+                    'restricted_message' => null,
+                    'ruangan_wali'       => $ruanganWaliNama ?: null,
+                    'data'               => []
                 ], 200);
             }
 
@@ -199,21 +204,16 @@ class PresensiUstadzController extends Controller
             }
 
             return response()->json([
-                'success'          => true,
-                'is_libur'         => false,
-                'keterangan_libur' => null,
-                'is_event'         => true,
-                'event_info'       => [
-                    'id'              => $eventPresensi->id,
-                    'nama_kegiatan'   => $eventPresensi->nama_kegiatan,
-                    'kategori'        => $eventPresensi->kategoriKegiatan?->nama_kategori ?? 'Kegiatan',
-                    'tipe_presensi'   => $eventPresensi->tipe_presensi,
-                    'sesi_list'       => $sesiList,
-                    'tanggal_mulai'   => $eventPresensi->tanggal_mulai->format('Y-m-d'),
-                    'tanggal_selesai' => $eventPresensi->tanggal_selesai->format('Y-m-d'),
-                ],
-                'ruangan_wali'     => $ruanganWaliNama ?: null,
-                'data'             => $eventUstadzData
+                'success'            => true,
+                'is_libur'           => false,
+                'keterangan_libur'   => null,
+                'is_event'           => true,
+                'event_info'         => $eventInfoPayload,
+                'is_wali_ruangan'    => !empty($ruanganWaliIds),
+                'can_input_presensi' => true,
+                'restricted_message' => null,
+                'ruangan_wali'       => $ruanganWaliNama ?: null,
+                'data'               => $eventUstadzData
             ], 200);
         }
 
@@ -284,6 +284,9 @@ class PresensiUstadzController extends Controller
                 'is_ujian_imni' => $isUjianImni,
                 'nama_ujian' => $namaUjian,
                 'ujian_id' => $ujianId,
+                'is_wali_ruangan' => $isSekretaris || !empty($ruanganWaliIds),
+                'can_input_presensi' => true,
+                'restricted_message' => null,
                 'ruangan_wali' => $ruanganWaliNama ?: null,
                 'data' => []
             ], 200);
@@ -365,6 +368,9 @@ class PresensiUstadzController extends Controller
             'is_ujian_imni' => false,
             'nama_ujian' => null,
             'ujian_id' => null,
+            'is_wali_ruangan' => $isSekretaris || !empty($ruanganWaliIds),
+            'can_input_presensi' => true,
+            'restricted_message' => null,
             'ruangan_wali' => $ruanganWaliNama ?: null,
             'data' => $data
         ], 200);
@@ -430,21 +436,12 @@ class PresensiUstadzController extends Controller
             ], 422);
         }
 
-        // Cek hak akses: Wali Ruangan / Sekretaris Ruangan dari kelas jadwal tersebut ATAU Guru Pengajar Pribadi / Pengampu
+        // Cek hak akses: Wali Ruangan / Sekretaris Ruangan dari kelas jadwal tersebut ATAU Guru Pengajar Pribadi (check-in mandiri)
         if ($isSekretaris) {
             $isGuruPengajar = false;
             $isWaliRuangan = ((int) $jadwal->ruangan_id === (int) $access['ruangan_sekretaris_id']);
         } else {
-            $ruanganWaliIds = Ruangan::where('ustadz_id', $ustadzId)
-                ->when($tahunAktif, function ($q) use ($tahunAktif) {
-                    $q->where(function ($sub) use ($tahunAktif) {
-                        $sub->where('tahun_pelajaran_id', $tahunAktif->id)
-                            ->orWhereNull('tahun_pelajaran_id');
-                    });
-                })
-                ->pluck('id')
-                ->toArray();
-
+            $ruanganWaliIds = $access['ruangan_wali_ids'];
             $isGuruPengajar = $jadwal->daftar_ustadz->contains('id', $ustadzId);
             $isWaliRuangan = in_array($jadwal->ruangan_id, $ruanganWaliIds);
         }
@@ -452,14 +449,20 @@ class PresensiUstadzController extends Controller
         if (!$isGuruPengajar && !$isWaliRuangan) {
             return response()->json([
                 'success' => false,
-                'message' => 'Anda tidak memiliki wewenang untuk mengisi presensi jadwal ini.'
+                'message' => 'Anda tidak memiliki wewenang untuk mengisi presensi jadwal ini. Ustadz non-Wali Ruangan hanya dapat check-in untuk jadwal mengajar sendiri.'
             ], 403);
         }
 
         // Tentukan ustadz_id yang dicatat presensinya:
-        // Jika Ustadz yang login adalah pengampu jadwal ini, catat presensi diri sendiri ($ustadzId).
-        // Jika Wali Ruangan / Sekretaris Ruangan, catat untuk ustadz yang dipilih atau ustadz utama jadwal ($jadwal->ustadz_id).
-        $targetUstadzId = (!$isSekretaris && $isGuruPengajar) ? $ustadzId : ($request->input('ustadz_id') ?? $jadwal->ustadz_id);
+        // - Ustadz non-Wali Ruangan hanya boleh mencatat presensi dirinya sendiri ($ustadzId).
+        // - Wali Ruangan / Sekretaris Ruangan dapat mencatat untuk ustadz yang dipilih atau ustadz utama jadwal.
+        if (!$isSekretaris && !$isWaliRuangan) {
+            $targetUstadzId = $ustadzId;
+        } else {
+            $targetUstadzId = (!$isSekretaris && $isGuruPengajar && !$request->filled('ustadz_id'))
+                ? $ustadzId
+                : ($request->input('ustadz_id') ?? $jadwal->ustadz_id);
+        }
         if (!$jadwal->daftar_ustadz->contains('id', $targetUstadzId)) {
             $targetUstadzId = $jadwal->ustadz_id;
         }
@@ -611,8 +614,8 @@ class PresensiUstadzController extends Controller
         }
 
         $user = $request->user();
-        $ustadz = $user->ustadz;
-        $ustadzId = $ustadz->id ?? null;
+        $access = $this->resolveMobileRuanganAccess($user);
+        $ustadzId = $access['ustadz_id'];
 
         if (!$ustadzId) {
             return response()->json([

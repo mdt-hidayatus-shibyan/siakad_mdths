@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
 import '../../../data/models/presensi_model.dart';
+import '../../../providers/auth_provider.dart';
 import '../../../providers/presensi_provider.dart';
 
 class CheckinUstadzSheet extends StatefulWidget {
@@ -56,6 +57,8 @@ class _CheckinUstadzSheetState extends State<CheckinUstadzSheet> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final provider = context.watch<PresensiProvider>();
+    final isWaliRuangan =
+        context.watch<AuthProvider>().user?.isWaliRuangan ?? false;
     final isBadalNeeded =
         _selectedStatus == 'Izin' ||
         _selectedStatus == 'Sakit' ||
@@ -170,8 +173,9 @@ class _CheckinUstadzSheetState extends State<CheckinUstadzSheet> {
             ],
             const SizedBox(height: 18),
 
-            // Pilihan Ustadz jika Team Teaching (Multi-Pengampu)
-            if (widget.sesi.isTeamTeaching &&
+            // Pilihan Ustadz jika Team Teaching (hanya untuk Wali Ruangan; non-Wali selalu check-in mandiri)
+            if (isWaliRuangan &&
+                widget.sesi.isTeamTeaching &&
                 widget.sesi.daftarUstadz.length > 1) ...[
               const Text(
                 'Pilih Guru Pengampu:',
@@ -352,7 +356,7 @@ class _CheckinUstadzSheetState extends State<CheckinUstadzSheet> {
                       } else {
                         success = await provider.checkinUstadz(
                           jadwalId: widget.sesi.jadwalId,
-                          ustadzId: _selectedUstadzId,
+                          ustadzId: isWaliRuangan ? _selectedUstadzId : null,
                           status: _selectedStatus,
                           ustadzPenggantiId: _selectedBadalId,
                           keterangan: _ketController.text.trim(),

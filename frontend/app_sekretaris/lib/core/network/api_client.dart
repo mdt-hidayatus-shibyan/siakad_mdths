@@ -36,6 +36,9 @@ class ApiClient {
           if (customUrl != null && customUrl.isNotEmpty) {
             options.baseUrl = customUrl;
             baseUrl = customUrl;
+          } else {
+            options.baseUrl = ApiConstants.defaultBaseUrl;
+            baseUrl = ApiConstants.defaultBaseUrl;
           }
 
           options.headers['X-App-Source'] = 'app_sekretaris';

@@ -1182,6 +1182,8 @@ class _PresensiTabState extends State<PresensiTab>
                                                               'Sesi ${sesi.sesi ?? ""}',
                                                           tanggal: presensi
                                                               .selectedDate,
+                                                          sudahAbsen:
+                                                              sesi.sudahAbsen,
                                                         ),
                                                       ),
                                                     );
@@ -1199,6 +1201,8 @@ class _PresensiTabState extends State<PresensiTab>
                                                               jam: sesi.jam,
                                                               tanggal: presensi
                                                                   .selectedDate,
+                                                              sudahAbsen: sesi
+                                                                  .sudahAbsen,
                                                             ),
                                                       ),
                                                     );

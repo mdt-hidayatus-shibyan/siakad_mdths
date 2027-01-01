@@ -22,6 +22,7 @@ class FormPresensiScreen extends StatefulWidget {
   final int? kalendarId;
   final int? ruanganId;
   final String? sesi;
+  final bool sudahAbsen;
 
   const FormPresensiScreen({
     super.key,
@@ -38,6 +39,7 @@ class FormPresensiScreen extends StatefulWidget {
     this.kalendarId,
     this.ruanganId,
     this.sesi,
+    this.sudahAbsen = true,
   });
 
   @override
@@ -63,11 +65,13 @@ class _FormPresensiScreenState extends State<FormPresensiScreen> {
           widget.ruanganId!,
           widget.sesi!,
           widget.tanggal,
+          !widget.sudahAbsen,
         );
       } else {
         context.read<PresensiProvider>().fetchMurid(
           widget.jadwalId ?? 0,
           widget.tanggal,
+          !widget.sudahAbsen,
         );
       }
     });
