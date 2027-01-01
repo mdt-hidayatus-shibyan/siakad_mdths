@@ -42,7 +42,7 @@ class DashboardController extends Controller
         $ustadzId = $access['ustadz_id'];
         $ruanganSekretaris = $access['ruangan_sekretaris'];
         $ruanganSekretarisId = $access['ruangan_sekretaris_id'];
-        $canInputPresensiMurid = $isSekretaris || !empty($access['ruangan_wali_ids']);
+        $isWaliAtauSekretaris = $isSekretaris || !empty($access['ruangan_wali_ids']);
 
         $todayDate = date('Y-m-d');
 
@@ -367,7 +367,7 @@ class DashboardController extends Controller
                 ->get()
                 : collect();
 
-            $formattedJadwal = $jadwalHariIniList->map(function ($j) use ($sudahAbsenMuridMap, $presensiUstadzList, &$presensiSelesaiCount, $ustadzId, $isSekretaris, $todayDate, $ujianPerJadwal, $canInputPresensiMurid) {
+            $formattedJadwal = $jadwalHariIniList->map(function ($j) use ($sudahAbsenMuridMap, $presensiUstadzList, &$presensiSelesaiCount, $ustadzId, $isSekretaris, $todayDate, $ujianPerJadwal) {
                 $checkSesi = HariLibur::checkBebasKbm($todayDate, $j->jam_ke, $j->ruangan_id, $j->ruangan?->level_id);
                 $isBebasKbm = $checkSesi['is_libur'];
                 $keteranganBebasKbm = $checkSesi['keterangan'];
@@ -389,7 +389,7 @@ class DashboardController extends Controller
                 $sudahAbsenUstadz = ($presUstadz != null);
                 $statusPresensiUstadz = $presUstadz ? $presUstadz->status : 'Belum Absen';
 
-                if ((($canInputPresensiMurid ? $sudahAbsenMurid : true) && $sudahAbsenUstadz) || $isBebasKbm || $isUjianItem) {
+                if (($sudahAbsenMurid && $sudahAbsenUstadz) || $isBebasKbm || $isUjianItem) {
                     $presensiSelesaiCount++;
                 }
 
@@ -427,7 +427,7 @@ class DashboardController extends Controller
                     'is_team_teaching'       => $j->daftar_ustadz->count() > 1,
                     'sudah_absen'            => $sudahAbsenMurid, // backward compatibility
                     'sudah_absen_murid'      => $sudahAbsenMurid,
-                    'can_absen_murid'        => $canInputPresensiMurid,
+                    'can_absen_murid'        => true,
                     'sudah_absen_ustadz'     => $sudahAbsenUstadz,
                     'status_presensi_ustadz' => $statusPresensiUstadz,
                     'is_bebas_kbm'           => $isBebasKbm,
@@ -549,7 +549,7 @@ class DashboardController extends Controller
                 'keterangan_libur_hari_ini' => $keteranganLiburHariIni,
                 'is_event_hari_ini' => $isEventHariIni,
                 'event_info_hari_ini' => $eventInfoHariIni,
-                'can_input_presensi_murid' => $canInputPresensiMurid,
+                'can_input_presensi_murid' => !$isEventHariIni || $isWaliAtauSekretaris,
                 'is_ujian_hari_ini' => $isUjianHariIni,
                 'is_ujian_imni_hari_ini' => $isUjianImniHariIni,
                 'nama_ujian_hari_ini' => $namaUjianHariIni,

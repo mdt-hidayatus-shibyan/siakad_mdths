@@ -161,7 +161,7 @@ class PresensiMuridController extends Controller
                 'tanggal_selesai' => $eventPresensi->tanggal_selesai->format('Y-m-d'),
             ];
 
-            // Ustadz yang bukan Wali Ruangan tidak dapat menginput presensi murid pada hari efektif (termasuk kegiatan khusus)
+            // Ustadz yang bukan Wali Ruangan tidak dapat menginput presensi murid pada hari efektif / kegiatan khusus
             if (!$isSekretaris && empty($ruanganWaliIds)) {
                 return response()->json([
                     'success'            => true,
@@ -175,7 +175,7 @@ class PresensiMuridController extends Controller
                     'event_info'         => $eventInfoPayload,
                     'is_wali_ruangan'    => false,
                     'can_input_presensi' => false,
-                    'restricted_message' => 'Akses input presensi murid pada hari efektif (KBM reguler maupun kegiatan khusus) hanya diperuntukkan bagi Wali Ruangan.',
+                    'restricted_message' => 'Akses input presensi murid pada hari efektif / kegiatan khusus hanya diperuntukkan bagi Wali Ruangan.',
                     'ruangan_wali'       => null,
                     'data'               => [],
                 ], 200);
@@ -322,28 +322,12 @@ class PresensiMuridController extends Controller
                 'is_ujian_imni' => $isUjianImni,
                 'nama_ujian' => $namaUjian,
                 'ujian_id' => $ujianId,
+                'is_event' => false,
+                'event_info' => null,
                 'is_wali_ruangan' => $isSekretaris || !empty($ruanganWaliIds),
-                'can_input_presensi' => $isSekretaris || !empty($ruanganWaliIds),
+                'can_input_presensi' => true,
                 'restricted_message' => null,
                 'ruangan_wali' => $ruanganWaliNama ?: null,
-                'data' => []
-            ], 200);
-        }
-
-        // Ustadz yang bukan Wali Ruangan tidak dapat menginput presensi murid pada hari efektif KBM reguler
-        if (!$isSekretaris && empty($ruanganWaliIds)) {
-            return response()->json([
-                'success' => true,
-                'is_libur' => false,
-                'keterangan_libur' => null,
-                'is_ujian' => false,
-                'is_ujian_imni' => false,
-                'nama_ujian' => null,
-                'ujian_id' => null,
-                'is_wali_ruangan' => false,
-                'can_input_presensi' => false,
-                'restricted_message' => 'Akses input presensi murid pada hari efektif hanya diperuntukkan bagi Wali Ruangan.',
-                'ruangan_wali' => null,
                 'data' => []
             ], 200);
         }
@@ -405,7 +389,9 @@ class PresensiMuridController extends Controller
             'is_ujian_imni' => false,
             'nama_ujian' => null,
             'ujian_id' => null,
-            'is_wali_ruangan' => true,
+            'is_event' => false,
+            'event_info' => null,
+            'is_wali_ruangan' => $isSekretaris || !empty($ruanganWaliIds),
             'can_input_presensi' => true,
             'restricted_message' => null,
             'ruangan_wali' => $ruanganWaliNama ?: null,
@@ -471,18 +457,11 @@ class PresensiMuridController extends Controller
             ], 422);
         }
 
-        // Validasi Otorisasi: Hanya Wali Ruangan atau Sekretaris Ruangan pada hari efektif
+        // Cek apakah sesi ini merupakan Guru Pengganti (Badal) pada hari KBM reguler
         if ($isSekretaris) {
             $isBadal = false;
         } else {
             $ruanganWaliIds = $access['ruangan_wali_ids'];
-            if (empty($ruanganWaliIds)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Akses ditolak. Hanya Wali Ruangan yang dapat menginput presensi murid pada hari efektif.',
-                ], 403);
-            }
-
             $isGuruPengajar = $jadwal->daftar_ustadz->contains('id', $ustadzId);
             $isWaliRuangan = in_array($jadwal->ruangan_id, $ruanganWaliIds);
             $isBadal = !$isGuruPengajar && !$isWaliRuangan;
@@ -592,18 +571,11 @@ class PresensiMuridController extends Controller
             ], 422);
         }
 
-        // Otorisasi: Hanya Wali Ruangan atau Sekretaris Ruangan pada hari efektif
+        // Cek apakah sesi ini merupakan Guru Pengganti (Badal) pada hari KBM reguler
         if ($isSekretaris) {
             $isBadal = false;
         } else {
             $ruanganWaliIds = $access['ruangan_wali_ids'];
-            if (empty($ruanganWaliIds)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Akses ditolak. Hanya Wali Ruangan yang dapat menyimpan presensi murid pada hari efektif.',
-                ], 403);
-            }
-
             $isGuruPengajar = $jadwal->daftar_ustadz->contains('id', $ustadzId);
             $isWaliRuangan = in_array($jadwal->ruangan_id, $ruanganWaliIds);
             $isBadal = !$isGuruPengajar && !$isWaliRuangan;

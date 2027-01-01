@@ -38,15 +38,6 @@ class BadalController extends Controller
         $tahunAktif = TahunPelajaran::where('is_active', true)->first();
         $tahunId = $tahunAktif->id ?? 0;
 
-        $access = $this->resolveMobileRuanganAccess($request->user(), $tahunAktif?->id);
-        if (empty($access['ruangan_wali_ids'])) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Akses ditolak. Fitur presensi Guru Pengganti (Badal) pada hari efektif hanya diperuntukkan bagi Wali Ruangan.',
-                'data' => [],
-            ], 403);
-        }
-
         $query = Ruangan::with(['level', 'waliRuangan'])
             ->where(function ($q) use ($tahunId) {
                 if ($tahunId) {
@@ -111,16 +102,6 @@ class BadalController extends Controller
         }
 
         $user = $request->user();
-        $tahunAktifCheck = TahunPelajaran::where('is_active', true)->first();
-        $access = $this->resolveMobileRuanganAccess($user, $tahunAktifCheck?->id);
-        if (empty($access['ruangan_wali_ids'])) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Akses ditolak. Fitur presensi Guru Pengganti (Badal) pada hari efektif hanya diperuntukkan bagi Wali Ruangan.',
-                'data' => [],
-            ], 403);
-        }
-
         $currentUstadz = $user->ustadz;
         $currentUstadzId = $currentUstadz->id ?? null;
 

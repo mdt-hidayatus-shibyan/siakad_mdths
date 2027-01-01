@@ -425,8 +425,8 @@ class _PresensiTabState extends State<PresensiTab>
     final description = (customMessage != null && customMessage.trim().isNotEmpty)
         ? customMessage.trim()
         : (isMuridTab
-              ? 'Ustadz yang bukan Wali Ruangan tidak dapat menginput presensi murid pada hari efektif (KBM reguler maupun kegiatan khusus).'
-              : 'Ustadz yang bukan Wali Ruangan tidak dapat menginput presensi ustadz pada hari efektif (KBM reguler maupun kegiatan khusus).');
+              ? 'Ustadz yang bukan Wali Ruangan tidak dapat menginput presensi murid pada hari efektif / kegiatan khusus.'
+              : 'Ustadz yang bukan Wali Ruangan tidak dapat menginput presensi ustadz lain pada hari efektif / kegiatan khusus.');
 
     return GlassCard(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
@@ -544,7 +544,9 @@ class _PresensiTabState extends State<PresensiTab>
     final authUser = context.watch<AuthProvider>().user;
     final isPanitiaImni = authUser?.isPanitiaImni ?? false;
     final isWaliRuangan = authUser?.isWaliRuangan ?? false;
-    final isRestrictedMurid = !isWaliRuangan || !presensi.canInputPresensiMurid;
+    final isRestrictedMurid =
+        !presensi.canInputPresensiMurid ||
+        (presensi.isEvent && !isWaliRuangan);
     final isRestrictedUstadz = !presensi.canInputPresensiUstadz;
 
     return Scaffold(
@@ -1579,8 +1581,8 @@ class _PresensiTabState extends State<PresensiTab>
                       ),
                       const SizedBox(height: 12),
 
-                      // BANNER GURU PENGGANTI (BADAL) - Hanya jika KBM Reguler & Wali Ruangan
-                      if (!presensi.isEventUstadz && isWaliRuangan) ...[
+                      // BANNER GURU PENGGANTI (BADAL) - Tampil pada hari KBM Reguler (bukan Hari Efektif)
+                      if (!presensi.isEventUstadz) ...[
                         M3ScaleOnPress(
                           onTap: () {
                             HapticHelper.medium();
