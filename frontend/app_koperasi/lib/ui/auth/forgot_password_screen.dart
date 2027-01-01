@@ -149,7 +149,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 const SizedBox(height: 20),
 
                 Text(
-                  'Pemulihan Akun Asatidz',
+                  'Pemulihan Akun',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 20,

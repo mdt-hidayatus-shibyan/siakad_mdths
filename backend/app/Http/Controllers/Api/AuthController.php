@@ -46,7 +46,10 @@ class AuthController extends Controller
 
         // 2. Deteksi Cerdas: Apakah ini Email atau Username?
         $login_type = filter_var($request->login_id, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
-        $appSource = $request->input('app_source') ?? $request->header('X-App-Source', 'app_ustadz');
+        $rawAppSource = trim((string) ($request->input('app_source') ?? $request->header('X-App-Source', 'app_ustadz')));
+        $appSource = in_array(strtolower($rawAppSource), ['app_koperasi', 'koperasi - mdths', 'koperasi-mdths'], true)
+            ? 'app_koperasi'
+            : $rawAppSource;
         $logPlatform = in_array($appSource, ['app_ustadz', 'app_sekretaris', 'app_murid', 'app_koperasi'], true)
             ? $appSource
             : 'app_ustadz';
@@ -1333,7 +1336,10 @@ class AuthController extends Controller
     {
         $user = $request->user();
         if ($user) {
-            $appSource = $request->header('X-App-Source');
+            $rawAppSource = trim((string) $request->header('X-App-Source', ''));
+            $appSource = in_array(strtolower($rawAppSource), ['app_koperasi', 'koperasi - mdths', 'koperasi-mdths'], true)
+                ? 'app_koperasi'
+                : $rawAppSource;
             if (in_array($appSource, ['app_murid', 'app_sekretaris', 'app_ustadz', 'app_koperasi'], true)) {
                 $platform = $appSource;
             } elseif ($user->hasRole('wali-murid') && !$user->ustadz) {
