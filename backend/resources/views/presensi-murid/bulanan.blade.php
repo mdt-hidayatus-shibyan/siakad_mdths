@@ -227,7 +227,7 @@
 
                                     <!-- Iterasi Tanggal -->
                                     @foreach ($dates as $tgl => $data)
-                                        @if ($data['hari'] == 'Jumat' || $data['is_libur_madrasah'])
+                                        @if ((!empty($data['is_libur_jumat']) || ($data['hari'] == 'Jumat' && empty($data['is_event']))) || $data['is_libur_madrasah'])
                                             <th
                                                 class="p-2 text-center sticky top-0 z-20 border-r border-b border-zinc-200 dark:border-zinc-800 min-w-[48px] bg-rose-500/10 text-rose-600 dark:text-rose-400">
                                                 <div class="text-[9px] uppercase font-bold opacity-75">
@@ -305,7 +305,7 @@
 
                                         <!-- Iterasi Input Matrix -->
                                         @foreach ($dates as $tgl => $data)
-                                            @if ($data['hari'] == 'Jumat' || $data['is_libur_madrasah'])
+                                            @if ((!empty($data['is_libur_jumat']) || ($data['hari'] == 'Jumat' && empty($data['is_event']))) || $data['is_libur_madrasah'])
                                                 <!-- Sel Libur -->
                                                 <td class="p-1 text-center border-r border-zinc-100 dark:border-zinc-800/60 align-middle bg-rose-500/5"
                                                     title="{{ $data['is_libur_madrasah'] ? $data['keterangan_libur'] : 'Libur Jumat' }}">

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_motion.dart';
+import 'notification_bell_button.dart';
 import 'signal_indicator_widget.dart';
 
 /// Reusable Material 3 Expressive Tonal Icon Button for AppBars and Actions
@@ -96,6 +97,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final PreferredSizeWidget? bottom;
   final Color? backgroundColor;
   final bool showSignalIndicator;
+  final bool showNotificationButton;
 
   const CustomAppBar({
     super.key,
@@ -110,6 +112,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.bottom,
     this.backgroundColor,
     this.showSignalIndicator = true,
+    this.showNotificationButton = true,
   });
 
   @override
@@ -181,7 +184,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     }
 
     List<Widget>? effectiveActions;
-    if (showSignalIndicator || actions != null) {
+    if (showNotificationButton || showSignalIndicator || actions != null) {
       effectiveActions = [
         if (actions != null)
           ...actions!.map(
@@ -189,6 +192,11 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
               padding: const EdgeInsets.only(right: 8),
               child: Center(child: action),
             ),
+          ),
+        if (showNotificationButton)
+          Padding(
+            padding: EdgeInsets.only(right: showSignalIndicator ? 8 : 14),
+            child: const Center(child: NotificationBellButton(size: 34)),
           ),
         if (showSignalIndicator)
           const Padding(

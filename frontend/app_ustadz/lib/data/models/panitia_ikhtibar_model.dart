@@ -655,6 +655,7 @@ class EvaluasiIkhtibarItem {
   final String penginputNama;
   final String diperbaruiLabel;
   final bool canEdit;
+  final bool isOwner;
 
   EvaluasiIkhtibarItem({
     required this.id,
@@ -672,6 +673,7 @@ class EvaluasiIkhtibarItem {
     required this.penginputNama,
     required this.diperbaruiLabel,
     this.canEdit = false,
+    this.isOwner = false,
   });
 
   factory EvaluasiIkhtibarItem.fromJson(Map<String, dynamic> json) {
@@ -694,6 +696,7 @@ class EvaluasiIkhtibarItem {
       penginputNama: json['penginput_nama']?.toString() ?? '-',
       diperbaruiLabel: json['diperbarui_label']?.toString() ?? '-',
       canEdit: json['can_edit'] == true || json['can_edit'] == 1,
+      isOwner: json['is_owner'] == true || json['is_owner'] == 1,
     );
   }
 }
@@ -708,6 +711,7 @@ class EvaluasiIkhtibarResponse {
   final String userJabatan;
   final int? userDivisiId;
   final String? userNamaDivisi;
+  final int latestOtherId;
   final EvaluasiIkhtibarSummary summary;
   final List<EvaluasiDivisiOption> daftarDivisi;
   final List<EvaluasiIkhtibarItem> items;
@@ -722,6 +726,7 @@ class EvaluasiIkhtibarResponse {
     required this.userJabatan,
     this.userDivisiId,
     this.userNamaDivisi,
+    this.latestOtherId = 0,
     required this.summary,
     required this.daftarDivisi,
     required this.items,
@@ -742,12 +747,97 @@ class EvaluasiIkhtibarResponse {
       userJabatan: json['user_jabatan']?.toString() ?? 'Dewan Ustadz',
       userDivisiId: json['user_divisi_id'],
       userNamaDivisi: json['user_nama_divisi']?.toString(),
+      latestOtherId: (json['latest_other_id'] is num)
+          ? (json['latest_other_id'] as num).toInt()
+          : int.tryParse(json['latest_other_id']?.toString() ?? '') ?? 0,
       summary: EvaluasiIkhtibarSummary.fromJson(json['summary'] ?? {}),
       daftarDivisi: divList
           .map((e) => EvaluasiDivisiOption.fromJson(e as Map<String, dynamic>))
           .toList(),
       items: itemList
           .map((e) => EvaluasiIkhtibarItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class EvaluasiNotifikasiItem {
+  final int id;
+  final String tahap;
+  final String tahapLabel;
+  final String kelompokPengisi;
+  final String jabatanPengisi;
+  final String? namaDivisi;
+  final String judul;
+  final String catatanRingkas;
+  final String penginputNama;
+  final String tanggalEvaluasiLabel;
+  final String? createdAt;
+
+  EvaluasiNotifikasiItem({
+    required this.id,
+    required this.tahap,
+    required this.tahapLabel,
+    required this.kelompokPengisi,
+    required this.jabatanPengisi,
+    this.namaDivisi,
+    required this.judul,
+    required this.catatanRingkas,
+    required this.penginputNama,
+    required this.tanggalEvaluasiLabel,
+    this.createdAt,
+  });
+
+  String get pengisiRingkas {
+    if (namaDivisi != null && namaDivisi!.trim().isNotEmpty) {
+      return '$jabatanPengisi • $namaDivisi';
+    }
+    return jabatanPengisi.isNotEmpty ? jabatanPengisi : kelompokPengisi;
+  }
+
+  factory EvaluasiNotifikasiItem.fromJson(Map<String, dynamic> json) {
+    return EvaluasiNotifikasiItem(
+      id: (json['id'] is num)
+          ? (json['id'] as num).toInt()
+          : int.tryParse(json['id']?.toString() ?? '') ?? 0,
+      tahap: json['tahap']?.toString() ?? 'pra_acara',
+      tahapLabel: json['tahap_label']?.toString() ?? 'Pra Acara',
+      kelompokPengisi: json['kelompok_pengisi']?.toString() ?? 'Ustadz',
+      jabatanPengisi: json['jabatan_pengisi']?.toString() ?? 'Dewan Ustadz',
+      namaDivisi: json['nama_divisi']?.toString(),
+      judul: json['judul']?.toString() ?? '-',
+      catatanRingkas: json['catatan_ringkas']?.toString() ?? '',
+      penginputNama: json['penginput_nama']?.toString() ?? 'Pengguna Lain',
+      tanggalEvaluasiLabel: json['tanggal_evaluasi_label']?.toString() ?? '-',
+      createdAt: json['created_at']?.toString(),
+    );
+  }
+}
+
+class EvaluasiNotifikasiResponse {
+  final int latestId;
+  final int unreadCount;
+  final List<EvaluasiNotifikasiItem> latestItems;
+
+  EvaluasiNotifikasiResponse({
+    required this.latestId,
+    required this.unreadCount,
+    required this.latestItems,
+  });
+
+  factory EvaluasiNotifikasiResponse.fromJson(Map<String, dynamic> json) {
+    final items = json['latest_items'] as List? ?? [];
+    return EvaluasiNotifikasiResponse(
+      latestId: (json['latest_id'] is num)
+          ? (json['latest_id'] as num).toInt()
+          : int.tryParse(json['latest_id']?.toString() ?? '') ?? 0,
+      unreadCount: (json['unread_count'] is num)
+          ? (json['unread_count'] as num).toInt()
+          : int.tryParse(json['unread_count']?.toString() ?? '') ?? 0,
+      latestItems: items
+          .map(
+            (e) => EvaluasiNotifikasiItem.fromJson(e as Map<String, dynamic>),
+          )
           .toList(),
     );
   }

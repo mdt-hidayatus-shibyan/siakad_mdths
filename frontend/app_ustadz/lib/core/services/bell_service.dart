@@ -48,12 +48,23 @@ class BellService {
   static const String _keyActiveDays = 'bell_active_days';
   static const String _keyOnlyTeachingDays = 'bell_only_teaching_days';
   static const String _keyTeachingSchedule = 'bell_teaching_schedule';
+  static const String _keySkipCalendarEvents = 'bell_skip_calendar_events';
+  static const String _keyExcludedDates = 'bell_excluded_dates';
+
+  static const int _rollingScheduleDays = 21;
+  static const int _rollingAlarmBaseId = 100;
 
   // Android Notification Channel
   static const String _channelId = 'mdths_kbm_bell_channel_v7';
   static const String _channelName = 'Bel Masuk KBM MDTHS';
   static const String _channelDesc =
       'Notifikasi jadwal bel masuk jam pertama dan jam kedua';
+
+  // Android Notification Channel untuk Evaluasi Ikhtibar
+  static const String _evaluasiChannelId = 'mdths_ikhtibar_evaluasi_channel_v1';
+  static const String _evaluasiChannelName = 'Evaluasi Ikhtibar MDTHS';
+  static const String _evaluasiChannelDesc =
+      'Notifikasi catatan evaluasi ikhtibar baru dari pengguna lain';
 
   static const List<String> _dayNames = [
     'Senin',
@@ -68,11 +79,15 @@ class BellService {
   // State
   bool _isEnabled = true;
   bool _onlyOnTeachingDays = true;
+  bool _skipCalendarEvents = true;
   TimeOfDay _jam1Time = const TimeOfDay(hour: 13, minute: 45);
   TimeOfDay _jam2Time = const TimeOfDay(hour: 15, minute: 30);
   double _volume = 1.0;
   List<int> _activeDays = [1, 2, 3, 4, 6, 7]; // Senin-Kamis, Sabtu-Ahad
   Map<int, List<int>> _teachingSchedule = {};
+  Map<String, String> _excludedDates = {}; // 'YYYY-MM-DD' -> alasan
+  String? _todayOverrideDateKey;
+  String? _todayOverrideReason;
 
   bool _isPlaying = false;
   int _currentSession = 0;
@@ -85,16 +100,70 @@ class BellService {
   final _playingStateController = StreamController<bool>.broadcast();
   Stream<bool> get onPlayingStateChanged => _playingStateController.stream;
 
+  final _stateChangedController = StreamController<void>.broadcast();
+  Stream<void> get onStateChanged => _stateChangedController.stream;
+
+  final _evaluasiTapController = StreamController<String?>.broadcast();
+  Stream<String?> get onEvaluasiNotificationTap =>
+      _evaluasiTapController.stream;
+  bool _hasPendingEvaluasiTap = false;
+  String? _pendingEvaluasiTapTahap;
+
+  bool get hasPendingEvaluasiTap => _hasPendingEvaluasiTap;
+
+  String? consumePendingEvaluasiTapTahap() {
+    if (!_hasPendingEvaluasiTap) return null;
+    _hasPendingEvaluasiTap = false;
+    final tahap = _pendingEvaluasiTapTahap;
+    _pendingEvaluasiTapTahap = null;
+    return tahap;
+  }
+
+  void _handleNotificationPayload(String? payload) {
+    if (payload == null || !payload.startsWith('evaluasi_ikhtibar:')) return;
+    final parts = payload.split(':');
+    final tahap = parts.length >= 2 && parts[1].isNotEmpty ? parts[1] : null;
+    if (_evaluasiTapController.hasListener) {
+      _evaluasiTapController.add(tahap);
+    } else {
+      _hasPendingEvaluasiTap = true;
+      _pendingEvaluasiTapTahap = tahap;
+    }
+  }
+
   // Getters
   bool get isEnabled => _isEnabled;
   bool get onlyOnTeachingDays => _onlyOnTeachingDays;
+  bool get skipCalendarEvents => _skipCalendarEvents;
   TimeOfDay get jam1Time => _jam1Time;
   TimeOfDay get jam2Time => _jam2Time;
   double get volume => _volume;
   List<int> get activeDays => List.unmodifiable(_activeDays);
   Map<int, List<int>> get teachingSchedule =>
       Map.unmodifiable(_teachingSchedule);
+  Map<String, String> get excludedDates => Map.unmodifiable(_excludedDates);
   bool get isPlaying => _isPlaying;
+
+  String _dateKey(DateTime d) {
+    final y = d.year.toString().padLeft(4, '0');
+    final m = d.month.toString().padLeft(2, '0');
+    final day = d.day.toString().padLeft(2, '0');
+    return '$y-$m-$day';
+  }
+
+  /// Alasan jeda bel pada tanggal tertentu (Hari Libur KBM / Hari Efektif Kegiatan), atau null jika KBM reguler.
+  String? getExcludedReasonForDate(DateTime date) {
+    if (!_skipCalendarEvents) return null;
+    return _excludedDates[_dateKey(date)];
+  }
+
+  String? get todayExcludedReason => getExcludedReasonForDate(DateTime.now());
+
+  void _notifyStateChanged() {
+    if (!_stateChangedController.isClosed) {
+      _stateChangedController.add(null);
+    }
+  }
 
   bool hasTeachingScheduleOn(int weekday) =>
       _teachingSchedule[weekday]?.isNotEmpty ?? false;
@@ -198,6 +267,13 @@ class BellService {
     }
   }
 
+  Future<void> ensureNotificationsInitialized() async {
+    if (kIsWeb) return;
+    if (!_isNotificationInitialized) {
+      await _initLocalNotifications();
+    }
+  }
+
   Future<void> _initLocalNotifications() async {
     if (_isNotificationInitialized) return;
 
@@ -222,9 +298,20 @@ class BellService {
       await _notificationsPlugin.initialize(
         settings: initSettings,
         onDidReceiveNotificationResponse: (response) {
-          debugPrint('Notifikasi bel diklik: ${response.payload}');
+          debugPrint('Notifikasi diklik: ${response.payload}');
+          _handleNotificationPayload(response.payload);
         },
       );
+
+      try {
+        final launchDetails =
+            await _notificationsPlugin.getNotificationAppLaunchDetails();
+        if (launchDetails != null && launchDetails.didNotificationLaunchApp) {
+          _handleNotificationPayload(
+            launchDetails.notificationResponse?.payload,
+          );
+        }
+      } catch (_) {}
 
       final android = _notificationsPlugin
           .resolvePlatformSpecificImplementation<
@@ -252,6 +339,17 @@ class BellService {
           audioAttributesUsage: AudioAttributesUsage.alarm,
         );
         await android.createNotificationChannel(channel);
+
+        const evaluasiChannel = AndroidNotificationChannel(
+          _evaluasiChannelId,
+          _evaluasiChannelName,
+          description: _evaluasiChannelDesc,
+          importance: Importance.high,
+          playSound: true,
+          enableVibration: true,
+        );
+        await android.createNotificationChannel(evaluasiChannel);
+
         await android.requestNotificationsPermission();
         await android.requestExactAlarmsPermission();
       }
@@ -362,7 +460,20 @@ class BellService {
     if (kIsWeb || !_isNotificationInitialized) return;
 
     try {
-      await _notificationsPlugin.cancelAll();
+      // Batalkan ID alarm bel lama (11..72) & alarm rolling tanggal (101..142)
+      // tanpa menyentuh notifikasi lain (mis. Evaluasi Ikhtibar >= 20000).
+      for (int day = 1; day <= 7; day++) {
+        await _notificationsPlugin.cancel(id: day * 10 + 1);
+        await _notificationsPlugin.cancel(id: day * 10 + 2);
+      }
+      for (int offset = 0; offset < _rollingScheduleDays; offset++) {
+        await _notificationsPlugin.cancel(
+          id: _rollingAlarmBaseId + offset * 2 + 1,
+        );
+        await _notificationsPlugin.cancel(
+          id: _rollingAlarmBaseId + offset * 2 + 2,
+        );
+      }
       if (!_isEnabled) return;
 
       final targetSchedule = <int, List<int>>{};
@@ -378,25 +489,52 @@ class BellService {
         }
       }
 
-      for (final entry in targetSchedule.entries) {
-        final day = entry.key;
-        final sessions = entry.value;
+      final now = tz.TZDateTime.now(tz.local);
+      final baseDate = DateTime(now.year, now.month, now.day);
+
+      for (int offset = 0; offset < _rollingScheduleDays; offset++) {
+        final targetDate = baseDate.add(Duration(days: offset));
+        if (getExcludedReasonForDate(targetDate) != null) continue;
+
+        final sessions = targetSchedule[targetDate.weekday];
+        if (sessions == null || sessions.isEmpty) continue;
 
         if (sessions.contains(1)) {
-          await _scheduleSingleBell(
-            id: day * 10 + 1,
-            jam: 1,
-            time: _jam1Time,
-            day: day,
+          final scheduled = tz.TZDateTime(
+            tz.local,
+            targetDate.year,
+            targetDate.month,
+            targetDate.day,
+            _jam1Time.hour,
+            _jam1Time.minute,
           );
+          if (scheduled.isAfter(now)) {
+            await _scheduleSingleBellForDate(
+              id: _rollingAlarmBaseId + offset * 2 + 1,
+              jam: 1,
+              time: _jam1Time,
+              scheduledDate: scheduled,
+            );
+          }
         }
+
         if (sessions.contains(2)) {
-          await _scheduleSingleBell(
-            id: day * 10 + 2,
-            jam: 2,
-            time: _jam2Time,
-            day: day,
+          final scheduled = tz.TZDateTime(
+            tz.local,
+            targetDate.year,
+            targetDate.month,
+            targetDate.day,
+            _jam2Time.hour,
+            _jam2Time.minute,
           );
+          if (scheduled.isAfter(now)) {
+            await _scheduleSingleBellForDate(
+              id: _rollingAlarmBaseId + offset * 2 + 2,
+              jam: 2,
+              time: _jam2Time,
+              scheduledDate: scheduled,
+            );
+          }
         }
       }
     } catch (e) {
@@ -404,17 +542,12 @@ class BellService {
     }
   }
 
-  Future<void> _scheduleSingleBell({
+  Future<void> _scheduleSingleBellForDate({
     required int id,
     required int jam,
     required TimeOfDay time,
-    required int day,
+    required tz.TZDateTime scheduledDate,
   }) async {
-    final scheduledDate = _nextInstanceOfWeekdayAndTime(
-      day,
-      time.hour,
-      time.minute,
-    );
     final title = '🔔 Bel Masuk Jam Ke-$jam (${_formatTime(time)})';
     final body =
         'Bel jam ${jam == 1 ? "pertama" : "kedua"} sudah berbunyi! Silahkan masuk ke dalam ruangan kelas dan jangan lupa lakukan presensi Ustadz dan Murid.';
@@ -430,7 +563,6 @@ class BellService {
       body: body,
       scheduledDate: scheduledDate,
       details: details,
-      matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
       payload: 'bell_jam_$jam',
     );
   }
@@ -459,6 +591,65 @@ class BellService {
       );
     } catch (e) {
       debugPrint('Error showing immediate notification: $e');
+    }
+  }
+
+  Future<void> showEvaluasiIkhtibarNotification({
+    required int id,
+    required String title,
+    required String body,
+    required String tahap,
+    String? subText,
+  }) async {
+    if (kIsWeb) return;
+    if (!_isNotificationInitialized) {
+      await _initLocalNotifications();
+    }
+    if (!_isNotificationInitialized) return;
+
+    try {
+      final androidDetails = AndroidNotificationDetails(
+        _evaluasiChannelId,
+        _evaluasiChannelName,
+        channelDescription: _evaluasiChannelDesc,
+        importance: Importance.high,
+        priority: Priority.high,
+        playSound: true,
+        enableVibration: true,
+        styleInformation: BigTextStyleInformation(
+          body,
+          contentTitle: title,
+          summaryText: subText ?? 'Kepanitiaan Ikhtibar • Evaluasi Baru',
+        ),
+        visibility: NotificationVisibility.public,
+        category: AndroidNotificationCategory.social,
+        color: const Color(0xFFD97706),
+        autoCancel: true,
+        ticker: title,
+      );
+
+      const darwinDetails = DarwinNotificationDetails(
+        presentSound: true,
+        presentAlert: true,
+        presentBanner: true,
+        presentBadge: true,
+        subtitle: 'Evaluasi Ikhtibar Baru',
+      );
+
+      final details = NotificationDetails(
+        android: androidDetails,
+        iOS: darwinDetails,
+      );
+
+      await _notificationsPlugin.show(
+        id: 20000 + (id % 10000),
+        title: title,
+        body: body,
+        notificationDetails: details,
+        payload: 'evaluasi_ikhtibar:$tahap:$id',
+      );
+    } catch (e) {
+      debugPrint('Error showing evaluasi ikhtibar notification: $e');
     }
   }
 
@@ -506,30 +697,6 @@ class BellService {
     );
   }
 
-  tz.TZDateTime _nextInstanceOfWeekdayAndTime(
-    int weekday,
-    int hour,
-    int minute,
-  ) {
-    tz.TZDateTime now = tz.TZDateTime.now(tz.local);
-    tz.TZDateTime scheduled = tz.TZDateTime(
-      tz.local,
-      now.year,
-      now.month,
-      now.day,
-      hour,
-      minute,
-    );
-    while (scheduled.weekday != weekday || scheduled.isBefore(now)) {
-      scheduled = scheduled.add(const Duration(days: 1));
-    }
-    return scheduled;
-  }
-
-  // ===========================================================================
-  // 4. JADWAL MENGAJAR & PERSISTENSI SETTINGS
-  // ===========================================================================
-
   Future<void> updateTeachingScheduleFromJadwal(
     List<HariJadwalItem> jadwalPerHari,
   ) async {
@@ -561,13 +728,108 @@ class BellService {
       jsonEncode(_teachingSchedule.map((k, v) => MapEntry(k.toString(), v))),
     );
     await _syncScheduledAlarms();
+    _notifyStateChanged();
+  }
+
+  /// Sinkronisasi tanggal Hari Libur KBM & Hari Efektif/Kegiatan dari Kalender Pendidikan
+  /// agar bel jam masuk reguler otomatis dijeda pada tanggal-tanggal tersebut.
+  Future<void> updateCalendarEvents(List<KalendarEvent> events) async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final maxWindow = today.add(const Duration(days: 60));
+    final nextExcluded = <String, String>{};
+
+    for (final event in events) {
+      if (!event.pausesRegularKbmBell) continue;
+      final start = DateTime.tryParse(event.start);
+      if (start == null) continue;
+      final rawEnd = DateTime.tryParse(event.end) ?? start;
+      final startDay = DateTime(start.year, start.month, start.day);
+      final endDay = DateTime(rawEnd.year, rawEnd.month, rawEnd.day);
+
+      if (endDay.isBefore(today) || startDay.isAfter(maxWindow)) continue;
+
+      final effectiveStart = startDay.isBefore(today) ? today : startDay;
+      final effectiveEnd = endDay.isAfter(maxWindow) ? maxWindow : endDay;
+      final label = event.tipe.trim().toLowerCase() == 'libur'
+          ? event.title
+          : 'Kegiatan: ${event.title}';
+
+      for (
+        var d = effectiveStart;
+        !d.isAfter(effectiveEnd);
+        d = d.add(const Duration(days: 1))
+      ) {
+        nextExcluded[_dateKey(d)] = label;
+      }
+    }
+
+    // Pertahankan status hari ini dari Dashboard jika baru disinkronkan
+    final todayKey = _dateKey(today);
+    if (_todayOverrideDateKey == todayKey) {
+      if (_todayOverrideReason != null) {
+        nextExcluded[todayKey] = _todayOverrideReason!;
+      } else {
+        nextExcluded.remove(todayKey);
+      }
+    }
+
+    _excludedDates = nextExcluded;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyExcludedDates, jsonEncode(_excludedDates));
+    await _syncScheduledAlarms();
+    _notifyStateChanged();
+  }
+
+  /// Sinkronisasi cepat status hari ini dari Dashboard (Hari Libur KBM / Hari Efektif Kegiatan).
+  Future<void> updateTodayCalendarOverride({
+    required bool isLibur,
+    String? keteranganLibur,
+    required bool isEvent,
+    String? namaKegiatan,
+  }) async {
+    final todayKey = _dateKey(DateTime.now());
+    String? reason;
+    if (isLibur) {
+      final ket = keteranganLibur?.trim();
+      reason = (ket != null && ket.isNotEmpty)
+          ? 'Libur: $ket'
+          : 'Hari Libur KBM';
+    } else if (isEvent) {
+      final nama = namaKegiatan?.trim();
+      reason = (nama != null && nama.isNotEmpty)
+          ? 'Kegiatan: $nama'
+          : 'Hari Efektif / Kegiatan';
+    }
+
+    _todayOverrideDateKey = todayKey;
+    _todayOverrideReason = reason;
+
+    final previous = _excludedDates[todayKey];
+    if (reason != null) {
+      _excludedDates[todayKey] = reason;
+    } else {
+      _excludedDates.remove(todayKey);
+    }
+
+    if (previous != _excludedDates[todayKey]) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_keyExcludedDates, jsonEncode(_excludedDates));
+      await _syncScheduledAlarms();
+      _notifyStateChanged();
+    }
   }
 
   Future<void> clearTeachingSchedule() async {
     _teachingSchedule.clear();
+    _excludedDates.clear();
+    _todayOverrideDateKey = null;
+    _todayOverrideReason = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_keyTeachingSchedule);
+    await prefs.remove(_keyExcludedDates);
     await _syncScheduledAlarms();
+    _notifyStateChanged();
   }
 
   int? _mapDayNameToWeekday(String dayName) {
@@ -599,6 +861,7 @@ class BellService {
     final prefs = await SharedPreferences.getInstance();
     _isEnabled = prefs.getBool(_keyEnabled) ?? true;
     _onlyOnTeachingDays = prefs.getBool(_keyOnlyTeachingDays) ?? true;
+    _skipCalendarEvents = prefs.getBool(_keySkipCalendarEvents) ?? true;
 
     _jam1Time = _parseTimeOfDay(
       prefs.getString(_keyJam1),
@@ -625,6 +888,19 @@ class BellService {
         );
       } catch (_) {}
     }
+
+    final excludedStr = prefs.getString(_keyExcludedDates);
+    if (excludedStr != null) {
+      try {
+        final decoded = jsonDecode(excludedStr) as Map<String, dynamic>;
+        final todayKey = _dateKey(DateTime.now());
+        _excludedDates = {
+          for (final entry in decoded.entries)
+            if (entry.key.compareTo(todayKey) >= 0)
+              entry.key: entry.value.toString(),
+        };
+      } catch (_) {}
+    }
   }
 
   TimeOfDay _parseTimeOfDay(String? str, TimeOfDay fallback) {
@@ -649,6 +925,15 @@ class BellService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_keyOnlyTeachingDays, val);
     await _syncScheduledAlarms();
+    _notifyStateChanged();
+  }
+
+  Future<void> setSkipCalendarEvents(bool val) async {
+    _skipCalendarEvents = val;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keySkipCalendarEvents, val);
+    await _syncScheduledAlarms();
+    _notifyStateChanged();
   }
 
   Future<void> setJam1Time(TimeOfDay time) async {
@@ -689,6 +974,7 @@ class BellService {
   Future<void> resetToDefault() async {
     _isEnabled = true;
     _onlyOnTeachingDays = true;
+    _skipCalendarEvents = true;
     _jam1Time = const TimeOfDay(hour: 13, minute: 45);
     _jam2Time = const TimeOfDay(hour: 15, minute: 30);
     _volume = 1.0;
@@ -698,12 +984,14 @@ class BellService {
     await Future.wait([
       prefs.remove(_keyEnabled),
       prefs.remove(_keyOnlyTeachingDays),
+      prefs.remove(_keySkipCalendarEvents),
       prefs.remove(_keyJam1),
       prefs.remove(_keyJam2),
       prefs.remove(_keyVolume),
       prefs.remove(_keyActiveDays),
     ]);
     await _syncScheduledAlarms();
+    _notifyStateChanged();
   }
 
   // ===========================================================================
@@ -721,6 +1009,7 @@ class BellService {
   void _checkSchedule() {
     if (!_isEnabled) return;
     final now = DateTime.now();
+    if (getExcludedReasonForDate(now) != null) return;
     final weekday = now.weekday;
 
     if (!_activeDays.contains(weekday)) return;
@@ -910,6 +1199,7 @@ class BellService {
 
     final now = DateTime.now();
     final todayWeekday = now.weekday;
+    final todayReason = getExcludedReasonForDate(now);
     final nowMinutes = now.hour * 60 + now.minute;
     final jam1Minutes = _jam1Time.hour * 60 + _jam1Time.minute;
     final jam2Minutes = _jam2Time.hour * 60 + _jam2Time.minute;
@@ -917,7 +1207,9 @@ class BellService {
     final hasTeachingToday =
         !_onlyOnTeachingDays || hasTeachingScheduleOn(todayWeekday);
 
-    if (_activeDays.contains(todayWeekday) && hasTeachingToday) {
+    if (todayReason == null &&
+        _activeDays.contains(todayWeekday) &&
+        hasTeachingToday) {
       final sessions = _onlyOnTeachingDays
           ? (_teachingSchedule[todayWeekday] ?? [1, 2])
           : [1, 2];
@@ -943,9 +1235,10 @@ class BellService {
       }
     }
 
-    // Cari jadwal hari mendatang dalam 7 hari
-    for (int offset = 1; offset <= 7; offset++) {
+    // Cari jadwal hari mendatang dalam 30 hari (melewati Hari Libur & Hari Efektif/Kegiatan)
+    for (int offset = 1; offset <= 30; offset++) {
       final targetDate = now.add(Duration(days: offset));
+      if (getExcludedReasonForDate(targetDate) != null) continue;
       final targetWeekday = targetDate.weekday;
 
       if (!_activeDays.contains(targetWeekday)) continue;
@@ -957,24 +1250,32 @@ class BellService {
           ? (_teachingSchedule[targetWeekday] ?? [1, 2])
           : [1, 2];
       final dayName = _mapWeekdayToDayName(targetWeekday);
+      final prefix = todayReason != null
+          ? 'Hari ini dijeda ($todayReason) • Berikutnya: '
+          : 'Bel berikutnya: ';
 
       if (sessions.contains(1)) {
         return {
           'active': true,
           'jam': 1,
           'time': _formatTime(_jam1Time),
-          'text':
-              'Bel berikutnya: $dayName, Jam Ke-1 (${_formatTime(_jam1Time)})',
+          'text': '$prefix$dayName, Jam Ke-1 (${_formatTime(_jam1Time)})',
         };
       } else if (sessions.contains(2)) {
         return {
           'active': true,
           'jam': 2,
           'time': _formatTime(_jam2Time),
-          'text':
-              'Bel berikutnya: $dayName, Jam Ke-2 (${_formatTime(_jam2Time)})',
+          'text': '$prefix$dayName, Jam Ke-2 (${_formatTime(_jam2Time)})',
         };
       }
+    }
+
+    if (todayReason != null) {
+      return {
+        'active': false,
+        'text': 'Bel hari ini dijeda otomatis ($todayReason)',
+      };
     }
 
     return {
@@ -995,5 +1296,7 @@ class BellService {
     _player.dispose();
     _bellEventController.close();
     _playingStateController.close();
+    _stateChangedController.close();
+    _evaluasiTapController.close();
   }
 }

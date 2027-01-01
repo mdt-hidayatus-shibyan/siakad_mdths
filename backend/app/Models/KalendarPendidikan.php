@@ -57,6 +57,33 @@ class KalendarPendidikan extends Model
     }
 
     /**
+     * Cek apakah agenda kalender ini adalah Kegiatan Haflatul Ikhtibar
+     * (terhubung ke KegiatanIkhtibar, berkategori Ikhtibar, atau namanya mengandung Ikhtibar).
+     */
+    public function isKegiatanHaflatulIkhtibar(): bool
+    {
+        $hasRelasiIkhtibar = $this->relationLoaded('kegiatanIkhtibar')
+            ? ($this->kegiatanIkhtibar !== null)
+            : $this->kegiatanIkhtibar()->exists();
+
+        if ($hasRelasiIkhtibar) {
+            return true;
+        }
+
+        $kategori = strtolower(trim((string) ($this->kategoriKegiatan?->nama_kategori ?? '')));
+        if (str_contains($kategori, 'ikhtibar')) {
+            return true;
+        }
+
+        $nama = strtolower(trim((string) ($this->nama_kegiatan ?? '')));
+        if (str_contains($nama, 'ikhtibar')) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
      * Cek apakah pada tanggal tertentu terdapat event/kegiatan khusus dengan presensi aktif
      *
      * @param string|Carbon $tanggal
@@ -66,7 +93,7 @@ class KalendarPendidikan extends Model
     {
         $tglStr = Carbon::parse($tanggal)->format('Y-m-d');
 
-        return self::with(['kategoriKegiatan'])
+        return self::with(['kategoriKegiatan', 'kegiatanIkhtibar'])
             ->whereDate('tanggal_mulai', '<=', $tglStr)
             ->whereDate('tanggal_selesai', '>=', $tglStr)
             ->where('tipe_presensi', '!=', 'tidak_ada')

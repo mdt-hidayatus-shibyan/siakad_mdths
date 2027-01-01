@@ -513,6 +513,11 @@ class _HomeTabState extends State<HomeTab> {
 
     final jadwalAnak = dashboard.jadwalAnak;
     final isLoading = dashboard.isLoadingJadwal;
+    final isJadwalPelajaranHariIni =
+        jadwalAnak != null &&
+        !jadwalAnak.isKegiatan &&
+        !jadwalAnak.isLibur &&
+        !jadwalAnak.isUjian;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -525,11 +530,17 @@ class _HomeTabState extends State<HomeTab> {
               Row(
                 children: [
                   Icon(
-                    jadwalAnak?.isUjian == true
+                    jadwalAnak?.isKegiatan == true
+                        ? (jadwalAnak?.tipePresensiKegiatan == 'harian'
+                              ? Icons.event_available_rounded
+                              : Icons.celebration_rounded)
+                        : jadwalAnak?.isUjian == true
                         ? Icons.edit_calendar_rounded
                         : Icons.calendar_today_rounded,
                     size: 14,
-                    color: jadwalAnak?.isUjian == true
+                    color: jadwalAnak?.isKegiatan == true
+                        ? const Color(0xFF6366F1)
+                        : jadwalAnak?.isUjian == true
                         ? AppColors.amberAccent
                         : (isDark
                               ? AppColors.primaryDark
@@ -537,7 +548,9 @@ class _HomeTabState extends State<HomeTab> {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    jadwalAnak?.isUjian == true
+                    jadwalAnak?.isKegiatan == true
+                        ? 'AGENDA KEGIATAN HARI INI'
+                        : jadwalAnak?.isUjian == true
                         ? 'JADWAL UJIAN HARI INI'
                         : 'JADWAL PELAJARAN HARI INI',
                     style: TextStyle(
@@ -549,26 +562,27 @@ class _HomeTabState extends State<HomeTab> {
                   ),
                 ],
               ),
-              InkWell(
-                onTap: () {
-                  HapticHelper.light();
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const SemuaJadwalScreen(),
+              if (isJadwalPelajaranHariIni)
+                InkWell(
+                  onTap: () {
+                    HapticHelper.light();
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const SemuaJadwalScreen(),
+                      ),
+                    );
+                  },
+                  child: Text(
+                    'Lihat Semua >',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: isDark
+                          ? AppColors.primaryDark
+                          : AppColors.primaryLight,
                     ),
-                  );
-                },
-                child: Text(
-                  'Lihat Semua >',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: isDark
-                        ? AppColors.primaryDark
-                        : AppColors.primaryLight,
                   ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -588,6 +602,237 @@ class _HomeTabState extends State<HomeTab> {
                         : AppColors.primaryLight,
                   ),
                 ),
+              ),
+            )
+          else if (jadwalAnak?.isKegiatan == true)
+            // Tampilan Hari Efektif / Kegiatan Khusus (Tidak Ada KBM Reguler — seragam dengan Tab Presensi)
+            GlassCard(
+              padding: const EdgeInsets.all(16),
+              borderRadius: 20,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF6366F1).withValues(
+                            alpha: 0.14,
+                          ),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              jadwalAnak?.tipePresensiKegiatan == 'harian'
+                                  ? Icons.event_available_rounded
+                                  : Icons.celebration_rounded,
+                              size: 12,
+                              color: const Color(0xFF6366F1),
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              (jadwalAnak?.kategoriKegiatan != null &&
+                                      jadwalAnak!.kategoriKegiatan!
+                                          .trim()
+                                          .isNotEmpty)
+                                  ? jadwalAnak.kategoriKegiatan!
+                                  : 'Kegiatan Madrasah',
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w900,
+                                color: Color(0xFF6366F1),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Tidak Ada KBM Reguler',
+                          textAlign: TextAlign.right,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: isDark ? Colors.white54 : Colors.black45,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  if (jadwalAnak!.jadwalHariIni.isEmpty)
+                    Row(
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF6366F1).withValues(
+                              alpha: 0.14,
+                            ),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.event_available_rounded,
+                            size: 19,
+                            color: Color(0xFF6366F1),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                jadwalAnak.namaKegiatan ?? 'Kegiatan Madrasah',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: isDark ? Colors.white : Colors.black87,
+                                ),
+                              ),
+                              if (jadwalAnak.keteranganKegiatan != null &&
+                                  jadwalAnak.keteranganKegiatan!
+                                      .trim()
+                                      .isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  jadwalAnak.keteranganKegiatan!,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: isDark
+                                        ? Colors.white60
+                                        : Colors.black54,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    )
+                  else
+                    ...jadwalAnak.jadwalHariIni.asMap().entries.map((entry) {
+                      final idx = entry.key;
+                      final j = entry.value;
+                      final isLast = idx == jadwalAnak.jadwalHariIni.length - 1;
+                      final isHarian = (j.jamKe ?? '').contains('Harian');
+
+                      return Column(
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 38,
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF6366F1).withValues(
+                                    alpha: 0.14,
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  isHarian
+                                      ? Icons.event_available_rounded
+                                      : Icons.celebration_rounded,
+                                  size: 19,
+                                  color: const Color(0xFF6366F1),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      j.mapel,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w800,
+                                        color: isDark
+                                            ? Colors.white
+                                            : Colors.black87,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${j.jamKe ?? "Kegiatan"} • ${j.ustadz}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w500,
+                                        color: isDark
+                                            ? Colors.white54
+                                            : Colors.black54,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(
+                                          0xFF6366F1,
+                                        ).withValues(alpha: 0.1),
+                                        borderRadius: BorderRadius.circular(7),
+                                      ),
+                                      child: Text(
+                                        j.waktu,
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                          color: Color(0xFF6366F1),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (!isLast) const Divider(height: 16, indent: 50),
+                        ],
+                      );
+                    }),
+                  if (jadwalAnak.keteranganKegiatan != null &&
+                      jadwalAnak.keteranganKegiatan!.trim().isNotEmpty &&
+                      jadwalAnak.jadwalHariIni.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.04)
+                            : Colors.black.withValues(alpha: 0.03),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        jadwalAnak.keteranganKegiatan!,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: isDark ? Colors.white60 : Colors.black54,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             )
           else if (jadwalAnak?.isLibur == true)
@@ -822,19 +1067,26 @@ class _HomeTabState extends State<HomeTab> {
                                     width: 36,
                                     height: 36,
                                     decoration: BoxDecoration(
-                                      color:
-                                          (isDark
-                                                  ? AppColors.primaryDark
-                                                  : AppColors.primaryLight)
-                                              .withValues(alpha: 0.12),
+                                      color: j.isBebasKbm
+                                          ? AppColors.amberAccent.withValues(
+                                              alpha: 0.15,
+                                            )
+                                          : (isDark
+                                                    ? AppColors.primaryDark
+                                                    : AppColors.primaryLight)
+                                                .withValues(alpha: 0.12),
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: Icon(
-                                      Icons.menu_book_rounded,
+                                      j.isBebasKbm
+                                          ? Icons.event_busy_rounded
+                                          : Icons.menu_book_rounded,
                                       size: 18,
-                                      color: isDark
-                                          ? AppColors.primaryDark
-                                          : AppColors.primaryLight,
+                                      color: j.isBebasKbm
+                                          ? AppColors.amberAccent
+                                          : (isDark
+                                                ? AppColors.primaryDark
+                                                : AppColors.primaryLight),
                                     ),
                                   ),
                                   const SizedBox(width: 12),
@@ -855,13 +1107,22 @@ class _HomeTabState extends State<HomeTab> {
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
-                                          '${j.jamKe ?? "Pelajaran"} • ${j.ustadz}',
+                                          j.isBebasKbm
+                                              ? (j.keteranganBebasKbm != null &&
+                                                        j.keteranganBebasKbm!
+                                                            .trim()
+                                                            .isNotEmpty
+                                                    ? '${j.jamKe ?? "Pelajaran"} • ${j.keteranganBebasKbm}'
+                                                    : '${j.jamKe ?? "Pelajaran"} • Bebas KBM')
+                                              : '${j.jamKe ?? "Pelajaran"} • ${j.ustadz}',
                                           style: TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w500,
-                                            color: isDark
-                                                ? Colors.white54
-                                                : Colors.black54,
+                                            color: j.isBebasKbm
+                                                ? AppColors.amberAccent
+                                                : (isDark
+                                                      ? Colors.white54
+                                                      : Colors.black54),
                                           ),
                                         ),
                                       ],
@@ -873,21 +1134,26 @@ class _HomeTabState extends State<HomeTab> {
                                       vertical: 4,
                                     ),
                                     decoration: BoxDecoration(
-                                      color:
-                                          (isDark
-                                                  ? AppColors.primaryDark
-                                                  : AppColors.primaryLight)
-                                              .withValues(alpha: 0.1),
+                                      color: j.isBebasKbm
+                                          ? AppColors.amberAccent.withValues(
+                                              alpha: 0.14,
+                                            )
+                                          : (isDark
+                                                    ? AppColors.primaryDark
+                                                    : AppColors.primaryLight)
+                                                .withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(
-                                      j.waktu,
+                                      j.isBebasKbm ? 'Bebas KBM' : j.waktu,
                                       style: TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w800,
-                                        color: isDark
-                                            ? AppColors.primaryDark
-                                            : AppColors.primaryLight,
+                                        color: j.isBebasKbm
+                                            ? AppColors.amberAccent
+                                            : (isDark
+                                                  ? AppColors.primaryDark
+                                                  : AppColors.primaryLight),
                                       ),
                                     ),
                                   ),

@@ -6,6 +6,7 @@ import '../../providers/dashboard_provider.dart';
 import '../../providers/kas_provider.dart';
 import '../../providers/murid_provider.dart';
 import '../../providers/nilai_provider.dart';
+import '../../providers/panitia_ikhtibar_provider.dart';
 import '../../providers/pelanggaran_provider.dart';
 import '../../providers/presensi_provider.dart';
 import '../../providers/presensi_ujian_provider.dart';
@@ -78,6 +79,9 @@ class SessionHelper {
     } catch (_) {}
     try {
       context.read<TagihanProvider>().reset();
+    } catch (_) {}
+    try {
+      context.read<PanitiaIkhtibarProvider>().reset();
     } catch (_) {}
   }
 

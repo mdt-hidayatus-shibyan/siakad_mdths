@@ -35,6 +35,9 @@ class _PengingatBelScreenState extends State<PengingatBelScreen> {
       if (akademik.jadwalData == null && !akademik.isLoadingJadwal) {
         akademik.fetchJadwalPelajaran();
       }
+      if (akademik.kalendarData == null && !akademik.isLoadingKalendar) {
+        akademik.fetchKalendar();
+      }
     });
   }
 
@@ -566,6 +569,79 @@ class _PengingatBelScreenState extends State<PengingatBelScreen> {
                   );
                 }).toList(),
               ),
+          ],
+          const SizedBox(height: 14),
+          const Divider(height: 1),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Jeda Otomatis di Hari Libur & Kegiatan',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Bel otomatis tidak berbunyi saat Hari Libur KBM atau Hari Efektif/Kegiatan sesuai Kalender Pendidikan.',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: isDark ? Colors.white60 : Colors.black54,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Switch(
+                value: bell.skipCalendarEvents,
+                activeThumbColor: primary,
+                onChanged: (val) {
+                  HapticHelper.selection();
+                  bell.setSkipCalendarEvents(val);
+                },
+              ),
+            ],
+          ),
+          if (bell.todayExcludedReason != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.amberAccent.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: AppColors.amberAccent.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.event_busy_rounded,
+                    size: 16,
+                    color: AppColors.amberAccent,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Hari ini bel dijeda otomatis (${bell.todayExcludedReason}).',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: isDark
+                            ? const Color(0xFFFFD54F)
+                            : const Color(0xFF92400E),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ],
       ),

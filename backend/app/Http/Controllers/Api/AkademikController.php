@@ -47,13 +47,14 @@ class AkademikController extends Controller
                 $startStr = $keg->tanggal_mulai ? \Carbon\Carbon::parse($keg->tanggal_mulai)->format('Y-m-d') : '';
                 $endStr = $keg->tanggal_selesai ? \Carbon\Carbon::parse($keg->tanggal_selesai)->format('Y-m-d') : $startStr;
                 $events[] = [
-                    'id'          => 'kegiatan_' . $keg->id,
-                    'title'       => $keg->nama_kegiatan,
-                    'start'       => $startStr,
-                    'end'         => $endStr,
-                    'kategori'    => $keg->kategoriKegiatan->nama_kategori ?? 'Kegiatan',
-                    'tipe'        => 'kegiatan',
-                    'hex_color'   => $hex,
+                    'id'            => 'kegiatan_' . $keg->id,
+                    'title'         => $keg->nama_kegiatan,
+                    'start'         => $startStr,
+                    'end'           => $endStr,
+                    'kategori'      => $keg->kategoriKegiatan->nama_kategori ?? 'Kegiatan',
+                    'tipe'          => 'kegiatan',
+                    'tipe_presensi' => $keg->tipe_presensi ?? 'tidak_ada',
+                    'hex_color'     => $hex,
                 ];
             }
 
@@ -72,6 +73,8 @@ class AkademikController extends Controller
                     'end'         => $endStr,
                     'kategori'    => 'Hari Libur',
                     'tipe'        => 'libur',
+                    'tipe_libur'  => $libur->tipe_libur ?? 'Seharian',
+                    'is_umum'     => empty($libur->ruangan_id) && empty($libur->level_id),
                     'hex_color'   => '#f43f5e',
                 ];
             }

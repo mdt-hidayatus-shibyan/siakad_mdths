@@ -6,6 +6,10 @@ class JadwalItemModel {
   final String mapel;
   final String ustadz;
   final bool isUjian;
+  final bool isKegiatan;
+  final String? kategoriKegiatan;
+  final bool isBebasKbm;
+  final String? keteranganBebasKbm;
 
   JadwalItemModel({
     required this.id,
@@ -15,6 +19,10 @@ class JadwalItemModel {
     required this.mapel,
     required this.ustadz,
     this.isUjian = false,
+    this.isKegiatan = false,
+    this.kategoriKegiatan,
+    this.isBebasKbm = false,
+    this.keteranganBebasKbm,
   });
 
   factory JadwalItemModel.fromJson(Map<String, dynamic> json) {
@@ -26,6 +34,10 @@ class JadwalItemModel {
       mapel: json['mapel']?.toString() ?? 'Mata Pelajaran',
       ustadz: json['ustadz']?.toString() ?? 'Ustadz Pengampu',
       isUjian: json['is_ujian'] == true,
+      isKegiatan: json['is_kegiatan'] == true,
+      kategoriKegiatan: json['kategori_kegiatan']?.toString(),
+      isBebasKbm: json['is_bebas_kbm'] == true,
+      keteranganBebasKbm: json['keterangan_bebas_kbm']?.toString(),
     );
   }
 }
@@ -110,6 +122,11 @@ class JadwalDetailAnakModel {
   final String tanggalFormatted;
   final bool isLibur;
   final String? keteranganLibur;
+  final bool isKegiatan;
+  final String? namaKegiatan;
+  final String? kategoriKegiatan;
+  final String? tipePresensiKegiatan;
+  final String? keteranganKegiatan;
   final bool isUjian;
   final bool isMasaUjian;
   final String? namaUjian;
@@ -125,6 +142,11 @@ class JadwalDetailAnakModel {
     required this.tanggalFormatted,
     required this.isLibur,
     this.keteranganLibur,
+    this.isKegiatan = false,
+    this.namaKegiatan,
+    this.kategoriKegiatan,
+    this.tipePresensiKegiatan,
+    this.keteranganKegiatan,
     required this.isUjian,
     required this.isMasaUjian,
     this.namaUjian,
@@ -148,6 +170,11 @@ class JadwalDetailAnakModel {
       tanggalFormatted: json['tanggal_formatted']?.toString() ?? '',
       isLibur: json['is_libur'] == true,
       keteranganLibur: json['keterangan_libur']?.toString(),
+      isKegiatan: json['is_kegiatan'] == true,
+      namaKegiatan: json['nama_kegiatan']?.toString(),
+      kategoriKegiatan: json['kategori_kegiatan']?.toString(),
+      tipePresensiKegiatan: json['tipe_presensi_kegiatan']?.toString(),
+      keteranganKegiatan: json['keterangan_kegiatan']?.toString(),
       isUjian: json['is_ujian'] == true,
       isMasaUjian:
           json['is_masa_ujian'] == true ||

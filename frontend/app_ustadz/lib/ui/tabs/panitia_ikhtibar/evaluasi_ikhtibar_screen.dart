@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../core/storage/storage_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
 import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/panitia_ikhtibar_model.dart';
+import '../../../providers/auth_provider.dart';
 import '../../../providers/panitia_ikhtibar_provider.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/glass_card.dart';
@@ -12,7 +14,9 @@ import '../../widgets/shimmer_loading.dart';
 import 'detail_evaluasi_ikhtibar_screen.dart';
 
 class EvaluasiIkhtibarScreen extends StatefulWidget {
-  const EvaluasiIkhtibarScreen({super.key});
+  final String? initialTahap;
+
+  const EvaluasiIkhtibarScreen({super.key, this.initialTahap});
 
   @override
   State<EvaluasiIkhtibarScreen> createState() => _EvaluasiIkhtibarScreenState();
@@ -31,12 +35,46 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
     'pasca_acara': 'Pasca Acara',
   };
 
+  int? _previousLastSeenId;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<PanitiaIkhtibarProvider>().fetchEvaluasiList();
+      _loadEvaluasiAndMarkRead(applyInitialTahap: true);
     });
+  }
+
+  Future<void> _loadEvaluasiAndMarkRead({bool applyInitialTahap = false}) async {
+    if (!mounted) return;
+    final provider = context.read<PanitiaIkhtibarProvider>();
+    final user = context.read<AuthProvider>().user;
+
+    if (user != null && user.id > 0 && _previousLastSeenId == null) {
+      final lastSeen =
+          provider.lastSeenEvaluasiId ??
+          await StorageService.getLastSeenEvaluasiId(user.id);
+      if (mounted && lastSeen != null) {
+        setState(() {
+          _previousLastSeenId = lastSeen;
+        });
+      }
+    }
+
+    if (applyInitialTahap &&
+        widget.initialTahap != null &&
+        _tahapKeys.contains(widget.initialTahap)) {
+      provider.setFilterEvaluasiTahapQuiet(widget.initialTahap!);
+    }
+
+    await provider.fetchEvaluasiList();
+
+    if (mounted && user != null && user.id > 0 && provider.evaluasiData != null) {
+      await provider.markEvaluasiAsRead(
+        userId: user.id,
+        latestId: provider.evaluasiData!.latestOtherId,
+      );
+    }
   }
 
   int _selectedTabIndex(String tahap) {
@@ -90,6 +128,7 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
         subtitleText: data != null
             ? '${data.namaKegiatan} (${data.ikhtibarKe})'
             : 'Pra Acara, Saat Acara & Pasca Acara',
+        showNotificationButton: false,
       ),
       floatingActionButton: canInput
           ? FloatingActionButton.extended(
@@ -145,7 +184,7 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
               maxWidth: 1140,
               child: RefreshIndicator(
                 color: primaryColor,
-                onRefresh: () => provider.fetchEvaluasiList(),
+                onRefresh: () => _loadEvaluasiAndMarkRead(),
                 child: ListView(
                 padding: EdgeInsets.fromLTRB(
                   16,
@@ -522,6 +561,10 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
 
     final hasSaran =
         item.saranPerbaikan != null && item.saranPerbaikan!.isNotEmpty;
+    final isNewItem =
+        !item.isOwner &&
+        _previousLastSeenId != null &&
+        item.id > _previousLastSeenId!;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -529,9 +572,12 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
         color: isDark ? const Color(0xFF161F16) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark
-              ? Colors.white10
-              : Colors.black.withValues(alpha: 0.06),
+          color: isNewItem
+              ? AppColors.roseDanger.withValues(alpha: 0.45)
+              : (isDark
+                    ? Colors.white10
+                    : Colors.black.withValues(alpha: 0.06)),
+          width: isNewItem ? 1.4 : 1.0,
         ),
         boxShadow: [
           BoxShadow(
@@ -580,6 +626,26 @@ class _EvaluasiIkhtibarScreenState extends State<EvaluasiIkhtibarScreen> {
                         spacing: 6,
                         runSpacing: 6,
                         children: [
+                          if (isNewItem)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 3.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.roseDanger,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Text(
+                                'BARU',
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                  letterSpacing: 0.4,
+                                ),
+                              ),
+                            ),
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,

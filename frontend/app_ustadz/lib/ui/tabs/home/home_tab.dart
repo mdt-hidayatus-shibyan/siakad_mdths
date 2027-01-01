@@ -10,6 +10,7 @@ import '../../../providers/auth_provider.dart';
 import '../../../providers/dashboard_provider.dart';
 import '../../widgets/app_avatar.dart';
 import '../../widgets/glass_card.dart';
+import '../../widgets/notification_bell_button.dart';
 import '../../widgets/schedule_card.dart';
 import '../../widgets/shimmer_loading.dart';
 import '../../widgets/signal_indicator_widget.dart';
@@ -22,7 +23,6 @@ import '../presensi/form_presensi_screen.dart';
 import '../presensi/badal_presensi_screen.dart';
 import '../tagihan/tagihan_screen.dart';
 import '../tabungan/tabungan_screen.dart';
-import '../akun/hubungi_admin_screen.dart';
 import '../akun/pengingat_bel_screen.dart';
 import '../laporan/laporan_pengampu_screen.dart';
 import '../laporan/laporan_ruangan_screen.dart';
@@ -31,6 +31,7 @@ import 'pengumuman_screen.dart';
 import 'detail_pengumuman_screen.dart';
 import '../catatan/catatan_ustadz_screen.dart';
 import '../../../providers/panitia_imni_provider.dart';
+import '../../../providers/panitia_ikhtibar_provider.dart';
 import '../../../providers/presensi_provider.dart';
 import '../../../providers/presensi_ujian_provider.dart';
 import '../presensi/checkin_ustadz_sheet.dart';
@@ -278,9 +279,14 @@ class _HomeTabState extends State<HomeTab> {
     HapticHelper.light();
 
     try {
+      final currentUser = context.read<AuthProvider>().user;
       await Future.wait([
         context.read<DashboardProvider>().fetchDashboard(),
         context.read<AuthProvider>().fetchProfile(),
+        if (currentUser != null && currentUser.id > 0)
+          context.read<PanitiaIkhtibarProvider>().checkEvaluasiNotifications(
+            userId: currentUser.id,
+          ),
       ]);
       if (!mounted) return;
       HapticHelper.medium();
@@ -547,10 +553,11 @@ class _HomeTabState extends State<HomeTab> {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: (isDark
-                                ? AppColors.primaryDark
-                                : AppColors.primaryLight)
-                            .withValues(alpha: 0.14),
+                        color:
+                            (isDark
+                                    ? AppColors.primaryDark
+                                    : AppColors.primaryLight)
+                                .withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -803,10 +810,11 @@ class _HomeTabState extends State<HomeTab> {
                         Container(
                           padding: const EdgeInsets.all(9),
                           decoration: BoxDecoration(
-                            color: (isDark
-                                    ? AppColors.primaryDark
-                                    : AppColors.primaryLight)
-                                .withValues(alpha: 0.18),
+                            color:
+                                (isDark
+                                        ? AppColors.primaryDark
+                                        : AppColors.primaryLight)
+                                    .withValues(alpha: 0.18),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(
@@ -867,37 +875,35 @@ class _HomeTabState extends State<HomeTab> {
                       ],
                     ),
                   ),
-                ...dashboard.dashboardData!.jadwalHariIniList.map(
-                  (j) {
-                    final canAbsenMurid =
-                        (user?.isWaliRuangan ?? false) &&
-                        (dashboard.dashboardData?.canInputPresensiMurid ??
-                            true) &&
-                        j.canAbsenMurid &&
-                        (!j.isEvent || j.ruanganId != null);
-                    return ScheduleCard(
-                      item: j,
-                      isPanitiaImni: user?.isPanitiaImni ?? false,
-                      onPresensiGuruTap: () => _handlePresensiGuru(j),
-                      onAbsenTap: canAbsenMurid
-                          ? () => _handleAbsenMurid(j)
-                          : null,
-                      onUjianTap: () {
-                        HapticHelper.medium();
-                        if (j.isUjianImni) {
-                          if (user?.isPanitiaImni ?? false) {
-                            ResponsiveLayout.openSecondaryPage(
-                              context,
-                              builder: (_) => const PresensiImniScreen(),
-                            );
-                          }
-                        } else {
-                          widget.onNavigateToUjian?.call(subTabIndex: 2);
+                ...dashboard.dashboardData!.jadwalHariIniList.map((j) {
+                  final canAbsenMurid =
+                      (user?.isWaliRuangan ?? false) &&
+                      (dashboard.dashboardData?.canInputPresensiMurid ??
+                          true) &&
+                      j.canAbsenMurid &&
+                      (!j.isEvent || j.ruanganId != null);
+                  return ScheduleCard(
+                    item: j,
+                    isPanitiaImni: user?.isPanitiaImni ?? false,
+                    onPresensiGuruTap: () => _handlePresensiGuru(j),
+                    onAbsenTap: canAbsenMurid
+                        ? () => _handleAbsenMurid(j)
+                        : null,
+                    onUjianTap: () {
+                      HapticHelper.medium();
+                      if (j.isUjianImni) {
+                        if (user?.isPanitiaImni ?? false) {
+                          ResponsiveLayout.openSecondaryPage(
+                            context,
+                            builder: (_) => const PresensiImniScreen(),
+                          );
                         }
-                      },
-                    );
-                  },
-                ),
+                      } else {
+                        widget.onNavigateToUjian?.call(subTabIndex: 2);
+                      }
+                    },
+                  );
+                }),
               ],
             ],
           );
@@ -980,6 +986,8 @@ class _HomeTabState extends State<HomeTab> {
                           ),
                         ),
                         const SizedBox(width: 6),
+                        const NotificationBellButton(size: 34),
+                        const SizedBox(width: 6),
                         const SignalIndicatorWidget(size: 34),
                         const SizedBox(width: 6),
                         Tooltip(
@@ -1024,42 +1032,6 @@ class _HomeTabState extends State<HomeTab> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        Tooltip(
-                          message: 'Hubungi Admin & Pusat Bantuan',
-                          child: M3ScaleOnPress(
-                            onTap: () {
-                              HapticHelper.light();
-                              ResponsiveLayout.openSecondaryPage(
-                                context,
-                                builder: (_) => const HubungiAdminScreen(),
-                              );
-                            },
-                            pressedScale: 0.90,
-                            borderRadius: BorderRadius.circular(14),
-                            child: Container(
-                              width: 34,
-                              height: 34,
-                              decoration: BoxDecoration(
-                                color:
-                                    (isDark
-                                            ? AppColors.primaryDark
-                                            : AppColors.primaryLight)
-                                        .withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Center(
-                                child: Icon(
-                                  Icons.support_agent_rounded,
-                                  size: 18,
-                                  color: isDark
-                                      ? AppColors.primaryDark
-                                      : AppColors.primaryLight,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
                       ],
                     ),
                     const SizedBox(height: 16),
@@ -1080,416 +1052,427 @@ class _HomeTabState extends State<HomeTab> {
                       jadwalSection,
                     ],
 
-              // 2.1 Jadwal Mengawas Ujian Hari Ini (IMDA aktif & IMNI TPQ bila ada tugas mengawas)
-              if (!(dashboard.dashboardData?.isLiburHariIni ?? false) &&
-                  (dashboard.dashboardData?.jadwalUjianHariIniList.isNotEmpty ??
-                      false)) ...[
-                const SizedBox(height: 18),
-                _buildJadwalUjianHariIniSection(
-                  context,
-                  dashboard.dashboardData!.jadwalUjianHariIniList,
-                  isDark,
-                  user?.isPanitiaImni ?? false,
-                ),
-              ],
-              const SizedBox(height: 22),
-
-              // 2.5 Menu Tersemat (Hanya tampil saat ada menu yang terpin)
-              if (_pinnedMenuIds.isNotEmpty) ...[
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.push_pin_rounded,
-                          size: 19,
-                          color: isDark
-                              ? AppColors.primaryDark
-                              : AppColors.primaryLight,
-                        ),
-                        const SizedBox(width: 6),
-                        const Text(
-                          'Menu Tersemat',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 1.5,
-                          ),
-                          decoration: BoxDecoration(
-                            color:
-                                (isDark
-                                        ? AppColors.primaryDark
-                                        : AppColors.primaryLight)
-                                    .withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            '${_pinnedMenuIds.length}',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: isDark
-                                  ? AppColors.primaryDark
-                                  : AppColors.primaryLight,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (_isCustomizingMenu)
-                      TextButton(
-                        onPressed: () {
-                          HapticHelper.medium();
-                          setState(() {
-                            _pinnedMenuIds.clear();
-                          });
-                          StorageService.savePinnedMenus([]);
-                        },
-                        style: TextButton.styleFrom(
-                          foregroundColor: AppColors.roseDanger,
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                        ),
-                        child: const Text(
-                          'Lepas Semua',
-                          style: TextStyle(fontSize: 12),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                CustomizableMenuGrid(
-                  items: _buildPinnedMenuItems(user),
-                  sizes: _menuSizes,
-                  isEditing: _isCustomizingMenu,
-                  pinnedIds: _pinnedMenuIds,
-                  onTogglePin: _handleTogglePin,
-                  onResize: _handleResizeMenu,
-                  onLongPressTile: _toggleCustomizingMenu,
-                  onReorder: _handleReorderPinnedMenu,
-                ),
-                const SizedBox(height: 24),
-              ],
-
-              // 3. Menu Cepat (Ustadz Umum & Wali Ruangan)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.widgets_rounded,
-                        size: 19,
-                        color: isDark
-                            ? AppColors.primaryDark
-                            : AppColors.primaryLight,
-                      ),
-                      const SizedBox(width: 6),
-                      const Text(
-                        'Menu Cepat',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                        ),
+                    // 2.1 Jadwal Mengawas Ujian Hari Ini (IMDA aktif & IMNI TPQ bila ada tugas mengawas)
+                    if (!(dashboard.dashboardData?.isLiburHariIni ?? false) &&
+                        (dashboard
+                                .dashboardData
+                                ?.jadwalUjianHariIniList
+                                .isNotEmpty ??
+                            false)) ...[
+                      const SizedBox(height: 18),
+                      _buildJadwalUjianHariIniSection(
+                        context,
+                        dashboard.dashboardData!.jadwalUjianHariIniList,
+                        isDark,
+                        user?.isPanitiaImni ?? false,
                       ),
                     ],
-                  ),
-                  if (_isCustomizingMenu)
-                    Row(
-                      children: [
-                        TextButton.icon(
-                          onPressed: _handleResetMenuPreferences,
-                          icon: const Icon(Icons.restart_alt_rounded, size: 16),
-                          label: const Text(
-                            'Reset',
-                            style: TextStyle(fontSize: 12),
-                          ),
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppColors.roseDanger,
-                            visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        FilledButton.icon(
-                          onPressed: _toggleCustomizingMenu,
-                          icon: const Icon(Icons.check_rounded, size: 16),
-                          label: const Text(
-                            'Selesai',
-                            style: TextStyle(fontSize: 12),
-                          ),
-                          style: FilledButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            backgroundColor: isDark
-                                ? AppColors.primaryDark
-                                : AppColors.primaryLight,
-                          ),
-                        ),
-                      ],
-                    )
-                  else
-                    InkWell(
-                      onTap: _toggleCustomizingMenu,
-                      borderRadius: BorderRadius.circular(10),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? colorScheme.surfaceContainerHigh
-                              : colorScheme.surfaceContainerHighest.withValues(
-                                  alpha: 0.5,
+                    const SizedBox(height: 22),
+
+                    // 2.5 Menu Tersemat (Hanya tampil saat ada menu yang terpin)
+                    if (_pinnedMenuIds.isNotEmpty) ...[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.push_pin_rounded,
+                                size: 19,
+                                color: isDark
+                                    ? AppColors.primaryDark
+                                    : AppColors.primaryLight,
+                              ),
+                              const SizedBox(width: 6),
+                              const Text(
+                                'Menu Tersemat',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
                                 ),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 1.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color:
+                                      (isDark
+                                              ? AppColors.primaryDark
+                                              : AppColors.primaryLight)
+                                          .withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  '${_pinnedMenuIds.length}',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: isDark
+                                        ? AppColors.primaryDark
+                                        : AppColors.primaryLight,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (_isCustomizingMenu)
+                            TextButton(
+                              onPressed: () {
+                                HapticHelper.medium();
+                                setState(() {
+                                  _pinnedMenuIds.clear();
+                                });
+                                StorageService.savePinnedMenus([]);
+                              },
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.roseDanger,
+                                visualDensity: VisualDensity.compact,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
+                              ),
+                              child: const Text(
+                                'Lepas Semua',
+                                style: TextStyle(fontSize: 12),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      CustomizableMenuGrid(
+                        items: _buildPinnedMenuItems(user),
+                        sizes: _menuSizes,
+                        isEditing: _isCustomizingMenu,
+                        pinnedIds: _pinnedMenuIds,
+                        onTogglePin: _handleTogglePin,
+                        onResize: _handleResizeMenu,
+                        onLongPressTile: _toggleCustomizingMenu,
+                        onReorder: _handleReorderPinnedMenu,
+                      ),
+                      const SizedBox(height: 24),
+                    ],
+
+                    // 3. Menu Cepat (Ustadz Umum & Wali Ruangan)
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
                           children: [
                             Icon(
-                              Icons.tune_rounded,
-                              size: 14,
+                              Icons.widgets_rounded,
+                              size: 19,
                               color: isDark
                                   ? AppColors.primaryDark
                                   : AppColors.primaryLight,
                             ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'Atur Menu',
+                            const SizedBox(width: 6),
+                            const Text(
+                              'Menu Cepat',
                               style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (_isCustomizingMenu)
+                          Row(
+                            children: [
+                              TextButton.icon(
+                                onPressed: _handleResetMenuPreferences,
+                                icon: const Icon(
+                                  Icons.restart_alt_rounded,
+                                  size: 16,
+                                ),
+                                label: const Text(
+                                  'Reset',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: AppColors.roseDanger,
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              FilledButton.icon(
+                                onPressed: _toggleCustomizingMenu,
+                                icon: const Icon(Icons.check_rounded, size: 16),
+                                label: const Text(
+                                  'Selesai',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                                style: FilledButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
+                                  backgroundColor: isDark
+                                      ? AppColors.primaryDark
+                                      : AppColors.primaryLight,
+                                ),
+                              ),
+                            ],
+                          )
+                        else
+                          InkWell(
+                            onTap: _toggleCustomizingMenu,
+                            borderRadius: BorderRadius.circular(10),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? colorScheme.surfaceContainerHigh
+                                    : colorScheme.surfaceContainerHighest
+                                          .withValues(alpha: 0.5),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.tune_rounded,
+                                    size: 14,
+                                    color: isDark
+                                        ? AppColors.primaryDark
+                                        : AppColors.primaryLight,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Atur Menu',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: isDark
+                                          ? AppColors.primaryDark
+                                          : AppColors.primaryLight,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    CustomizableMenuGrid(
+                      items: _buildMenuCepatItems(),
+                      sizes: _menuSizes,
+                      isEditing: _isCustomizingMenu,
+                      pinnedIds: _pinnedMenuIds,
+                      onTogglePin: _handleTogglePin,
+                      onResize: _handleResizeMenu,
+                      onLongPressTile: _toggleCustomizingMenu,
+                      onReorder: _handleReorderMenuCepat,
+                    ),
+                    const SizedBox(height: 18),
+
+                    // Menu Tambahan Khusus Wali Ruangan
+                    if (user?.isWaliRuangan ?? false) ...[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.admin_panel_settings_rounded,
+                                size: 19,
+                                color: isDark
+                                    ? AppColors.primaryDark
+                                    : AppColors.primaryLight,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Wali Ruangan (${user?.ruanganWali ?? "-"})',
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? AppColors.primaryContainerDark
+                                  : AppColors.primaryContainerLight,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              'Akses Khusus',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
                                 color: isDark
                                     ? AppColors.primaryDark
                                     : AppColors.primaryLight,
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              CustomizableMenuGrid(
-                items: _buildMenuCepatItems(),
-                sizes: _menuSizes,
-                isEditing: _isCustomizingMenu,
-                pinnedIds: _pinnedMenuIds,
-                onTogglePin: _handleTogglePin,
-                onResize: _handleResizeMenu,
-                onLongPressTile: _toggleCustomizingMenu,
-                onReorder: _handleReorderMenuCepat,
-              ),
-              const SizedBox(height: 18),
-
-              // Menu Tambahan Khusus Wali Ruangan
-              if (user?.isWaliRuangan ?? false) ...[
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.admin_panel_settings_rounded,
-                          size: 19,
-                          color: isDark
-                              ? AppColors.primaryDark
-                              : AppColors.primaryLight,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Wali Ruangan (${user?.ruanganWali ?? "-"})',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
                           ),
-                        ),
-                      ],
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
+                        ],
                       ),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? AppColors.primaryContainerDark
-                            : AppColors.primaryContainerLight,
-                        borderRadius: BorderRadius.circular(8),
+                      const SizedBox(height: 14),
+                      CustomizableMenuGrid(
+                        items: _buildWaliRuanganItems(user),
+                        sizes: _menuSizes,
+                        isEditing: _isCustomizingMenu,
+                        pinnedIds: _pinnedMenuIds,
+                        onTogglePin: _handleTogglePin,
+                        onResize: _handleResizeMenu,
+                        onLongPressTile: _toggleCustomizingMenu,
+                        onReorder: _handleReorderWaliRuangan,
                       ),
-                      child: Text(
-                        'Akses Khusus',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: isDark
-                              ? AppColors.primaryDark
-                              : AppColors.primaryLight,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                CustomizableMenuGrid(
-                  items: _buildWaliRuanganItems(user),
-                  sizes: _menuSizes,
-                  isEditing: _isCustomizingMenu,
-                  pinnedIds: _pinnedMenuIds,
-                  onTogglePin: _handleTogglePin,
-                  onResize: _handleResizeMenu,
-                  onLongPressTile: _toggleCustomizingMenu,
-                  onReorder: _handleReorderWaliRuangan,
-                ),
-                const SizedBox(height: 18),
-              ],
+                      const SizedBox(height: 18),
+                    ],
 
-              // Menu Tambahan Khusus Kepanitiaan IMNI
-              if (user?.isPanitiaImni ?? false) ...[
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.stars_rounded,
-                          size: 19,
-                          color: AppColors.amberAccent,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Kepanitiaan IMNI (${user?.jabatanPanitiaImni ?? "-"})',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? const Color(0xFF382305)
-                            : const Color(0xFFFEF3C7),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Text(
-                        'Panitia IMNI',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.amberAccent,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                CustomizableMenuGrid(
-                  items: _buildPanitiaImniItems(),
-                  sizes: _menuSizes,
-                  isEditing: _isCustomizingMenu,
-                  pinnedIds: _pinnedMenuIds,
-                  onTogglePin: _handleTogglePin,
-                  onResize: _handleResizeMenu,
-                  onLongPressTile: _toggleCustomizingMenu,
-                  onReorder: _handleReorderPanitiaImni,
-                ),
-                const SizedBox(height: 18),
-              ],
-
-              // Menu Kepanitiaan Ikhtibar (Tampil untuk semua Ustadz: Evaluasi Ikhtibar terbuka untuk semua, Kasir/Laporan/SPJ khusus Panitia)
-              if (user != null) ...[
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Row(
+                    // Menu Tambahan Khusus Kepanitiaan IMNI
+                    if (user?.isPanitiaImni ?? false) ...[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Icon(
-                            Icons.celebration_rounded,
-                            size: 19,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              (user.ikhtibarKe != null &&
-                                      user.ikhtibarKe!.trim().isNotEmpty)
-                                  ? 'Kepanitiaan Ikhtibar ke ${user.ikhtibarKe}'
-                                  : 'Kepanitiaan Ikhtibar',
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.stars_rounded,
+                                size: 19,
+                                color: AppColors.amberAccent,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              const SizedBox(width: 6),
+                              Text(
+                                'Kepanitiaan IMNI (${user?.jabatanPanitiaImni ?? "-"})',
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? const Color(0xFF382305)
+                                  : const Color(0xFFFEF3C7),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Text(
+                              'Panitia IMNI',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.amberAccent,
+                              ),
                             ),
                           ),
                         ],
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
+                      const SizedBox(height: 14),
+                      CustomizableMenuGrid(
+                        items: _buildPanitiaImniItems(),
+                        sizes: _menuSizes,
+                        isEditing: _isCustomizingMenu,
+                        pinnedIds: _pinnedMenuIds,
+                        onTogglePin: _handleTogglePin,
+                        onResize: _handleResizeMenu,
+                        onLongPressTile: _toggleCustomizingMenu,
+                        onReorder: _handleReorderPanitiaImni,
                       ),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .primary
-                            .withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(8),
+                      const SizedBox(height: 18),
+                    ],
+
+                    // Menu Kepanitiaan Ikhtibar (Tampil untuk semua Ustadz: Evaluasi Ikhtibar terbuka untuk semua, Kasir/Laporan/SPJ khusus Panitia)
+                    if (user != null) ...[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.celebration_rounded,
+                                  size: 19,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    (user.ikhtibarKe != null &&
+                                            user.ikhtibarKe!.trim().isNotEmpty)
+                                        ? 'Kepanitiaan Ikhtibar ke ${user.ikhtibarKe}'
+                                        : 'Kepanitiaan Ikhtibar',
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.primary.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              user.isPanitiaIkhtibar
+                                  ? (user.jabatanIkhtibar != null &&
+                                            user.jabatanIkhtibar!.isNotEmpty
+                                        ? (user.isDivisiIkhtibar &&
+                                                  user.namaDivisiIkhtibar !=
+                                                      null
+                                              ? '${user.jabatanIkhtibar} (${user.namaDivisiIkhtibar})'
+                                              : user.jabatanIkhtibar!)
+                                        : 'Panitia Ikhtibar')
+                                  : 'Dewan Ustadz',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      child: Text(
-                        user.isPanitiaIkhtibar
-                            ? (user.jabatanIkhtibar != null &&
-                                      user.jabatanIkhtibar!.isNotEmpty
-                                  ? (user.isDivisiIkhtibar &&
-                                            user.namaDivisiIkhtibar != null
-                                        ? '${user.jabatanIkhtibar} (${user.namaDivisiIkhtibar})'
-                                        : user.jabatanIkhtibar!)
-                                  : 'Panitia Ikhtibar')
-                            : 'Dewan Ustadz',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
+                      const SizedBox(height: 14),
+                      CustomizableMenuGrid(
+                        items: _buildPanitiaIkhtibarItems(user),
+                        sizes: _menuSizes,
+                        isEditing: _isCustomizingMenu,
+                        pinnedIds: _pinnedMenuIds,
+                        onTogglePin: _handleTogglePin,
+                        onResize: _handleResizeMenu,
+                        onLongPressTile: _toggleCustomizingMenu,
+                        onReorder: _handleReorderPanitiaIkhtibar,
                       ),
-                    ),
+                      const SizedBox(height: 10),
+                    ],
                   ],
                 ),
-                const SizedBox(height: 14),
-                CustomizableMenuGrid(
-                  items: _buildPanitiaIkhtibarItems(user),
-                  sizes: _menuSizes,
-                  isEditing: _isCustomizingMenu,
-                  pinnedIds: _pinnedMenuIds,
-                  onTogglePin: _handleTogglePin,
-                  onResize: _handleResizeMenu,
-                  onLongPressTile: _toggleCustomizingMenu,
-                  onReorder: _handleReorderPanitiaIkhtibar,
-                ),
-                const SizedBox(height: 10),
-              ],
-            ],
-          ),
               ),
             ),
           );
@@ -1851,9 +1834,15 @@ class _HomeTabState extends State<HomeTab> {
         subtitle: 'Pra, Saat & Pasca Acara',
         accentColor: AppColors.amberAccent,
         onTap: () {
+          final latestNotif = context
+              .read<PanitiaIkhtibarProvider>()
+              .latestNotifItems;
+          final latestTahap = latestNotif.isNotEmpty
+              ? latestNotif.first.tahap
+              : null;
           ResponsiveLayout.openSecondaryPage(
             context,
-            builder: (_) => const EvaluasiIkhtibarScreen(),
+            builder: (_) => EvaluasiIkhtibarScreen(initialTahap: latestTahap),
           );
         },
       ),
@@ -2080,9 +2069,7 @@ class _HomeTabState extends State<HomeTab> {
     bool isDark,
     bool isPanitiaImni,
   ) {
-    final accentColor = isDark
-        ? AppColors.primaryDark
-        : AppColors.primaryLight;
+    final accentColor = isDark ? AppColors.primaryDark : AppColors.primaryLight;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2154,10 +2141,12 @@ class _HomeTabState extends State<HomeTab> {
           ? () {
               HapticHelper.light();
               if (task.isUjianImni) {
-                context.read<PanitiaImniProvider>().openPresensiTpqFromDashboard(
-                  ruanganId: task.ruanganId,
-                  jadwalUjianId: task.id,
-                );
+                context
+                    .read<PanitiaImniProvider>()
+                    .openPresensiTpqFromDashboard(
+                      ruanganId: task.ruanganId,
+                      jadwalUjianId: task.id,
+                    );
                 ResponsiveLayout.openSecondaryPage(
                   context,
                   builder: (_) => const PresensiImniScreen(),
@@ -2193,7 +2182,11 @@ class _HomeTabState extends State<HomeTab> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.schedule_rounded, size: 12, color: badgeAccent),
+                      Icon(
+                        Icons.schedule_rounded,
+                        size: 12,
+                        color: badgeAccent,
+                      ),
                       const SizedBox(width: 4),
                       Flexible(
                         child: Text(
@@ -2213,7 +2206,10 @@ class _HomeTabState extends State<HomeTab> {
               ),
               const SizedBox(width: 6),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 3.5,
+                ),
                 decoration: BoxDecoration(
                   color: statusBg,
                   borderRadius: BorderRadius.circular(8),

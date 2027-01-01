@@ -38,6 +38,12 @@ class AkademikProvider extends ChangeNotifier {
     try {
       _selectedTahunId = tahunId ?? _selectedTahunId;
       _kalendarData = await _repository.getKalendar(tahunId: _selectedTahunId);
+      if (_kalendarData != null &&
+          (tahunId == null || tahunId == _kalendarData!.tahunAktifId)) {
+        unawaited(
+          BellService.instance.updateCalendarEvents(_kalendarData!.events),
+        );
+      }
     } catch (e) {
       _kalendarError = e.toString().replaceAll('Exception: ', '');
     } finally {

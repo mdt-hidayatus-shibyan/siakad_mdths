@@ -168,6 +168,8 @@ class ApiConstants {
   static const String panitiaIkhtibarSpjHapus = '/panitia-ikhtibar/spj';
   static const String panitiaIkhtibarEvaluasiList =
       '/panitia-ikhtibar/evaluasi/list';
+  static const String panitiaIkhtibarEvaluasiNotifikasi =
+      '/panitia-ikhtibar/evaluasi/notifikasi';
   static const String panitiaIkhtibarEvaluasiSimpan =
       '/panitia-ikhtibar/evaluasi/simpan';
   static const String panitiaIkhtibarEvaluasiUpdate =

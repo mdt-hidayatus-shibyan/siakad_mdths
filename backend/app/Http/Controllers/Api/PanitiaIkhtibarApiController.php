@@ -1406,9 +1406,17 @@ class PanitiaIkhtibarApiController extends Controller
                 'diperbarui_label'        => $e->updated_at
                     ? Carbon::parse($e->updated_at)->locale('id')->translatedFormat('d M Y, H:i')
                     : '-',
+                'is_owner'                => $isOwner,
                 'can_edit'                => $canEdit,
             ];
         })->values();
+
+        $latestOtherId = (int) ((clone $baseQuery)
+            ->where(function ($q) use ($user) {
+                $q->whereNull('diinput_oleh')
+                    ->orWhere('diinput_oleh', '!=', $user->id);
+            })
+            ->max('id') ?? 0);
 
         $daftarDivisi = DivisiIkhtibar::where('kegiatan_ikhtibar_id', $kegiatan->id)
             ->where('is_active', true)
@@ -1439,8 +1447,75 @@ class PanitiaIkhtibarApiController extends Controller
                 'user_divisi_id'    => $ctx['divisiId'],
                 'user_nama_divisi'  => $ctx['panitia']?->divisi?->nama_divisi,
                 'summary'           => $summary,
+                'latest_other_id'   => $latestOtherId,
                 'daftar_divisi'     => $daftarDivisi,
                 'items'             => $items,
+            ],
+        ], 200);
+    }
+
+    /**
+     * Cek Notifikasi Catatan Evaluasi Ikhtibar Baru dari Pengguna Lain
+     * GET /api/panitia-ikhtibar/evaluasi/notifikasi?since_id=0
+     */
+    public function getEvaluasiNotifikasi(Request $request)
+    {
+        $user = $request->user();
+        $tahunId = $this->getTahunId($request);
+        $kegiatan = $this->getKegiatanIkhtibar($tahunId);
+        $ctx = $this->getPanitiaContext($user, $tahunId);
+
+        if (!$ctx['isAdmin'] && !$ctx['panitia'] && !$ctx['isUstadz']) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak.',
+            ], 403);
+        }
+
+        $sinceId = max(0, (int) $request->query('since_id', 0));
+
+        $otherQuery = EvaluasiIkhtibar::where('tahun_pelajaran_id', $tahunId)
+            ->where('kegiatan_ikhtibar_id', $kegiatan->id)
+            ->where(function ($q) use ($user) {
+                $q->whereNull('diinput_oleh')
+                    ->orWhere('diinput_oleh', '!=', $user->id);
+            });
+
+        $latestId = (int) ((clone $otherQuery)->max('id') ?? 0);
+
+        $unreadQuery = (clone $otherQuery)->where('id', '>', $sinceId);
+        $unreadCount = (clone $unreadQuery)->count();
+
+        $latestItems = (clone $unreadQuery)
+            ->with(['divisi', 'ustadz', 'penginput.ustadz'])
+            ->orderByDesc('id')
+            ->limit(5)
+            ->get()
+            ->map(function (EvaluasiIkhtibar $e) {
+                return [
+                    'id'                     => $e->id,
+                    'tahap'                  => $e->tahap,
+                    'tahap_label'            => $e->tahap_label,
+                    'kelompok_pengisi'       => $e->kelompok_pengisi,
+                    'jabatan_pengisi'        => $e->jabatan_pengisi ?? ($e->kelompok_pengisi === 'BPH' ? 'BPH' : 'Panitia'),
+                    'nama_divisi'            => $e->divisi?->nama_divisi,
+                    'judul'                  => $e->judul,
+                    'catatan_ringkas'        => Str::limit(trim((string) $e->catatan_evaluasi), 120),
+                    'penginput_nama'         => $e->nama_penginput,
+                    'tanggal_evaluasi_label' => $e->tanggal_evaluasi
+                        ? Carbon::parse($e->tanggal_evaluasi)->locale('id')->translatedFormat('d M Y')
+                        : ($e->created_at ? Carbon::parse($e->created_at)->locale('id')->translatedFormat('d M Y') : '-'),
+                    'created_at'             => $e->created_at?->toIso8601String(),
+                ];
+            })
+            ->values();
+
+        return response()->json([
+            'success' => true,
+            'data'    => [
+                'latest_id'    => $latestId,
+                'unread_count' => $unreadCount,
+                'latest_items' => $latestItems,
             ],
         ], 200);
     }

@@ -10,6 +10,9 @@ class KalendarEvent {
   final String end;
   final String kategori;
   final String tipe;
+  final String tipePresensi;
+  final String? tipeLibur;
+  final bool isUmum;
   final String hexColor;
 
   KalendarEvent({
@@ -19,8 +22,26 @@ class KalendarEvent {
     required this.end,
     required this.kategori,
     required this.tipe,
+    this.tipePresensi = 'tidak_ada',
+    this.tipeLibur,
+    this.isUmum = true,
     required this.hexColor,
   });
+
+  /// True jika agenda ini menggantikan/meliburkan KBM reguler sehingga bel masuk KBM perlu dijeda.
+  bool get pausesRegularKbmBell {
+    final normalizedType = tipe.trim().toLowerCase();
+    if (normalizedType == 'libur') {
+      final isFullDay =
+          tipeLibur == null || tipeLibur!.trim().toLowerCase() == 'seharian';
+      return isFullDay && isUmum;
+    }
+    if (normalizedType == 'kegiatan') {
+      final presensi = tipePresensi.trim().toLowerCase();
+      return presensi.isNotEmpty && presensi != 'tidak_ada';
+    }
+    return false;
+  }
 
   factory KalendarEvent.fromJson(Map<String, dynamic> json) {
     return KalendarEvent(
@@ -30,6 +51,11 @@ class KalendarEvent {
       end: json['end'] ?? json['start'] ?? '',
       kategori: json['kategori'] ?? 'Kegiatan',
       tipe: json['tipe'] ?? 'kegiatan',
+      tipePresensi: json['tipe_presensi']?.toString() ?? 'tidak_ada',
+      tipeLibur: json['tipe_libur']?.toString(),
+      isUmum: json['is_umum'] == null
+          ? true
+          : (json['is_umum'] == true || json['is_umum'] == 1),
       hexColor: json['hex_color'] ?? '#10b981',
     );
   }

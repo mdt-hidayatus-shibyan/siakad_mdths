@@ -7,6 +7,7 @@ class BellProvider extends ChangeNotifier {
   final BellService _service = BellService.instance;
   StreamSubscription<BellEvent>? _sub;
   StreamSubscription<bool>? _playingSub;
+  StreamSubscription<void>? _stateSub;
 
   BellEvent? _lastEvent;
   BellEvent? get lastEvent => _lastEvent;
@@ -16,6 +17,9 @@ class BellProvider extends ChangeNotifier {
 
   bool get isEnabled => _service.isEnabled;
   bool get onlyOnTeachingDays => _service.onlyOnTeachingDays;
+  bool get skipCalendarEvents => _service.skipCalendarEvents;
+  String? get todayExcludedReason => _service.todayExcludedReason;
+  Map<String, String> get excludedDates => _service.excludedDates;
   TimeOfDay get jam1Time => _service.jam1Time;
   TimeOfDay get jam2Time => _service.jam2Time;
   double get volume => _service.volume;
@@ -39,6 +43,9 @@ class BellProvider extends ChangeNotifier {
       notifyListeners();
     });
     _playingSub = _service.onPlayingStateChanged.listen((_) {
+      notifyListeners();
+    });
+    _stateSub = _service.onStateChanged.listen((_) {
       notifyListeners();
     });
     notifyListeners();
@@ -73,6 +80,11 @@ class BellProvider extends ChangeNotifier {
 
   Future<void> setOnlyOnTeachingDays(bool val) async {
     await _service.setOnlyOnTeachingDays(val);
+    notifyListeners();
+  }
+
+  Future<void> setSkipCalendarEvents(bool val) async {
+    await _service.setSkipCalendarEvents(val);
     notifyListeners();
   }
 
@@ -148,6 +160,7 @@ class BellProvider extends ChangeNotifier {
   void dispose() {
     _sub?.cancel();
     _playingSub?.cancel();
+    _stateSub?.cancel();
     super.dispose();
   }
 }

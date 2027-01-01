@@ -68,7 +68,8 @@ class PresensiMuridService
             ->get();
 
         // Ambil Event Kalender Pendidikan dengan Presensi Aktif
-        $events = KalendarPendidikan::where('tipe_presensi', '!=', 'tidak_ada')
+        $events = KalendarPendidikan::with(['kategoriKegiatan', 'kegiatanIkhtibar'])
+            ->where('tipe_presensi', '!=', 'tidak_ada')
             ->where(function ($q) use ($bulanTerpilih) {
                 $q->whereBetween('tanggal_mulai', [$bulanTerpilih->tanggal_mulai_masehi, $bulanTerpilih->tanggal_selesai_masehi])
                     ->orWhereBetween('tanggal_selesai', [$bulanTerpilih->tanggal_mulai_masehi, $bulanTerpilih->tanggal_selesai_masehi])
@@ -138,6 +139,7 @@ class PresensiMuridService
             }
 
             // Cek Event Khusus dengan Presensi Aktif
+            // Pada hari Jumat, hanya Kegiatan Haflatul Ikhtibar yang tetap aktif presensinya (tidak libur rutin Jumat)
             $isEvent = false;
             $eventInfo = null;
             if (!$isLiburMadrasah && !$isUjian) {
@@ -145,6 +147,9 @@ class PresensiMuridService
                     $evMulai = Carbon::parse($ev->tanggal_mulai)->format('Y-m-d');
                     $evSelesai = Carbon::parse($ev->tanggal_selesai)->format('Y-m-d');
                     if ($tglMasehi >= $evMulai && $tglMasehi <= $evSelesai) {
+                        if ($hariIndo === 'Jumat' && !$ev->isKegiatanHaflatulIkhtibar()) {
+                            continue;
+                        }
                         $isEvent = true;
                         $eventInfo = $ev;
                         break;
@@ -152,9 +157,12 @@ class PresensiMuridService
                 }
             }
 
+            $isLiburJumat = ($hariIndo === 'Jumat' && !$isEvent);
+
             $dates[$i + 1] = [
                 'masehi'            => $tglMasehi,
                 'hari'              => $hariIndo,
+                'is_libur_jumat'    => $isLiburJumat,
                 'is_jadwal'         => ($isUjian || $isLiburMadrasah || $isEvent || $hariIndo === 'Jumat') ? false : $isAdaJadwal,
                 'jadwal_id'         => ($isUjian || $isLiburMadrasah || $isEvent || $hariIndo === 'Jumat') ? null : ($jadwalHariIni ? $jadwalHariIni->id : null),
                 'mapel'             => $isEvent ? $eventInfo->nama_kegiatan : ($jadwalHariIni ? $jadwalHariIni->mataPelajaran->nama_mapel : null),

@@ -94,6 +94,7 @@ class QuickMenuItemData {
   final String subtitle;
   final Color accentColor;
   final VoidCallback onTap;
+  final int badgeCount;
 
   const QuickMenuItemData({
     required this.id,
@@ -103,6 +104,7 @@ class QuickMenuItemData {
     required this.subtitle,
     required this.accentColor,
     required this.onTap,
+    this.badgeCount = 0,
   });
 
   String get compactLabel => shortTitle ?? title;
@@ -371,16 +373,58 @@ class CustomizableMenuGrid extends StatelessWidget {
                   left: -4,
                   child: _buildPinButton(item, isPinned, isDark),
                 )
-              else if (isPinned)
-                Positioned(
-                  top: 0,
-                  right: 0,
-                  child: Icon(
-                    Icons.push_pin_rounded,
-                    size: 11,
-                    color: item.accentColor.withValues(alpha: 0.75),
+              else ...[
+                if (isPinned)
+                  Positioned(
+                    top: 0,
+                    right: item.badgeCount > 0 ? 22 : 0,
+                    child: Icon(
+                      Icons.push_pin_rounded,
+                      size: 11,
+                      color: item.accentColor.withValues(alpha: 0.75),
+                    ),
                   ),
-                ),
+                if (item.badgeCount > 0)
+                  Positioned(
+                    top: -4,
+                    right: -4,
+                    child: Container(
+                      constraints: const BoxConstraints(
+                        minWidth: 20,
+                        minHeight: 20,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5.5,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.roseDanger,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: colorScheme.surfaceContainerHigh,
+                          width: 1.5,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.roseDanger.withValues(alpha: 0.4),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        item.badgeCount > 99 ? '99+' : '${item.badgeCount}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          height: 1.1,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ],
           ),
         ),

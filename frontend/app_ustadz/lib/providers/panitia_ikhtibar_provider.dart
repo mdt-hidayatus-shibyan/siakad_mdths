@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import '../core/storage/storage_service.dart';
 import '../data/models/panitia_ikhtibar_model.dart';
 import '../data/repositories/panitia_ikhtibar_repository.dart';
 
@@ -395,6 +396,14 @@ class PanitiaIkhtibarProvider extends ChangeNotifier {
   String _filterEvaluasiTahap = 'pra_acara'; // pra_acara | saat_acara | pasca_acara
   int? _filterEvaluasiDivisiId; // null = semua, -1 = BPH, >0 = divisiId
 
+  // Notifikasi Evaluasi Ikhtibar dari pengguna lain
+  int _unreadEvaluasiCount = 0;
+  int? _lastSeenEvaluasiId;
+  int? _lastNotifiedEvaluasiId;
+  int? _activeNotifUserId;
+  List<EvaluasiNotifikasiItem> _latestNotifItems = [];
+  bool _isCheckingEvaluasiNotif = false;
+
   EvaluasiIkhtibarResponse? get evaluasiData => _evaluasiData;
   List<EvaluasiIkhtibarItem> get evaluasiItems => _evaluasiData?.items ?? [];
   EvaluasiIkhtibarSummary? get evaluasiSummary => _evaluasiData?.summary;
@@ -405,6 +414,18 @@ class PanitiaIkhtibarProvider extends ChangeNotifier {
   String? get evaluasiError => _evaluasiError;
   String get filterEvaluasiTahap => _filterEvaluasiTahap;
   int? get filterEvaluasiDivisiId => _filterEvaluasiDivisiId;
+  int get unreadEvaluasiCount => _unreadEvaluasiCount;
+  int? get lastSeenEvaluasiId => _lastSeenEvaluasiId;
+  List<EvaluasiNotifikasiItem> get latestNotifItems =>
+      List.unmodifiable(_latestNotifItems);
+
+  void setFilterEvaluasiTahapQuiet(String tahap) {
+    if (tahap == 'pra_acara' ||
+        tahap == 'saat_acara' ||
+        tahap == 'pasca_acara') {
+      _filterEvaluasiTahap = tahap;
+    }
+  }
 
   Future<void> setFilterEvaluasiTahap(String tahap) async {
     if (_filterEvaluasiTahap == tahap) return;
@@ -538,6 +559,151 @@ class PanitiaIkhtibarProvider extends ChangeNotifier {
       _isSavingEvaluasi = false;
       notifyListeners();
     }
+  }
+
+  /// Mengecek apakah ada Evaluasi Ikhtibar baru dari pengguna lain
+  /// untuk memperbarui tanda notifikasi pada AppBar.
+  Future<List<EvaluasiNotifikasiItem>> checkEvaluasiNotifications({
+    required int userId,
+  }) async {
+    if (_isCheckingEvaluasiNotif || userId <= 0) return const [];
+    _isCheckingEvaluasiNotif = true;
+
+    try {
+      if (_activeNotifUserId != userId) {
+        _activeNotifUserId = userId;
+        _unreadEvaluasiCount = 0;
+        _latestNotifItems = [];
+        _lastSeenEvaluasiId = await StorageService.getLastSeenEvaluasiId(
+          userId,
+        );
+        _lastNotifiedEvaluasiId =
+            await StorageService.getLastNotifiedEvaluasiId(userId);
+      }
+
+      // Pertama kali pengguna menjalankan fitur ini: catat baseline latest_id
+      // agar evaluasi lama yang sudah ada sebelumnya tidak dianggap baru.
+      if (_lastSeenEvaluasiId == null) {
+        final res = await _repo.getEvaluasiNotifikasi(sinceId: 0);
+        _lastSeenEvaluasiId = res.latestId;
+        _lastNotifiedEvaluasiId = res.latestId;
+        _unreadEvaluasiCount = 0;
+        _latestNotifItems = [];
+        await Future.wait([
+          StorageService.saveLastSeenEvaluasiId(userId, res.latestId),
+          StorageService.saveLastNotifiedEvaluasiId(userId, res.latestId),
+        ]);
+        notifyListeners();
+        return const [];
+      }
+
+      final res = await _repo.getEvaluasiNotifikasi(
+        sinceId: _lastSeenEvaluasiId!,
+      );
+      _unreadEvaluasiCount = res.unreadCount;
+      _latestNotifItems = res.latestItems;
+
+      final effectiveLastNotified =
+          _lastNotifiedEvaluasiId ?? _lastSeenEvaluasiId!;
+      final newItems = res.latestItems
+          .where((item) => item.id > effectiveLastNotified)
+          .toList();
+
+      if (newItems.isNotEmpty) {
+        int maxNotifiedId = res.latestId;
+        for (final item in newItems) {
+          if (item.id > maxNotifiedId) maxNotifiedId = item.id;
+        }
+        _lastNotifiedEvaluasiId = maxNotifiedId;
+        await StorageService.saveLastNotifiedEvaluasiId(userId, maxNotifiedId);
+      }
+
+      notifyListeners();
+      return newItems;
+    } catch (e) {
+      debugPrint('Gagal mengecek notifikasi evaluasi ikhtibar: $e');
+      return const [];
+    } finally {
+      _isCheckingEvaluasiNotif = false;
+    }
+  }
+
+  /// Tandai seluruh Evaluasi Ikhtibar dari pengguna lain sebagai sudah dibaca.
+  Future<void> markEvaluasiAsRead({
+    required int userId,
+    int? latestId,
+  }) async {
+    if (userId <= 0) return;
+    _activeNotifUserId = userId;
+
+    int candidateId = latestId ?? _evaluasiData?.latestOtherId ?? 0;
+    for (final item in _latestNotifItems) {
+      if (item.id > candidateId) candidateId = item.id;
+    }
+
+    final currentSeen =
+        _lastSeenEvaluasiId ??
+        await StorageService.getLastSeenEvaluasiId(userId) ??
+        0;
+    final currentNotified =
+        _lastNotifiedEvaluasiId ??
+        await StorageService.getLastNotifiedEvaluasiId(userId) ??
+        0;
+
+    final nextSeen = candidateId > currentSeen ? candidateId : currentSeen;
+    final nextNotified =
+        nextSeen > currentNotified ? nextSeen : currentNotified;
+
+    _lastSeenEvaluasiId = nextSeen;
+    _lastNotifiedEvaluasiId = nextNotified;
+    _unreadEvaluasiCount = 0;
+    _latestNotifItems = [];
+
+    await Future.wait([
+      StorageService.saveLastSeenEvaluasiId(userId, nextSeen),
+      StorageService.saveLastNotifiedEvaluasiId(userId, nextNotified),
+    ]);
+    notifyListeners();
+  }
+
+  void reset() {
+    _kasirRingkasan = null;
+    _tagihanList = [];
+    _isLoadingKasir = false;
+    _kasirError = null;
+    _filterKampungId = null;
+    _filterStatusBayar = 'Semua';
+    _searchQuery = '';
+
+    _laporanRingkasan = null;
+    _riwayatList = [];
+    _isLoadingLaporan = false;
+    _laporanError = null;
+    _filterLaporanMetode = 'Semua';
+    _filterLaporanKampungId = null;
+
+    _paguSpjRingkasan = null;
+    _spjList = [];
+    _isLoadingPaguSpj = false;
+    _paguSpjError = null;
+    _filterSpjDivisiId = null;
+    _filterSpjStatus = 'Semua';
+
+    _evaluasiData = null;
+    _isLoadingEvaluasi = false;
+    _isSavingEvaluasi = false;
+    _evaluasiError = null;
+    _filterEvaluasiTahap = 'pra_acara';
+    _filterEvaluasiDivisiId = null;
+
+    _unreadEvaluasiCount = 0;
+    _lastSeenEvaluasiId = null;
+    _lastNotifiedEvaluasiId = null;
+    _activeNotifUserId = null;
+    _latestNotifItems = [];
+    _isCheckingEvaluasiNotif = false;
+
+    notifyListeners();
   }
 }
 

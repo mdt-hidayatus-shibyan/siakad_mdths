@@ -450,6 +450,33 @@ class PanitiaIkhtibarRepository {
     }
   }
 
+  Future<EvaluasiNotifikasiResponse> getEvaluasiNotifikasi({
+    int sinceId = 0,
+    int? tahunId,
+  }) async {
+    try {
+      final queryParams = <String, dynamic>{'since_id': sinceId};
+      if (tahunId != null) queryParams['tahun_id'] = tahunId;
+
+      final response = await _client.dio.get(
+        ApiConstants.panitiaIkhtibarEvaluasiNotifikasi,
+        queryParameters: queryParams,
+      );
+
+      if (response.statusCode == 200 && response.data['success'] == true) {
+        return EvaluasiNotifikasiResponse.fromJson(response.data['data']);
+      } else {
+        throw Exception(
+          response.data['message'] ?? 'Gagal mengecek notifikasi evaluasi',
+        );
+      }
+    } on DioException catch (e) {
+      throw Exception(
+        _extractDioError(e, 'Gagal mengecek notifikasi evaluasi'),
+      );
+    }
+  }
+
   Future<void> simpanEvaluasi({
     required String tahap,
     required String judul,

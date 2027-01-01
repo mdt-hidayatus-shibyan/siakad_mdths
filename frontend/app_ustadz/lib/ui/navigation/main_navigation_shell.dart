@@ -11,6 +11,8 @@ import '../../core/theme/app_motion.dart';
 import '../../core/utils/haptic_helper.dart';
 import '../../core/utils/responsive_layout.dart';
 import '../../providers/akademik_provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/panitia_ikhtibar_provider.dart';
 import '../tabs/home/home_tab.dart';
 import '../tabs/presensi/presensi_tab.dart';
 import '../tabs/pelanggaran/pelanggaran_tab.dart';
@@ -34,11 +36,13 @@ class MainNavigationShell extends StatefulWidget {
   State<MainNavigationShell> createState() => _MainNavigationShellState();
 }
 
-class _MainNavigationShellState extends State<MainNavigationShell> {
+class _MainNavigationShellState extends State<MainNavigationShell>
+    with WidgetsBindingObserver {
   late int _currentIndex;
   int _presensiSubTab = 0;
   int _ujianSubTab = 0;
   StreamSubscription<BellEvent>? _bellSub;
+  Timer? _evaluasiPollTimer;
   final List<GlobalKey<NavigatorState>> _secondaryNavKeys = List.generate(
     5,
     (_) => GlobalKey<NavigatorState>(),
@@ -96,12 +100,15 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _currentIndex = widget.initialIndex;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        context.read<AkademikProvider>().fetchJadwalPelajaran();
-      }
+      if (!mounted) return;
+      final akademik = context.read<AkademikProvider>();
+      akademik.fetchJadwalPelajaran();
+      akademik.fetchKalendar();
+      _checkEvaluasiIkhtibarNotifications();
     });
 
     _bellSub = BellService.instance.onBellEvent.listen((event) {
@@ -109,12 +116,36 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
         _showBellModal(event);
       }
     });
+
+    _evaluasiPollTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _checkEvaluasiIkhtibarNotifications(),
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _checkEvaluasiIkhtibarNotifications();
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _bellSub?.cancel();
+    _evaluasiPollTimer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _checkEvaluasiIkhtibarNotifications() async {
+    if (!mounted) return;
+    final user = context.read<AuthProvider>().user;
+    if (user == null || user.id <= 0) return;
+
+    await context
+        .read<PanitiaIkhtibarProvider>()
+        .checkEvaluasiNotifications(userId: user.id);
   }
 
   void _showBellModal(BellEvent event) {

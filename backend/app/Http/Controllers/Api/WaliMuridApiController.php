@@ -1325,6 +1325,61 @@ class WaliMuridApiController extends Controller
         $isLibur = $checkLibur['is_libur'] && $checkLibur['is_seharian'];
         $keteranganLibur = $isLibur ? $checkLibur['keterangan'] : null;
 
+        // Cek Event / Kegiatan Khusus Hari Ini (Hari Efektif 1 Hari / Kegiatan Multi-Sesi seperti Haflah/Ikhtibar)
+        // Disamakan persis dengan logika getPresensiAnak()
+        $eventPresensi = \App\Models\KalendarPendidikan::getActiveEventPresensi($today);
+        $hasPresensiKegiatanToday = \App\Models\PresensiKegiatanMurid::where('murid_id', $murid->id)
+            ->whereDate('tanggal', $today)
+            ->exists();
+
+        $isKegiatan = false;
+        $namaKegiatan = null;
+        $kategoriKegiatan = null;
+        $tipePresensiKegiatan = null;
+        $keteranganKegiatan = null;
+        $jadwalKegiatanHariIni = collect();
+
+        if ($eventPresensi && (!$isLibur || $hasPresensiKegiatanToday)) {
+            $isKegiatan = true;
+            $namaKegiatan = $eventPresensi->nama_kegiatan;
+            $kategoriKegiatan = $eventPresensi->kategoriKegiatan?->nama_kategori ?? 'Kegiatan';
+            $tipePresensiKegiatan = $eventPresensi->tipe_presensi;
+            $keteranganKegiatan = $eventPresensi->keterangan;
+
+            $sesiList = $eventPresensi->sesi_kegiatan
+                ?? ($eventPresensi->tipe_presensi === 'harian' ? ['Harian'] : ['Siang', 'Malam']);
+            if (empty($sesiList)) {
+                $sesiList = ['Harian'];
+            }
+
+            $defaultPengampu = $ruanganAktif?->waliRuangan?->nama_lengkap
+                ?? ($kategoriKegiatan ?: 'Kegiatan Madrasah');
+
+            foreach (array_values($sesiList) as $idx => $namaSesi) {
+                $jamText = match ($namaSesi) {
+                    'Siang'  => '13:30 - 17:00 WIB',
+                    'Malam'  => '19:30 - 23:00 WIB',
+                    'Pagi'   => '08:00 - 11:30 WIB',
+                    'Harian' => 'Presensi 1 Hari (Hari Efektif)',
+                    default  => 'Sesi ' . $namaSesi,
+                };
+
+                $jadwalKegiatanHariIni->push([
+                    'id'                   => ($eventPresensi->id * 100) + $idx,
+                    'hari'                 => $hariIni,
+                    'jam_ke'               => $namaSesi === 'Harian' ? 'Harian (1 Hari)' : ('Sesi ' . $namaSesi),
+                    'waktu'                => $jamText,
+                    'mapel'                => $eventPresensi->nama_kegiatan,
+                    'ustadz'               => $defaultPengampu,
+                    'is_ujian'             => false,
+                    'is_kegiatan'          => true,
+                    'kategori_kegiatan'    => $kategoriKegiatan,
+                    'is_bebas_kbm'         => false,
+                    'keterangan_bebas_kbm' => null,
+                ]);
+            }
+        }
+
         if (!$ruanganAktif) {
             return response()->json([
                 'success' => true,
@@ -1334,20 +1389,25 @@ class WaliMuridApiController extends Controller
                         'nama_lengkap' => $murid->nama_lengkap,
                         'nism'         => $murid->nism,
                     ],
-                    'ruangan'             => '-',
-                    'hari_ini'            => $hariIni,
-                    'tanggal_hari_ini'    => Carbon::now()->format('d-m-Y'),
-                    'tanggal_formatted'   => Carbon::now()->locale('id')->isoFormat('dddd, D MMMM YYYY'),
-                    'is_libur'            => $isLibur,
-                    'keterangan_libur'    => $keteranganLibur,
-                    'is_ujian'            => false,
-                    'is_masa_ujian'       => false,
-                    'nama_ujian'          => null,
-                    'ujian_aktif'         => null,
-                    'jadwal_hari_ini'     => [],
-                    'jadwal_ujian'        => [],
-                    'jadwal'              => [],
-                    'jadwal_mingguan'     => [],
+                    'ruangan'                => '-',
+                    'hari_ini'               => $hariIni,
+                    'tanggal_hari_ini'       => Carbon::now()->format('d-m-Y'),
+                    'tanggal_formatted'      => Carbon::now()->locale('id')->isoFormat('dddd, D MMMM YYYY'),
+                    'is_libur'               => $isLibur,
+                    'keterangan_libur'       => $keteranganLibur,
+                    'is_kegiatan'            => $isKegiatan,
+                    'nama_kegiatan'          => $namaKegiatan,
+                    'kategori_kegiatan'      => $kategoriKegiatan,
+                    'tipe_presensi_kegiatan' => $tipePresensiKegiatan,
+                    'keterangan_kegiatan'    => $keteranganKegiatan,
+                    'is_ujian'               => false,
+                    'is_masa_ujian'          => false,
+                    'nama_ujian'             => null,
+                    'ujian_aktif'            => null,
+                    'jadwal_hari_ini'        => $isKegiatan ? $jadwalKegiatanHariIni->values() : [],
+                    'jadwal_ujian'           => [],
+                    'jadwal'                 => [],
+                    'jadwal_mingguan'        => [],
                 ]
             ], 200);
         }
@@ -1458,7 +1518,7 @@ class WaliMuridApiController extends Controller
                 ->filter(fn($item) => $item['is_hari_ini'] === true)
                 ->values();
 
-            if ($jadwalUjianHariIni->isNotEmpty() || !$isLibur) {
+            if (!$isKegiatan && ($jadwalUjianHariIni->isNotEmpty() || !$isLibur)) {
                 $isUjian = true;
             }
         }
@@ -1472,16 +1532,20 @@ class WaliMuridApiController extends Controller
                 'id'       => $j->id,
                 'hari'     => $j->hari,
                 'jam_ke'   => $j->jam_ke ? "Jam Ke-{$j->jam_ke}" : 'Pelajaran',
-                'waktu'    => $j->jam_mulai ? ($j->jam_mulai . ' - ' . $j->jam_selesai . ' WIB') : 'Sesuai Jadwal',
+                'waktu'    => $j->jam_mulai
+                    ? (substr((string) $j->jam_mulai, 0, 5) . ' - ' . substr((string) $j->jam_selesai, 0, 5) . ' WIB')
+                    : 'Sesuai Jadwal',
                 'mapel'    => $j->mataPelajaran->nama_mapel ?? 'Pelajaran',
                 'ustadz'   => $j->ustadz->nama_lengkap ?? 'Ustadz Pengampu',
                 'is_ujian' => false,
             ];
         });
 
-        // Jadwal Hari Ini
+        // Jadwal Hari Ini (Prioritas disamakan dengan getPresensiAnak: Kegiatan/Efektif -> Ujian -> Libur -> KBM Reguler)
         $jadwalHariIni = collect();
-        if ($isUjian) {
+        if ($isKegiatan) {
+            $jadwalHariIni = $jadwalKegiatanHariIni->values();
+        } elseif ($isUjian) {
             $jadwalHariIni = $jadwalUjianHariIni;
         } elseif (!$isLibur) {
             $jadwalHariIni = $jadwals->where('hari', $hariIni)->sortBy(function ($j) {
@@ -1492,11 +1556,15 @@ class WaliMuridApiController extends Controller
                     'id'                   => $j->id,
                     'hari'                 => $j->hari,
                     'jam_ke'               => $j->jam_ke ? "Jam Ke-{$j->jam_ke}" : 'Pelajaran',
-                    'waktu'                => $j->jam_mulai ? ($j->jam_mulai . ' - ' . $j->jam_selesai . ' WIB') : 'Sesuai Jadwal',
+                    'waktu'                => $j->jam_mulai
+                        ? (substr((string) $j->jam_mulai, 0, 5) . ' - ' . substr((string) $j->jam_selesai, 0, 5) . ' WIB')
+                        : 'Sesuai Jadwal',
                     'mapel'                => $j->mataPelajaran->nama_mapel ?? 'Pelajaran',
                     'ustadz'               => $j->ustadz->nama_lengkap ?? 'Ustadz Pengampu',
                     'is_ujian'             => false,
-                    'is_bebas_kbm'         => $checkSesi['is_libur'],
+                    'is_kegiatan'          => false,
+                    'kategori_kegiatan'    => null,
+                    'is_bebas_kbm'         => $checkSesi['is_libur'] === true,
                     'keterangan_bebas_kbm' => $checkSesi['keterangan'],
                 ];
             });
@@ -1510,20 +1578,25 @@ class WaliMuridApiController extends Controller
                     'nama_lengkap' => $murid->nama_lengkap,
                     'nism'         => $murid->nism,
                 ],
-                'ruangan'             => $ruanganAktif->nama_ruangan,
-                'hari_ini'            => $hariIni,
-                'tanggal_hari_ini'    => Carbon::now()->format('d-m-Y'),
-                'tanggal_formatted'   => Carbon::now()->locale('id')->isoFormat('dddd, D MMMM YYYY'),
-                'is_libur'            => $isLibur,
-                'keterangan_libur'    => $keteranganLibur,
-                'is_ujian'            => $isUjian,
-                'is_masa_ujian'       => $isMasaUjian,
-                'nama_ujian'          => $namaUjian,
-                'ujian_aktif'         => $ujianAktifPayload,
-                'jadwal_hari_ini'     => $jadwalHariIni,
-                'jadwal_ujian'        => $jadwalUjianLengkap,
-                'jadwal'              => $jadwalMingguan,
-                'jadwal_mingguan'     => $jadwalMingguan,
+                'ruangan'                => $ruanganAktif->nama_ruangan,
+                'hari_ini'               => $hariIni,
+                'tanggal_hari_ini'       => Carbon::now()->format('d-m-Y'),
+                'tanggal_formatted'      => Carbon::now()->locale('id')->isoFormat('dddd, D MMMM YYYY'),
+                'is_libur'               => $isLibur,
+                'keterangan_libur'       => $keteranganLibur,
+                'is_kegiatan'            => $isKegiatan,
+                'nama_kegiatan'          => $namaKegiatan,
+                'kategori_kegiatan'      => $kategoriKegiatan,
+                'tipe_presensi_kegiatan' => $tipePresensiKegiatan,
+                'keterangan_kegiatan'    => $keteranganKegiatan,
+                'is_ujian'               => $isUjian,
+                'is_masa_ujian'          => $isMasaUjian,
+                'nama_ujian'             => $namaUjian,
+                'ujian_aktif'            => $ujianAktifPayload,
+                'jadwal_hari_ini'        => $jadwalHariIni,
+                'jadwal_ujian'           => $jadwalUjianLengkap,
+                'jadwal'                 => $jadwalMingguan,
+                'jadwal_mingguan'        => $jadwalMingguan,
             ]
         ], 200);
     }

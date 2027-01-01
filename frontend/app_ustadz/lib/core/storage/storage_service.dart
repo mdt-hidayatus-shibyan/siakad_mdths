@@ -10,6 +10,9 @@ class StorageService {
   static const String _keyMenuSizes = 'quick_menu_tile_sizes';
   static const String _keyMenuOrder = 'quick_menu_tile_order';
   static const String _keyPinnedMenus = 'quick_menu_pinned_ids';
+  static const String _keyLastSeenEvaluasiPrefix = 'ikhtibar_eval_last_seen_';
+  static const String _keyLastNotifiedEvaluasiPrefix =
+      'ikhtibar_eval_last_notified_';
 
   static SharedPreferences? _prefs;
   static String? _cachedToken;
@@ -241,5 +244,30 @@ class StorageService {
     _cachedPinnedMenus = null;
     final prefs = await _getPrefs();
     await prefs.remove(_keyPinnedMenus);
+  }
+
+  // --- NOTIFIKASI EVALUASI IKHTIBAR (PER USER) ---
+  static Future<int?> getLastSeenEvaluasiId(int userId) async {
+    final prefs = await _getPrefs();
+    final key = '$_keyLastSeenEvaluasiPrefix$userId';
+    if (!prefs.containsKey(key)) return null;
+    return prefs.getInt(key);
+  }
+
+  static Future<void> saveLastSeenEvaluasiId(int userId, int id) async {
+    final prefs = await _getPrefs();
+    await prefs.setInt('$_keyLastSeenEvaluasiPrefix$userId', id);
+  }
+
+  static Future<int?> getLastNotifiedEvaluasiId(int userId) async {
+    final prefs = await _getPrefs();
+    final key = '$_keyLastNotifiedEvaluasiPrefix$userId';
+    if (!prefs.containsKey(key)) return null;
+    return prefs.getInt(key);
+  }
+
+  static Future<void> saveLastNotifiedEvaluasiId(int userId, int id) async {
+    final prefs = await _getPrefs();
+    await prefs.setInt('$_keyLastNotifiedEvaluasiPrefix$userId', id);
   }
 }

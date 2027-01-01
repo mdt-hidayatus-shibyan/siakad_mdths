@@ -229,6 +229,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1', 'check_mobile_maintenance']
                 Route::delete('/spj/{id}', [PanitiaIkhtibarApiController::class, 'hapusSpj']);
 
                 // Catatan Evaluasi Jalannya Ikhtibar (Pra Acara, Saat Acara, Pasca Acara)
+                Route::get('/evaluasi/notifikasi', [PanitiaIkhtibarApiController::class, 'getEvaluasiNotifikasi']);
                 Route::get('/evaluasi/list', [PanitiaIkhtibarApiController::class, 'getEvaluasiList']);
                 Route::post('/evaluasi/simpan', [PanitiaIkhtibarApiController::class, 'simpanEvaluasi']);
                 Route::post('/evaluasi/update/{id}', [PanitiaIkhtibarApiController::class, 'updateEvaluasi']);

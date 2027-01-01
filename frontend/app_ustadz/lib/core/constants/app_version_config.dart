@@ -41,7 +41,7 @@ class AppVersionConfig {
   // ---------------------------------------------------------------------------
   static const String appTitle = 'Ustadz - MDTHS';
   static const String appSubtitle = 'MDT Hidayatus Shibyan';
-  static const String version = '3.8.1';
+  static const String version = '3.8.2';
   static const String buildNumber = '2027.01.02';
   static const String releaseDate = 'Januari 2027';
   static const String statusBadge = 'Versi Stabil';
@@ -56,6 +56,11 @@ class AppVersionConfig {
   /// Ubah / tambahkan fitur baru di sini:
   static const List<ChangelogEntry> newFeatures = [
     ChangelogEntry(
+      title: 'Notifikasi Evaluasi Panitia Ikhtibar',
+      description:
+          'Pemberitahuan otomatis untuk Panitia Ikhtibar ketika ada evaluasi baru yang perlu diperiksa, sehingga memudahkan pengelolaan dan respons terhadap evaluasi.',
+    ),
+    ChangelogEntry(
       title: 'Mode Tablet',
       description:
           'Tampilan aplikasi kini mendukung mode tablet dengan tata letak yang lebih luas dan responsif, memberikan pengalaman pengguna yang lebih baik pada perangkat layar besar.',
@@ -69,6 +74,11 @@ class AppVersionConfig {
       title: 'Perbaikan Tampilan Presensi di Home Page',
       description:
           'Perbaikan tampilan informasi presensi hari efektif atau kegiatan non KBM',
+    ),
+    ChangelogEntry(
+      title: 'Perbaikan Presensi di hari Jumat Kegiatan Ikhtibar',
+      description:
+          'Presensi Kegiatan Ikhtibar pada hari Jumat kini dapat dilakukan dengan lancar tanpa kendala, memastikan keakuratan data presensi.',
     ),
     ChangelogEntry(
       title: 'Perbaikan Sistem',

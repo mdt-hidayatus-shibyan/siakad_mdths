@@ -54,16 +54,21 @@ class HariLibur extends Model
         $namaHariInggris = Carbon::parse($tanggal)->format('l');
 
         // 1. Libur Rutin Mingguan Hari Jumat
+        // Pengecualian: jika hari Jumat bertepatan dengan Kegiatan Haflatul Ikhtibar (presensi aktif),
+        // maka tidak libur rutin agar presensi murid & ustadz tetap berjalan.
         if ($namaHariInggris === 'Friday') {
-            return [
-                'is_libur'         => true,
-                'keterangan'       => 'Libur Rutin Mingguan (Hari Jumat)',
-                'is_seharian'      => true,
-                'tipe_libur'       => 'Seharian',
-                'jam_ke'           => null,
-                'ruangan_id'       => null,
-                'is_rutin_jumat'   => true
-            ];
+            $eventAktif = KalendarPendidikan::getActiveEventPresensi($tglStr);
+            if (!$eventAktif || !$eventAktif->isKegiatanHaflatulIkhtibar()) {
+                return [
+                    'is_libur'         => true,
+                    'keterangan'       => 'Libur Rutin Mingguan (Hari Jumat)',
+                    'is_seharian'      => true,
+                    'tipe_libur'       => 'Seharian',
+                    'jam_ke'           => null,
+                    'ruangan_id'       => null,
+                    'is_rutin_jumat'   => true
+                ];
+            }
         }
 
         // 2. Query data Hari Libur / Bebas KBM pada tanggal ini
