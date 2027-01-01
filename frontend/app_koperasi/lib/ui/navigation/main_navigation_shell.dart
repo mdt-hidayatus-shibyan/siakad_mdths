@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/utils/haptic_helper.dart';
+import '../../core/utils/responsive_layout.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../providers/pos_provider.dart';
 import '../tabs/akun/akun_tab.dart';
@@ -78,52 +79,210 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     final cs = Theme.of(context).colorScheme;
     final cartQty = context.select<PosProvider, int>((p) => p.totalQty);
 
-    return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _tabs,
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (idx) => navigateToTab(idx),
-        backgroundColor: cs.surfaceContainerLow,
-        indicatorColor: cs.primaryContainer,
-        destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.storefront_outlined),
-            selectedIcon: Icon(Icons.storefront_rounded),
-            label: 'Beranda',
-          ),
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: cartQty > 0,
-              label: Text('$cartQty'),
-              child: const Icon(Icons.point_of_sale_outlined),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isTablet = constraints.maxWidth >= ResponsiveBreakpoints.tablet;
+        final isExtended =
+            constraints.maxWidth >= ResponsiveBreakpoints.extendedRail;
+
+        final bodyStack = IndexedStack(
+          index: _currentIndex,
+          children: _tabs,
+        );
+
+        if (!isTablet) {
+          return Scaffold(
+            body: bodyStack,
+            bottomNavigationBar: NavigationBar(
+              selectedIndex: _currentIndex,
+              onDestinationSelected: (idx) => navigateToTab(idx),
+              backgroundColor: cs.surfaceContainerLow,
+              indicatorColor: cs.primaryContainer,
+              destinations: [
+                const NavigationDestination(
+                  icon: Icon(Icons.storefront_outlined),
+                  selectedIcon: Icon(Icons.storefront_rounded),
+                  label: 'Beranda',
+                ),
+                NavigationDestination(
+                  icon: Badge(
+                    isLabelVisible: cartQty > 0,
+                    label: Text('$cartQty'),
+                    child: const Icon(Icons.point_of_sale_outlined),
+                  ),
+                  selectedIcon: Badge(
+                    isLabelVisible: cartQty > 0,
+                    label: Text('$cartQty'),
+                    child: const Icon(Icons.point_of_sale_rounded),
+                  ),
+                  label: 'Kasir POS',
+                ),
+                const NavigationDestination(
+                  icon: Icon(Icons.receipt_long_outlined),
+                  selectedIcon: Icon(Icons.receipt_long_rounded),
+                  label: 'Transaksi',
+                ),
+                const NavigationDestination(
+                  icon: Icon(Icons.inventory_2_outlined),
+                  selectedIcon: Icon(Icons.inventory_2_rounded),
+                  label: 'Inventaris',
+                ),
+                const NavigationDestination(
+                  icon: Icon(Icons.person_outline_rounded),
+                  selectedIcon: Icon(Icons.person_rounded),
+                  label: 'Akun',
+                ),
+              ],
             ),
-            selectedIcon: Badge(
-              isLabelVisible: cartQty > 0,
-              label: Text('$cartQty'),
-              child: const Icon(Icons.point_of_sale_rounded),
-            ),
-            label: 'Kasir POS',
+          );
+        }
+
+        // Tablet / Wide Layout: NavigationRail on the left
+        return Scaffold(
+          body: Row(
+            children: [
+              Material(
+                color: cs.surfaceContainerLow,
+                child: SafeArea(
+                  right: false,
+                  child: NavigationRail(
+                    selectedIndex: _currentIndex,
+                    onDestinationSelected: (idx) => navigateToTab(idx),
+                    extended: isExtended,
+                    minWidth: 84,
+                    minExtendedWidth: 214,
+                    labelType: isExtended
+                        ? NavigationRailLabelType.none
+                        : NavigationRailLabelType.all,
+                    backgroundColor: cs.surfaceContainerLow,
+                    indicatorColor: cs.primaryContainer,
+                    leading: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        isExtended ? 14 : 8,
+                        12,
+                        isExtended ? 14 : 8,
+                        18,
+                      ),
+                      child: isExtended
+                          ? Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Image.asset(
+                                    'assets/app_koperasi_icon.png',
+                                    width: 40,
+                                    height: 40,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => Container(
+                                      width: 40,
+                                      height: 40,
+                                      decoration: BoxDecoration(
+                                        color: cs.primaryContainer,
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Icon(
+                                        Icons.point_of_sale_rounded,
+                                        color: cs.primary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Text(
+                                      'Koperasi',
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w900,
+                                        height: 1.1,
+                                      ),
+                                    ),
+                                    Text(
+                                      'POS MDTHS',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: cs.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            )
+                          : ClipRRect(
+                              borderRadius: BorderRadius.circular(14),
+                              child: Image.asset(
+                                'assets/app_koperasi_icon.png',
+                                width: 42,
+                                height: 42,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => Container(
+                                  width: 42,
+                                  height: 42,
+                                  decoration: BoxDecoration(
+                                    color: cs.primaryContainer,
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: Icon(
+                                    Icons.point_of_sale_rounded,
+                                    color: cs.primary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                    ),
+                    destinations: [
+                      const NavigationRailDestination(
+                        icon: Icon(Icons.storefront_outlined),
+                        selectedIcon: Icon(Icons.storefront_rounded),
+                        label: Text('Beranda'),
+                      ),
+                      NavigationRailDestination(
+                        icon: Badge(
+                          isLabelVisible: cartQty > 0,
+                          label: Text('$cartQty'),
+                          child: const Icon(Icons.point_of_sale_outlined),
+                        ),
+                        selectedIcon: Badge(
+                          isLabelVisible: cartQty > 0,
+                          label: Text('$cartQty'),
+                          child: const Icon(Icons.point_of_sale_rounded),
+                        ),
+                        label: const Text('Kasir POS'),
+                      ),
+                      const NavigationRailDestination(
+                        icon: Icon(Icons.receipt_long_outlined),
+                        selectedIcon: Icon(Icons.receipt_long_rounded),
+                        label: Text('Transaksi'),
+                      ),
+                      const NavigationRailDestination(
+                        icon: Icon(Icons.inventory_2_outlined),
+                        selectedIcon: Icon(Icons.inventory_2_rounded),
+                        label: Text('Inventaris'),
+                      ),
+                      const NavigationRailDestination(
+                        icon: Icon(Icons.person_outline_rounded),
+                        selectedIcon: Icon(Icons.person_rounded),
+                        label: Text('Akun'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              VerticalDivider(
+                thickness: 1,
+                width: 1,
+                color: cs.outlineVariant.withValues(alpha: 0.45),
+              ),
+              Expanded(child: bodyStack),
+            ],
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long_rounded),
-            label: 'Transaksi',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.inventory_2_outlined),
-            selectedIcon: Icon(Icons.inventory_2_rounded),
-            label: 'Inventaris',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.person_outline_rounded),
-            selectedIcon: Icon(Icons.person_rounded),
-            label: 'Akun',
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

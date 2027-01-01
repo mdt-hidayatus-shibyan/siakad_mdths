@@ -1,7 +1,7 @@
 class ApiConstants {
   ApiConstants._();
 
-  static const String appSource = 'app_koperasi';
+  static const String appSource = 'Koperasi - MDTHS';
 
   // Backend API URL
   // static const String defaultBaseUrl = 'http://127.0.0.1:8000/api';

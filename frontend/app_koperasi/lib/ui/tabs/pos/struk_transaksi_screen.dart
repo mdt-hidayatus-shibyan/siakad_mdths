@@ -5,6 +5,7 @@ import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 import '../../../core/utils/currency_helper.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/penjualan_koperasi_model.dart';
 import '../../../providers/printer_provider.dart';
 import '../../widgets/glass_card.dart';
@@ -156,10 +157,12 @@ class StrukTransaksiScreen extends StatelessWidget {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          Center(
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final hPad = ResponsiveLayout.horizontalPadding(constraints.maxWidth);
+          final isTwoCol = constraints.maxWidth >= 760;
+
+          final statusHeader = Center(
             child: Column(
               children: [
                 Container(
@@ -197,9 +200,9 @@ class StrukTransaksiScreen extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 18),
-          GlassCard(
+          );
+
+          final receiptCard = GlassCard(
             padding: const EdgeInsets.all(18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -326,67 +329,121 @@ class StrukTransaksiScreen extends StatelessWidget {
                 ],
               ],
             ),
-          ),
-          const SizedBox(height: 18),
-          FilledButton.icon(
-            onPressed: printer.isPrinting
-                ? null
-                : () async {
-                    HapticHelper.light();
-                    if (!printer.isConnected) {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const PengaturanPrinterScreen(),
-                        ),
-                      );
-                      return;
-                    }
-                    final ok = await printer.printNota(nota);
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          ok
-                              ? 'Struk berhasil dicetak ke ${printer.connectedName}.'
-                              : 'Gagal mencetak struk. Periksa koneksi printer.',
-                        ),
-                        behavior: SnackBarBehavior.floating,
+          );
+
+          final actionButtons = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FilledButton.icon(
+                onPressed: printer.isPrinting
+                    ? null
+                    : () async {
+                        HapticHelper.light();
+                        if (!printer.isConnected) {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const PengaturanPrinterScreen(),
+                            ),
+                          );
+                          return;
+                        }
+                        final ok = await printer.printNota(nota);
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              ok
+                                  ? 'Struk berhasil dicetak ke ${printer.connectedName}.'
+                                  : 'Gagal mencetak struk. Periksa koneksi printer.',
+                            ),
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      },
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(50),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                ),
+                icon: const Icon(Icons.print_rounded),
+                label: Text(
+                  printer.isConnected
+                      ? 'Cetak Struk Thermal (${printer.paperSizeMm}mm)'
+                      : 'Hubungkan Printer Bluetooth',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () => _printPdf(context),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                ),
+                icon: const Icon(Icons.picture_as_pdf_outlined),
+                label: const Text('Cetak / Bagikan Struk PDF'),
+              ),
+              const SizedBox(height: 10),
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Selesai & Kembali ke Kasir'),
+              ),
+            ],
+          );
+
+          if (isTwoCol) {
+            return SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(hPad, 16, hPad, 32),
+              child: ResponsiveCenter(
+                maxWidth: 960,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 6, child: receiptCard),
+                    const SizedBox(width: 24),
+                    Expanded(
+                      flex: 5,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          GlassCard(
+                            padding: const EdgeInsets.all(20),
+                            child: statusHeader,
+                          ),
+                          const SizedBox(height: 16),
+                          actionButtons,
+                        ],
                       ),
-                    );
-                  },
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(50),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            icon: const Icon(Icons.print_rounded),
-            label: Text(
-              printer.isConnected
-                  ? 'Cetak Struk Thermal (${printer.paperSizeMm}mm)'
-                  : 'Hubungkan Printer Bluetooth',
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ),
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: () => _printPdf(context),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(48),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
+            );
+          }
+
+          return ListView(
+            padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 32),
+            children: [
+              ResponsiveCenter(
+                maxWidth: 560,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    statusHeader,
+                    const SizedBox(height: 18),
+                    receiptCard,
+                    const SizedBox(height: 18),
+                    actionButtons,
+                  ],
+                ),
               ),
-            ),
-            icon: const Icon(Icons.picture_as_pdf_outlined),
-            label: const Text('Cetak / Bagikan Struk PDF'),
-          ),
-          const SizedBox(height: 10),
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Selesai & Kembali ke Kasir'),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }

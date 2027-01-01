@@ -102,11 +102,9 @@ class _SplashScreenState extends State<SplashScreen>
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  width: 104,
-                  height: 104,
-                  padding: const EdgeInsets.all(16),
+                  width: 112,
+                  height: 112,
                   decoration: BoxDecoration(
-                    color: cs.primaryContainer,
                     borderRadius: BorderRadius.circular(28),
                     boxShadow: [
                       BoxShadow(
@@ -116,13 +114,22 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                     ],
                   ),
+                  clipBehavior: Clip.antiAlias,
                   child: Image.asset(
-                    'assets/logo_mdt.png',
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) => Icon(
-                      Icons.point_of_sale_rounded,
-                      size: 48,
-                      color: cs.primary,
+                    'assets/app_koperasi_icon.png',
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => Container(
+                      padding: const EdgeInsets.all(16),
+                      color: cs.primaryContainer,
+                      child: Image.asset(
+                        'assets/logo_mdt.png',
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => Icon(
+                          Icons.point_of_sale_rounded,
+                          size: 48,
+                          color: cs.primary,
+                        ),
+                      ),
                     ),
                   ),
                 ),

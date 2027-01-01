@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/utils/currency_helper.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/penjualan_koperasi_model.dart';
 import '../../../providers/dashboard_provider.dart';
 import '../../../providers/transaksi_provider.dart';
@@ -10,15 +11,38 @@ import '../../widgets/shimmer_loading.dart';
 import '../../widgets/status_badge_chip.dart';
 import '../pos/struk_transaksi_screen.dart';
 
-class DetailTransaksiScreen extends StatefulWidget {
+class DetailTransaksiScreen extends StatelessWidget {
   final int transaksiId;
   const DetailTransaksiScreen({super.key, required this.transaksiId});
 
   @override
-  State<DetailTransaksiScreen> createState() => _DetailTransaksiScreenState();
+  Widget build(BuildContext context) {
+    return DetailTransaksiPanel(
+      transaksiId: transaksiId,
+      embedded: false,
+    );
+  }
 }
 
-class _DetailTransaksiScreenState extends State<DetailTransaksiScreen> {
+/// Detail Nota widget that works both as a standalone Scaffold screen
+/// and as an embedded right-side detail pane on tablet master-detail views.
+class DetailTransaksiPanel extends StatefulWidget {
+  final int transaksiId;
+  final bool embedded;
+  final VoidCallback? onDataChanged;
+
+  const DetailTransaksiPanel({
+    super.key,
+    required this.transaksiId,
+    this.embedded = false,
+    this.onDataChanged,
+  });
+
+  @override
+  State<DetailTransaksiPanel> createState() => _DetailTransaksiPanelState();
+}
+
+class _DetailTransaksiPanelState extends State<DetailTransaksiPanel> {
   PenjualanKoperasiModel? _nota;
   bool _loading = true;
 
@@ -26,6 +50,14 @@ class _DetailTransaksiScreenState extends State<DetailTransaksiScreen> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant DetailTransaksiPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.transaksiId != widget.transaksiId) {
+      _load();
+    }
   }
 
   Future<void> _load() async {
@@ -83,6 +115,7 @@ class _DetailTransaksiScreenState extends State<DetailTransaksiScreen> {
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
+                  runSpacing: 6,
                   children: [
                     for (final m in [
                       ('Tunai', 'Tunai'),
@@ -141,6 +174,7 @@ class _DetailTransaksiScreenState extends State<DetailTransaksiScreen> {
                               context,
                             ).showSnackBar(SnackBar(content: Text(msg)));
                             context.read<DashboardProvider>().fetchDashboard();
+                            widget.onDataChanged?.call();
                             _load();
                           } else {
                             if (!mounted) return;
@@ -221,6 +255,7 @@ class _DetailTransaksiScreenState extends State<DetailTransaksiScreen> {
                   context,
                 ).showSnackBar(SnackBar(content: Text(msg)));
                 context.read<DashboardProvider>().fetchDashboard();
+                widget.onDataChanged?.call();
                 _load();
               }
             },
@@ -231,10 +266,276 @@ class _DetailTransaksiScreenState extends State<DetailTransaksiScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildSummaryCard(
+    BuildContext context,
+    PenjualanKoperasiModel nota,
+    ColorScheme cs,
+  ) {
+    return GlassCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  nota.namaPelanggan,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              StatusBadgeChip(
+                label: nota.isDibatalkan
+                    ? 'Dibatalkan'
+                    : (nota.isLunas ? 'Lunas' : 'Piutang'),
+                tone: nota.isDibatalkan
+                    ? BadgeTone.danger
+                    : (nota.isLunas ? BadgeTone.success : BadgeTone.warning),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '${nota.jenisPelanggan} • ${nota.tanggalFormatted} • Kasir: ${nota.petugasNama}',
+            style: TextStyle(
+              fontSize: 12,
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+          const Divider(height: 20),
+          _kv('Metode Pembayaran', nota.metodeLabel),
+          _kv('Subtotal', CurrencyHelper.formatRupiah(nota.subtotal)),
+          if (nota.diskon > 0)
+            _kv('Diskon', '-${CurrencyHelper.formatRupiah(nota.diskon)}'),
+          _kv(
+            'Total Akhir',
+            CurrencyHelper.formatRupiah(nota.totalAkhir),
+            bold: true,
+          ),
+          _kv(
+            'Estimasi Laba Kotor',
+            CurrencyHelper.formatRupiah(nota.labaKotor),
+          ),
+          if (nota.catatan != null && nota.catatan!.isNotEmpty)
+            _kv('Catatan', nota.catatan!),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildItemsAndActions(
+    BuildContext context,
+    PenjualanKoperasiModel nota,
+    ColorScheme cs,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Rincian Item (${nota.details.length})',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 8),
+        ...nota.details.map(
+          (d) => Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: GlassCard(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          d.namaItem,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        CurrencyHelper.formatRupiah(d.subtotal),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${d.kodeItem} • ${d.jumlah} ${d.satuan} x ${CurrencyHelper.formatRupiah(d.hargaJual)}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ),
+                  if (d.rincianPaket.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: cs.surfaceContainerHighest.withValues(
+                          alpha: 0.5,
+                        ),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Komponen Paket:',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          ...d.rincianPaket.map(
+                            (k) => Text(
+                              '• ${k['nama_produk']} (${k['total_qty_keluar']} ${k['satuan']})',
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (nota.isPiutang) ...[
+          FilledButton.icon(
+            onPressed: _showLunasiSheet,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+            ),
+            icon: const Icon(Icons.payments_rounded),
+            label: const Text('Lunasi Piutang Sekarang'),
+          ),
+          const SizedBox(height: 10),
+        ],
+        if (!nota.isDibatalkan)
+          OutlinedButton.icon(
+            onPressed: _showBatalDialog,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: cs.error,
+              side: BorderSide(color: cs.error),
+              minimumSize: const Size.fromHeight(48),
+            ),
+            icon: const Icon(Icons.cancel_outlined),
+            label: const Text('Batalkan / Void Transaksi'),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final nota = _nota;
+
+    if (_loading) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: ShimmerLoadingList(count: 4),
+      );
+    }
+    if (nota == null) {
+      return const Center(child: Text('Nota tidak ditemukan.'));
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final hPad = ResponsiveLayout.horizontalPadding(constraints.maxWidth);
+        final isTwoCol = !widget.embedded && constraints.maxWidth >= 780;
+
+        if (isTwoCol) {
+          return SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 32),
+            child: ResponsiveCenter(
+              maxWidth: 1040,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 5,
+                    child: _buildSummaryCard(context, nota, cs),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    flex: 6,
+                    child: _buildItemsAndActions(context, nota, cs),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        return ListView(
+          padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 32),
+          children: [
+            ResponsiveCenter(
+              maxWidth: 760,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.embedded) ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            nota.nomorNota,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w900),
+                          ),
+                        ),
+                        FilledButton.tonalIcon(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    StrukTransaksiScreen(nota: nota),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.print_rounded, size: 18),
+                          label: const Text('Cetak Struk'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  _buildSummaryCard(context, nota, cs),
+                  const SizedBox(height: 14),
+                  _buildItemsAndActions(context, nota, cs),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final nota = _nota;
+    if (widget.embedded) {
+      return _buildBody(context);
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -258,173 +559,7 @@ class _DetailTransaksiScreenState extends State<DetailTransaksiScreen> {
             ),
         ],
       ),
-      body: _loading
-          ? const Padding(
-              padding: EdgeInsets.all(16),
-              child: ShimmerLoadingList(count: 4),
-            )
-          : nota == null
-          ? const Center(child: Text('Nota tidak ditemukan.'))
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-              children: [
-                GlassCard(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            nota.namaPelanggan,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          StatusBadgeChip(
-                            label: nota.isDibatalkan
-                                ? 'Dibatalkan'
-                                : (nota.isLunas ? 'Lunas' : 'Piutang'),
-                            tone: nota.isDibatalkan
-                                ? BadgeTone.danger
-                                : (nota.isLunas
-                                      ? BadgeTone.success
-                                      : BadgeTone.warning),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '${nota.jenisPelanggan} • ${nota.tanggalFormatted} • Kasir: ${nota.petugasNama}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: cs.onSurfaceVariant,
-                        ),
-                      ),
-                      const Divider(height: 20),
-                      _kv('Metode Pembayaran', nota.metodeLabel),
-                      _kv('Subtotal', CurrencyHelper.formatRupiah(nota.subtotal)),
-                      if (nota.diskon > 0)
-                        _kv('Diskon', '-${CurrencyHelper.formatRupiah(nota.diskon)}'),
-                      _kv(
-                        'Total Akhir',
-                        CurrencyHelper.formatRupiah(nota.totalAkhir),
-                        bold: true,
-                      ),
-                      _kv(
-                        'Estimasi Laba Kotor',
-                        CurrencyHelper.formatRupiah(nota.labaKotor),
-                      ),
-                      if (nota.catatan != null && nota.catatan!.isNotEmpty)
-                        _kv('Catatan', nota.catatan!),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  'Rincian Item (${nota.details.length})',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                ...nota.details.map(
-                  (d) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: GlassCard(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  d.namaItem,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              Text(
-                                CurrencyHelper.formatRupiah(d.subtotal),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            '${d.kodeItem} • ${d.jumlah} ${d.satuan} x ${CurrencyHelper.formatRupiah(d.hargaJual)}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: cs.onSurfaceVariant,
-                            ),
-                          ),
-                          if (d.rincianPaket.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: cs.surfaceContainerHighest.withValues(
-                                  alpha: 0.5,
-                                ),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Komponen Paket:',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  ...d.rincianPaket.map(
-                                    (k) => Text(
-                                      '• ${k['nama_produk']} (${k['total_qty_keluar']} ${k['satuan']})',
-                                      style: const TextStyle(fontSize: 11),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                if (nota.isPiutang) ...[
-                  FilledButton.icon(
-                    onPressed: _showLunasiSheet,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(48),
-                    ),
-                    icon: const Icon(Icons.payments_rounded),
-                    label: const Text('Lunasi Piutang Sekarang'),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                if (!nota.isDibatalkan)
-                  OutlinedButton.icon(
-                    onPressed: _showBatalDialog,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: cs.error,
-                      side: BorderSide(color: cs.error),
-                      minimumSize: const Size.fromHeight(48),
-                    ),
-                    icon: const Icon(Icons.cancel_outlined),
-                    label: const Text('Batalkan / Void Transaksi'),
-                  ),
-              ],
-            ),
+      body: _buildBody(context),
     );
   }
 

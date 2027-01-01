@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../../core/utils/currency_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/produk_koperasi_model.dart';
 import '../../../providers/produk_provider.dart';
 import '../pos/barcode_scanner_screen.dart';
@@ -120,10 +121,12 @@ class _FormProdukScreenState extends State<FormProdukScreen> {
           style: const TextStyle(fontWeight: FontWeight.w800),
         ),
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
+      body: ResponsiveCenter(
+        maxWidth: 760,
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
           children: [
             DropdownButtonFormField<int>(
               initialValue: _kategoriId,
@@ -285,6 +288,7 @@ class _FormProdukScreenState extends State<FormProdukScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

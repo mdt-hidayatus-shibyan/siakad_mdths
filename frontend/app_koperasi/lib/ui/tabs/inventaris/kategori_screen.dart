@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/kategori_produk_model.dart';
 import '../../../providers/pos_provider.dart';
 import '../../../providers/produk_provider.dart';
@@ -269,189 +270,210 @@ class _KategoriScreenState extends State<KategoriScreen> {
         icon: const Icon(Icons.add_rounded),
         label: const Text('Kategori Baru'),
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-            child: TextField(
-              controller: _searchCtrl,
-              onChanged: (v) => setState(() => _query = v),
-              decoration: InputDecoration(
-                hintText: 'Cari nama kategori...',
-                prefixIcon: const Icon(Icons.search_rounded),
-                isDense: true,
-                suffixIcon: _query.isNotEmpty
-                    ? IconButton(
-                        onPressed: () {
-                          _searchCtrl.clear();
-                          setState(() => _query = '');
-                        },
-                        icon: const Icon(Icons.close_rounded),
-                      )
-                    : null,
-              ),
-            ),
-          ),
-          Expanded(
-            child: prov.isLoading && prov.kategoris.isEmpty
-                ? const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: ShimmerLoadingList(count: 5),
-                  )
-                : list.isEmpty
-                ? const EmptyStateView(
-                    icon: Icons.category_outlined,
-                    title: 'Belum Ada Kategori',
-                    description:
-                        'Tekan tombol "Kategori Baru" untuk menambahkan kelompok produk koperasi.',
-                  )
-                : RefreshIndicator(
-                    onRefresh: prov.fetchKategoris,
-                    child: ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
-                      itemCount: list.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (ctx, i) {
-                        final k = list[i];
-                        return GlassCard(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 42,
-                                    height: 42,
-                                    decoration: BoxDecoration(
-                                      color: k.isActive
-                                          ? cs.primaryContainer
-                                          : cs.surfaceContainerHighest,
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                    child: Icon(
-                                      Icons.category_rounded,
-                                      color: k.isActive
-                                          ? cs.primary
-                                          : cs.onSurfaceVariant,
-                                      size: 20,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final hPad = ResponsiveLayout.horizontalPadding(constraints.maxWidth);
+          final effectiveWidth = constraints.maxWidth.clamp(0.0, 1160.0);
+          final columns = ResponsiveLayout.gridColumns(
+            effectiveWidth - hPad * 2,
+            minCardWidth: 340,
+            maxColumns: 3,
+          );
+
+          return ResponsiveCenter(
+            maxWidth: 1160,
+            child: Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(hPad, 4, hPad, 10),
+                  child: TextField(
+                    controller: _searchCtrl,
+                    onChanged: (v) => setState(() => _query = v),
+                    decoration: InputDecoration(
+                      hintText: 'Cari nama kategori...',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      isDense: true,
+                      suffixIcon: _query.isNotEmpty
+                          ? IconButton(
+                              onPressed: () {
+                                _searchCtrl.clear();
+                                setState(() => _query = '');
+                              },
+                              icon: const Icon(Icons.close_rounded),
+                            )
+                          : null,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: prov.isLoading && prov.kategoris.isEmpty
+                      ? Padding(
+                          padding: EdgeInsets.all(hPad),
+                          child: const ShimmerLoadingList(count: 5),
+                        )
+                      : list.isEmpty
+                      ? const EmptyStateView(
+                          icon: Icons.category_outlined,
+                          title: 'Belum Ada Kategori',
+                          description:
+                              'Tekan tombol "Kategori Baru" untuk menambahkan kelompok produk koperasi.',
+                        )
+                      : RefreshIndicator(
+                          onRefresh: prov.fetchKategoris,
+                          child: ResponsiveMultiColumnList(
+                            columns: columns,
+                            padding: EdgeInsets.fromLTRB(hPad, 4, hPad, 88),
+                            itemCount: list.length,
+                            itemBuilder: (ctx, i) {
+                              final k = list[i];
+                              return GlassCard(
+                                padding: const EdgeInsets.all(14),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
                                       children: [
-                                        Text(
-                                          k.namaKategori,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w800,
-                                            fontSize: 14.5,
+                                        Container(
+                                          width: 42,
+                                          height: 42,
+                                          decoration: BoxDecoration(
+                                            color: k.isActive
+                                                ? cs.primaryContainer
+                                                : cs.surfaceContainerHighest,
+                                            borderRadius: BorderRadius.circular(
+                                              14,
+                                            ),
+                                          ),
+                                          child: Icon(
+                                            Icons.category_rounded,
+                                            color: k.isActive
+                                                ? cs.primary
+                                                : cs.onSurfaceVariant,
+                                            size: 20,
                                           ),
                                         ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          k.keterangan?.isNotEmpty == true
-                                              ? k.keterangan!
-                                              : 'Slug: ${k.slug}',
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 11.5,
-                                            color: cs.onSurfaceVariant,
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                k.namaKategori,
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w800,
+                                                  fontSize: 14.5,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                k.keterangan?.isNotEmpty == true
+                                                    ? k.keterangan!
+                                                    : 'Slug: ${k.slug}',
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  color: cs.onSurfaceVariant,
+                                                ),
+                                              ),
+                                            ],
                                           ),
+                                        ),
+                                        Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.end,
+                                          children: [
+                                            StatusBadgeChip(
+                                              label: k.isActive
+                                                  ? 'Aktif'
+                                                  : 'Nonaktif',
+                                              tone: k.isActive
+                                                  ? BadgeTone.success
+                                                  : BadgeTone.neutral,
+                                              fontSize: 10,
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              '${k.produksCount} produk',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: cs.onSurfaceVariant,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ],
                                     ),
-                                  ),
-                                  Column(
-                                    crossAxisAlignment: CrossAxisAlignment.end,
-                                    children: [
-                                      StatusBadgeChip(
-                                        label: k.isActive
-                                            ? 'Aktif'
-                                            : 'Nonaktif',
-                                        tone: k.isActive
-                                            ? BadgeTone.success
-                                            : BadgeTone.neutral,
-                                        fontSize: 10,
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        '${k.produksCount} produk',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
-                                          color: cs.onSurfaceVariant,
+                                    const SizedBox(height: 10),
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 6,
+                                      children: [
+                                        ActionChip(
+                                          avatar: const Icon(
+                                            Icons.edit_outlined,
+                                            size: 16,
+                                          ),
+                                          label: const Text('Edit'),
+                                          onPressed: () =>
+                                              _showFormSheet(kategori: k),
                                         ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 6,
-                                children: [
-                                  ActionChip(
-                                    avatar: const Icon(
-                                      Icons.edit_outlined,
-                                      size: 16,
+                                        ActionChip(
+                                          avatar: Icon(
+                                            k.isActive
+                                                ? Icons.visibility_off_outlined
+                                                : Icons.visibility_outlined,
+                                            size: 16,
+                                          ),
+                                          label: Text(
+                                            k.isActive
+                                                ? 'Nonaktifkan'
+                                                : 'Aktifkan',
+                                          ),
+                                          onPressed: () async {
+                                            HapticHelper.light();
+                                            final msg = await prov
+                                                .toggleKategoriStatus(k.id);
+                                            if (!context.mounted) return;
+                                            if (msg != null) {
+                                              context
+                                                  .read<PosProvider>()
+                                                  .fetchKatalog();
+                                              ScaffoldMessenger.of(
+                                                context,
+                                              ).showSnackBar(
+                                                SnackBar(content: Text(msg)),
+                                              );
+                                            }
+                                          },
+                                        ),
+                                        ActionChip(
+                                          avatar: Icon(
+                                            Icons.delete_outline_rounded,
+                                            size: 16,
+                                            color: cs.error,
+                                          ),
+                                          label: Text(
+                                            'Hapus',
+                                            style: TextStyle(color: cs.error),
+                                          ),
+                                          onPressed: () => _confirmDelete(k),
+                                        ),
+                                      ],
                                     ),
-                                    label: const Text('Edit'),
-                                    onPressed: () => _showFormSheet(kategori: k),
-                                  ),
-                                  ActionChip(
-                                    avatar: Icon(
-                                      k.isActive
-                                          ? Icons.visibility_off_outlined
-                                          : Icons.visibility_outlined,
-                                      size: 16,
-                                    ),
-                                    label: Text(
-                                      k.isActive ? 'Nonaktifkan' : 'Aktifkan',
-                                    ),
-                                    onPressed: () async {
-                                      HapticHelper.light();
-                                      final msg = await prov
-                                          .toggleKategoriStatus(k.id);
-                                      if (!context.mounted) return;
-                                      if (msg != null) {
-                                        context
-                                            .read<PosProvider>()
-                                            .fetchKatalog();
-                                        ScaffoldMessenger.of(
-                                          context,
-                                        ).showSnackBar(
-                                          SnackBar(content: Text(msg)),
-                                        );
-                                      }
-                                    },
-                                  ),
-                                  ActionChip(
-                                    avatar: Icon(
-                                      Icons.delete_outline_rounded,
-                                      size: 16,
-                                      color: cs.error,
-                                    ),
-                                    label: Text(
-                                      'Hapus',
-                                      style: TextStyle(color: cs.error),
-                                    ),
-                                    onPressed: () => _confirmDelete(k),
-                                  ),
-                                ],
-                              ),
-                            ],
+                                  ],
+                                ),
+                              );
+                            },
                           ),
-                        );
-                      },
-                    ),
-                  ),
-          ),
-        ],
+                        ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

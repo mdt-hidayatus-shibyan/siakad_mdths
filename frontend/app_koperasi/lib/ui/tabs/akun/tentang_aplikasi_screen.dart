@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_version_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/glass_card.dart';
 
@@ -47,9 +48,11 @@ class _TentangAplikasiScreenState extends State<TentangAplikasiScreen> {
           physics: const AlwaysScrollableScrollPhysics(
             parent: BouncingScrollPhysics(),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+          child: ResponsiveCenter(
+            maxWidth: 820,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
               // 1. HERO HEADER: Logo, Nama Aplikasi & Badge Versi Aktif
               GlassCard(
                 padding: const EdgeInsets.symmetric(
@@ -65,17 +68,10 @@ class _TentangAplikasiScreenState extends State<TentangAplikasiScreen> {
                     children: [
                       // Logo container
                       Container(
-                        width: 80,
-                        height: 80,
+                        width: 84,
+                        height: 84,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(22),
-                          color: isDark
-                              ? const Color(0xFF1B231B)
-                              : Colors.white,
-                          border: Border.all(
-                            color: primaryColor.withValues(alpha: 0.35),
-                            width: 2.5,
-                          ),
                           boxShadow: [
                             BoxShadow(
                               color: primaryColor.withValues(
@@ -86,17 +82,18 @@ class _TentangAplikasiScreenState extends State<TentangAplikasiScreen> {
                             ),
                           ],
                         ),
-                        child: ClipOval(
-                          child: Padding(
+                        clipBehavior: Clip.antiAlias,
+                        child: Image.asset(
+                          'assets/app_koperasi_icon.png',
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Container(
+                            color: isDark
+                                ? const Color(0xFF1B231B)
+                                : Colors.white,
                             padding: const EdgeInsets.all(8),
                             child: Image.asset(
                               'assets/logo_mdt.png',
                               fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => Icon(
-                                Icons.school_rounded,
-                                size: 36,
-                                color: primaryColor,
-                              ),
                             ),
                           ),
                         ),
@@ -549,6 +546,7 @@ class _TentangAplikasiScreenState extends State<TentangAplikasiScreen> {
                 ),
               ),
             ],
+          ),
           ),
         ),
       ),

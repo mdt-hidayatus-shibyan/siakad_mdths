@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/utils/currency_helper.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/pembelian_koperasi_model.dart';
 import '../../../providers/dashboard_provider.dart';
 import '../../../providers/pembelian_provider.dart';
@@ -363,224 +364,273 @@ class _DetailPembelianScreenState extends State<DetailPembelianScreen> {
             )
           : pb == null
           ? const Center(child: Text('Faktur kulakan tidak ditemukan.'))
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
-                children: [
-                  GlassCard(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                pb.supplier,
-                                style: const TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                            StatusBadgeChip(
-                              label: pb.isDibatalkan
-                                  ? 'Dibatalkan'
-                                  : (pb.isHutang ? 'Hutang Tempo' : 'Lunas'),
-                              tone: pb.isDibatalkan
-                                  ? BadgeTone.danger
-                                  : (pb.isHutang
-                                        ? BadgeTone.warning
-                                        : BadgeTone.success),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '${pb.nomorFaktur} • ${pb.tanggalFormatted}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: cs.onSurfaceVariant,
-                          ),
-                        ),
-                        const Divider(height: 20),
-                        if (pb.nomorFakturSupplier != null &&
-                            pb.nomorFakturSupplier!.isNotEmpty)
-                          _kv('No. Faktur Supplier', pb.nomorFakturSupplier!),
-                        _kv('Petugas Input', pb.petugasNama),
-                        _kv('Metode Bayar', pb.metodeLabel),
-                        if (pb.tanggalJatuhTempo != null &&
-                            pb.tanggalJatuhTempo!.isNotEmpty)
-                          _kv('Jatuh Tempo', pb.tanggalJatuhTempo!),
-                        if (pb.tanggalPelunasan != null)
-                          _kv(
-                            'Dilunasi Pada',
-                            '${pb.tanggalPelunasan} (${pb.petugasPelunasanNama ?? "-"})',
-                          ),
-                        const Divider(height: 18),
-                        _kv(
-                          'Subtotal Barang',
-                          CurrencyHelper.formatRupiah(pb.totalNominal),
-                        ),
-                        if (pb.ongkir > 0)
-                          _kv('Ongkir', CurrencyHelper.formatRupiah(pb.ongkir)),
-                        if (pb.diskon > 0)
-                          _kv(
-                            'Diskon Grosir',
-                            '-${CurrencyHelper.formatRupiah(pb.diskon)}',
-                          ),
-                        _kv(
-                          'Grand Total',
-                          CurrencyHelper.formatRupiah(pb.grandTotal),
-                          bold: true,
-                        ),
-                        _kv(
-                          'Sudah Dibayar',
-                          CurrencyHelper.formatRupiah(pb.nominalBayar),
-                        ),
-                        if (pb.sisaHutang > 0)
-                          _kv(
-                            'Sisa Hutang',
-                            CurrencyHelper.formatRupiah(pb.sisaHutang),
-                            bold: true,
-                            valueColor: const Color(0xFFB45309),
-                          ),
-                        if (pb.catatan != null && pb.catatan!.isNotEmpty) ...[
-                          const Divider(height: 16),
-                          _kv('Catatan', pb.catatan!),
-                        ],
-                      ],
-                    ),
-                  ),
-                  if (pb.fotoFakturUrl != null) ...[
-                    const SizedBox(height: 14),
-                    GlassCard(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                final hPad = ResponsiveLayout.horizontalPadding(
+                  constraints.maxWidth,
+                );
+                final isTwoCol = constraints.maxWidth >= 800;
+
+                final infoCard = GlassCard(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Bukti Foto Faktur Supplier',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 13.5,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          GestureDetector(
-                            onTap: () => _previewFoto(pb.fotoFakturUrl!),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(14),
-                              child: CachedNetworkImage(
-                                imageUrl: pb.fotoFakturUrl!,
-                                height: 180,
-                                width: double.infinity,
-                                fit: BoxFit.cover,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 14),
-                  Text(
-                    'Rincian Barang (${pb.details.length})',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  ...pb.details.map(
-                    (d) => Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: GlassCard(
-                        padding: const EdgeInsets.all(14),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    d.namaProduk,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  Text(
-                                    '${d.kodeProduk} • ${d.jumlah} ${d.satuan} x ${CurrencyHelper.formatRupiah(d.hargaBeliSatuan)}',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: cs.onSurfaceVariant,
-                                    ),
-                                  ),
-                                  Text(
-                                    'Patokan Harga Jual: ${CurrencyHelper.formatRupiah(d.hargaJualSatuan)}',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: cs.primary,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Text(
-                              CurrencyHelper.formatRupiah(d.subtotal),
+                          Expanded(
+                            child: Text(
+                              pb.supplier,
                               style: const TextStyle(
+                                fontSize: 17,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
+                          ),
+                          StatusBadgeChip(
+                            label: pb.isDibatalkan
+                                ? 'Dibatalkan'
+                                : (pb.isHutang ? 'Hutang Tempo' : 'Lunas'),
+                            tone: pb.isDibatalkan
+                                ? BadgeTone.danger
+                                : (pb.isHutang
+                                      ? BadgeTone.warning
+                                      : BadgeTone.success),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${pb.nomorFaktur} • ${pb.tanggalFormatted}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                      const Divider(height: 20),
+                      if (pb.nomorFakturSupplier != null &&
+                          pb.nomorFakturSupplier!.isNotEmpty)
+                        _kv('No. Faktur Supplier', pb.nomorFakturSupplier!),
+                      _kv('Petugas Input', pb.petugasNama),
+                      _kv('Metode Bayar', pb.metodeLabel),
+                      if (pb.tanggalJatuhTempo != null &&
+                          pb.tanggalJatuhTempo!.isNotEmpty)
+                        _kv('Jatuh Tempo', pb.tanggalJatuhTempo!),
+                      if (pb.tanggalPelunasan != null)
+                        _kv(
+                          'Dilunasi Pada',
+                          '${pb.tanggalPelunasan} (${pb.petugasPelunasanNama ?? "-"})',
+                        ),
+                      const Divider(height: 18),
+                      _kv(
+                        'Subtotal Barang',
+                        CurrencyHelper.formatRupiah(pb.totalNominal),
+                      ),
+                      if (pb.ongkir > 0)
+                        _kv('Ongkir', CurrencyHelper.formatRupiah(pb.ongkir)),
+                      if (pb.diskon > 0)
+                        _kv(
+                          'Diskon Grosir',
+                          '-${CurrencyHelper.formatRupiah(pb.diskon)}',
+                        ),
+                      _kv(
+                        'Grand Total',
+                        CurrencyHelper.formatRupiah(pb.grandTotal),
+                        bold: true,
+                      ),
+                      _kv(
+                        'Sudah Dibayar',
+                        CurrencyHelper.formatRupiah(pb.nominalBayar),
+                      ),
+                      if (pb.sisaHutang > 0)
+                        _kv(
+                          'Sisa Hutang',
+                          CurrencyHelper.formatRupiah(pb.sisaHutang),
+                          bold: true,
+                          valueColor: const Color(0xFFB45309),
+                        ),
+                      if (pb.catatan != null && pb.catatan!.isNotEmpty) ...[
+                        const Divider(height: 16),
+                        _kv('Catatan', pb.catatan!),
+                      ],
+                    ],
+                  ),
+                );
+
+                final fotoCard = pb.fotoFakturUrl == null
+                    ? null
+                    : GlassCard(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Bukti Foto Faktur Supplier',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13.5,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            GestureDetector(
+                              onTap: () => _previewFoto(pb.fotoFakturUrl!),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(14),
+                                child: CachedNetworkImage(
+                                  imageUrl: pb.fotoFakturUrl!,
+                                  height: 180,
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                            ),
                           ],
+                        ),
+                      );
+
+                final itemsAndActions = Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Rincian Barang (${pb.details.length})',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    ...pb.details.map(
+                      (d) => Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: GlassCard(
+                          padding: const EdgeInsets.all(14),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      d.namaProduk,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    Text(
+                                      '${d.kodeProduk} • ${d.jumlah} ${d.satuan} x ${CurrencyHelper.formatRupiah(d.hargaBeliSatuan)}',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: cs.onSurfaceVariant,
+                                      ),
+                                    ),
+                                    Text(
+                                      'Patokan Harga Jual: ${CurrencyHelper.formatRupiah(d.hargaJualSatuan)}',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: cs.primary,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Text(
+                                CurrencyHelper.formatRupiah(d.subtotal),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  if (pb.isHutang) ...[
-                    FilledButton.icon(
-                      onPressed: _showLunasiSheet,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48),
+                    const SizedBox(height: 16),
+                    if (pb.isHutang) ...[
+                      FilledButton.icon(
+                        onPressed: _showLunasiSheet,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(48),
+                        ),
+                        icon: const Icon(Icons.payments_rounded),
+                        label: const Text('Lunasi Hutang Supplier'),
                       ),
-                      icon: const Icon(Icons.payments_rounded),
-                      label: const Text('Lunasi Hutang Supplier'),
+                      const SizedBox(height: 10),
+                    ],
+                    if (!pb.isDibatalkan) ...[
+                      FilledButton.tonalIcon(
+                        onPressed: _openEdit,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(48),
+                        ),
+                        icon: const Icon(Icons.edit_rounded),
+                        label: const Text('Edit Faktur Kulakan'),
+                      ),
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: _showBatalDialog,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: cs.error,
+                          side: BorderSide(color: cs.error),
+                          minimumSize: const Size.fromHeight(48),
+                        ),
+                        icon: const Icon(Icons.cancel_outlined),
+                        label: const Text('Batalkan / Void Faktur'),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                    TextButton.icon(
+                      onPressed: _showDeleteDialog,
+                      style: TextButton.styleFrom(foregroundColor: cs.error),
+                      icon: const Icon(Icons.delete_forever_outlined),
+                      label: const Text('Hapus Permanen Faktur'),
                     ),
-                    const SizedBox(height: 10),
                   ],
-                  if (!pb.isDibatalkan) ...[
-                    FilledButton.tonalIcon(
-                      onPressed: _openEdit,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48),
-                      ),
-                      icon: const Icon(Icons.edit_rounded),
-                      label: const Text('Edit Faktur Kulakan'),
+                );
+
+                return RefreshIndicator(
+                  onRefresh: _load,
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 36),
+                    child: ResponsiveCenter(
+                      maxWidth: isTwoCol ? 1080 : 760,
+                      child: isTwoCol
+                          ? Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  flex: 5,
+                                  child: Column(
+                                    children: [
+                                      infoCard,
+                                      if (fotoCard != null) ...[
+                                        const SizedBox(height: 14),
+                                        fotoCard,
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 18),
+                                Expanded(flex: 6, child: itemsAndActions),
+                              ],
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                infoCard,
+                                if (fotoCard != null) ...[
+                                  const SizedBox(height: 14),
+                                  fotoCard,
+                                ],
+                                const SizedBox(height: 14),
+                                itemsAndActions,
+                              ],
+                            ),
                     ),
-                    const SizedBox(height: 10),
-                    OutlinedButton.icon(
-                      onPressed: _showBatalDialog,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: cs.error,
-                        side: BorderSide(color: cs.error),
-                        minimumSize: const Size.fromHeight(48),
-                      ),
-                      icon: const Icon(Icons.cancel_outlined),
-                      label: const Text('Batalkan / Void Faktur'),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  TextButton.icon(
-                    onPressed: _showDeleteDialog,
-                    style: TextButton.styleFrom(foregroundColor: cs.error),
-                    icon: const Icon(Icons.delete_forever_outlined),
-                    label: const Text('Hapus Permanen Faktur'),
                   ),
-                ],
-              ),
+                );
+              },
             ),
     );
   }

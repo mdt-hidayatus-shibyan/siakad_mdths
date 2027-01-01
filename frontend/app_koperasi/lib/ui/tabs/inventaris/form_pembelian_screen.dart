@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../core/utils/currency_helper.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/pembelian_koperasi_model.dart';
 import '../../../data/models/produk_koperasi_model.dart';
 import '../../../providers/dashboard_provider.dart';
@@ -545,10 +546,12 @@ class _FormPembelianScreenState extends State<FormPembelianScreen> {
           style: const TextStyle(fontWeight: FontWeight.w800),
         ),
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
+      body: ResponsiveCenter(
+        maxWidth: 860,
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
           children: [
             // 1. Informasi Supplier & Faktur
             GlassCard(
@@ -964,6 +967,7 @@ class _FormPembelianScreenState extends State<FormPembelianScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

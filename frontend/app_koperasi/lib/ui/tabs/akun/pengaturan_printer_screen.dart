@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../providers/printer_provider.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/status_badge_chip.dart';
@@ -39,10 +40,12 @@ class _PengaturanPrinterScreenState extends State<PengaturanPrinterScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          GlassCard(
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final hPad = ResponsiveLayout.horizontalPadding(constraints.maxWidth);
+          final isTwoCol = constraints.maxWidth >= 760;
+
+          final statusCard = GlassCard(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -71,7 +74,7 @@ class _PengaturanPrinterScreenState extends State<PengaturanPrinterScreen> {
                 Text(
                   printer.connectedName != null
                       ? '${printer.connectedName} (${printer.connectedMac})'
-                      : 'Pilih printer thermal Bluetooth yang sudah paired di HP.',
+                      : 'Pilih printer thermal Bluetooth yang sudah paired di perangkat.',
                   style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
                 ),
                 const SizedBox(height: 14),
@@ -98,7 +101,10 @@ class _PengaturanPrinterScreenState extends State<PengaturanPrinterScreen> {
                   contentPadding: EdgeInsets.zero,
                   title: const Text(
                     'Auto-Print Setelah Checkout',
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   value: printer.autoPrint,
                   onChanged: printer.setAutoPrint,
@@ -136,61 +142,103 @@ class _PengaturanPrinterScreenState extends State<PengaturanPrinterScreen> {
                   ),
               ],
             ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Perangkat Bluetooth Terpasang (Paired)',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 8),
-          if (printer.statusMessage != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Text(
-                printer.statusMessage!,
-                style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+          );
+
+          final pairedSection = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Perangkat Bluetooth Terpasang (Paired)',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-            ),
-          if (printer.isScanning)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: CircularProgressIndicator(),
-              ),
-            )
-          else
-            ...printer.pairedDevices.map(
-              (dev) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: GlassCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 6,
-                  ),
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.print_outlined),
-                    title: Text(
-                      dev.name,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+              const SizedBox(height: 8),
+              if (printer.statusMessage != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(
+                    printer.statusMessage!,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: cs.onSurfaceVariant,
                     ),
-                    subtitle: Text(dev.macAdress),
-                    trailing: FilledButton.tonal(
-                      onPressed: () => printer.connectDevice(dev),
-                      child: Text(
-                        printer.connectedMac == dev.macAdress &&
-                                printer.isConnected
-                            ? 'Aktif'
-                            : 'Hubungkan',
+                  ),
+                ),
+              if (printer.isScanning)
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: CircularProgressIndicator(),
+                  ),
+                )
+              else
+                ...printer.pairedDevices.map(
+                  (dev) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: GlassCard(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 6,
+                      ),
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.print_outlined),
+                        title: Text(
+                          dev.name,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Text(dev.macAdress),
+                        trailing: FilledButton.tonal(
+                          onPressed: () => printer.connectDevice(dev),
+                          child: Text(
+                            printer.connectedMac == dev.macAdress &&
+                                    printer.isConnected
+                                ? 'Aktif'
+                                : 'Hubungkan',
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
+            ],
+          );
+
+          if (isTwoCol) {
+            return SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 32),
+              child: ResponsiveCenter(
+                maxWidth: 1040,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 5, child: statusCard),
+                    const SizedBox(width: 18),
+                    Expanded(flex: 6, child: pairedSection),
+                  ],
+                ),
               ),
-            ),
-        ],
+            );
+          }
+
+          return ListView(
+            padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 32),
+            children: [
+              ResponsiveCenter(
+                maxWidth: 640,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    statusCard,
+                    const SizedBox(height: 16),
+                    pairedSection,
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

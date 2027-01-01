@@ -1334,12 +1334,14 @@ class AuthController extends Controller
         $user = $request->user();
         if ($user) {
             $appSource = $request->header('X-App-Source');
-            if (in_array($appSource, ['app_murid', 'app_sekretaris', 'app_ustadz'], true)) {
+            if (in_array($appSource, ['app_murid', 'app_sekretaris', 'app_ustadz', 'app_koperasi'], true)) {
                 $platform = $appSource;
             } elseif ($user->hasRole('wali-murid') && !$user->ustadz) {
                 $platform = 'app_murid';
             } elseif ($user->hasRole('sekretaris') && !$user->ustadz) {
                 $platform = 'app_sekretaris';
+            } elseif ($user->hasRole('petugas-koperasi') && !$user->ustadz) {
+                $platform = 'app_koperasi';
             } else {
                 $platform = 'app_ustadz';
             }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/utils/currency_helper.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../data/models/pembelian_koperasi_model.dart';
 import '../../../providers/pembelian_provider.dart';
 import '../../widgets/empty_state.dart';
@@ -145,221 +146,259 @@ class _PembelianScreenState extends State<PembelianScreen> {
         icon: const Icon(Icons.add_shopping_cart_rounded),
         label: const Text('Kulakan Baru'),
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: GlassCard(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Kulakan Bulan Ini',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: cs.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          CurrencyHelper.formatCompact(
-                            prov.totalBelanjaBulanIni,
-                          ),
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: cs.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: GlassCard(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Hutang Supplier (${prov.countHutangSupplier})',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: cs.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          CurrencyHelper.formatCompact(prov.totalHutangSupplier),
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFFF59E0B),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final maxWidth = constraints.maxWidth;
+          final hPad = ResponsiveLayout.horizontalPadding(maxWidth);
+          final isWide = maxWidth >= 740;
+          final effectiveWidth = maxWidth.clamp(0.0, 1200.0);
+          final columns = ResponsiveLayout.gridColumns(
+            effectiveWidth - hPad * 2,
+            minCardWidth: 360,
+            maxColumns: 3,
+          );
+
+          final searchField = TextField(
+            controller: _searchCtrl,
+            textInputAction: TextInputAction.search,
+            onSubmitted: prov.setSearch,
+            decoration: InputDecoration(
+              hintText: 'Cari supplier, no. faktur internal/supplier...',
+              prefixIcon: const Icon(Icons.search_rounded),
+              isDense: true,
+              suffixIcon: _searchCtrl.text.isNotEmpty
+                  ? IconButton(
+                      onPressed: () {
+                        _searchCtrl.clear();
+                        prov.setSearch('');
+                      },
+                      icon: const Icon(Icons.close_rounded),
+                    )
+                  : null,
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-            child: TextField(
-              controller: _searchCtrl,
-              textInputAction: TextInputAction.search,
-              onSubmitted: prov.setSearch,
-              decoration: InputDecoration(
-                hintText: 'Cari supplier, no. faktur internal/supplier...',
-                prefixIcon: const Icon(Icons.search_rounded),
-                isDense: true,
-                suffixIcon: _searchCtrl.text.isNotEmpty
-                    ? IconButton(
-                        onPressed: () {
-                          _searchCtrl.clear();
-                          prov.setSearch('');
-                        },
-                        icon: const Icon(Icons.close_rounded),
-                      )
-                    : null,
+          );
+
+          final filterBar = SegmentedTabBar(
+            margin: EdgeInsets.zero,
+            items: const [
+              SegmentedTabItem(
+                activeIcon: Icons.local_shipping_rounded,
+                inactiveIcon: Icons.local_shipping_outlined,
+                label: 'Semua',
               ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-            child: SegmentedTabBar(
-              margin: EdgeInsets.zero,
-              items: const [
-                SegmentedTabItem(
-                  activeIcon: Icons.local_shipping_rounded,
-                  inactiveIcon: Icons.local_shipping_outlined,
-                  label: 'Semua',
+              SegmentedTabItem(
+                activeIcon: Icons.schedule_rounded,
+                inactiveIcon: Icons.schedule_outlined,
+                label: 'Hutang',
+              ),
+              SegmentedTabItem(
+                activeIcon: Icons.cancel_rounded,
+                inactiveIcon: Icons.cancel_outlined,
+                label: 'Batal',
+              ),
+            ],
+            selectedIndex: prov.filterTab,
+            onTabChanged: (idx) {
+              HapticHelper.segmentTick();
+              prov.setFilterTab(idx);
+            },
+          );
+
+          return ResponsiveCenter(
+            maxWidth: 1200,
+            child: Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(hPad, 4, hPad, 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: GlassCard(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Kulakan Bulan Ini',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                CurrencyHelper.formatCompact(
+                                  prov.totalBelanjaBulanIni,
+                                ),
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                  color: cs.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: GlassCard(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Hutang Supplier (${prov.countHutangSupplier})',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                CurrencyHelper.formatCompact(
+                                  prov.totalHutangSupplier,
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFFF59E0B),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                SegmentedTabItem(
-                  activeIcon: Icons.schedule_rounded,
-                  inactiveIcon: Icons.schedule_outlined,
-                  label: 'Hutang',
-                ),
-                SegmentedTabItem(
-                  activeIcon: Icons.cancel_rounded,
-                  inactiveIcon: Icons.cancel_outlined,
-                  label: 'Batal',
-                ),
-              ],
-              selectedIndex: prov.filterTab,
-              onTabChanged: (idx) {
-                HapticHelper.segmentTick();
-                prov.setFilterTab(idx);
-              },
-            ),
-          ),
-          Expanded(
-            child: prov.isLoading && prov.items.isEmpty
-                ? const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: ShimmerLoadingList(count: 4),
+                if (isWide)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 10),
+                    child: Row(
+                      children: [
+                        Expanded(flex: 5, child: searchField),
+                        const SizedBox(width: 12),
+                        SizedBox(width: 340, child: filterBar),
+                      ],
+                    ),
                   )
-                : prov.items.isEmpty
-                ? const EmptyStateView(
-                    icon: Icons.local_shipping_outlined,
-                    title: 'Belum Ada Faktur Kulakan',
-                    description:
-                        'Tekan tombol "Kulakan Baru" untuk mencatat pembelian dari supplier.',
-                  )
-                : RefreshIndicator(
-                    onRefresh: prov.fetchList,
-                    child: ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
-                      itemCount: prov.items.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (ctx, i) {
-                        final pb = prov.items[i];
-                        return InkWell(
-                          onTap: () => _openDetail(pb.id),
-                          borderRadius: BorderRadius.circular(20),
-                          child: GlassCard(
-                            padding: const EdgeInsets.all(14),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        pb.supplier,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 14,
-                                        ),
-                                      ),
-                                    ),
-                                    StatusBadgeChip(
-                                      label: pb.isDibatalkan
-                                          ? 'Batal'
-                                          : (pb.isHutang
-                                                ? 'Hutang Tempo'
-                                                : 'Lunas'),
-                                      tone: pb.isDibatalkan
-                                          ? BadgeTone.danger
-                                          : (pb.isHutang
-                                                ? BadgeTone.warning
-                                                : BadgeTone.success),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${pb.nomorFaktur} • ${pb.tanggalFormatted}',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    color: cs.onSurfaceVariant,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${pb.totalItem} item • ${CurrencyHelper.formatRupiah(pb.grandTotal)} • ${pb.metodeLabel}',
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                if (pb.isHutang) ...[
-                                  const SizedBox(height: 8),
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
+                else ...[
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 10),
+                    child: searchField,
+                  ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 10),
+                    child: filterBar,
+                  ),
+                ],
+                Expanded(
+                  child: prov.isLoading && prov.items.isEmpty
+                      ? Padding(
+                          padding: EdgeInsets.all(hPad),
+                          child: const ShimmerLoadingList(count: 4),
+                        )
+                      : prov.items.isEmpty
+                      ? const EmptyStateView(
+                          icon: Icons.local_shipping_outlined,
+                          title: 'Belum Ada Faktur Kulakan',
+                          description:
+                              'Tekan tombol "Kulakan Baru" untuk mencatat pembelian dari supplier.',
+                        )
+                      : RefreshIndicator(
+                          onRefresh: prov.fetchList,
+                          child: ResponsiveMultiColumnList(
+                            columns: columns,
+                            padding: EdgeInsets.fromLTRB(hPad, 4, hPad, 88),
+                            itemCount: prov.items.length,
+                            itemBuilder: (ctx, i) {
+                              final pb = prov.items[i];
+                              return InkWell(
+                                onTap: () => _openDetail(pb.id),
+                                borderRadius: BorderRadius.circular(20),
+                                child: GlassCard(
+                                  padding: const EdgeInsets.all(14),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              pb.supplier,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                          ),
+                                          StatusBadgeChip(
+                                            label: pb.isDibatalkan
+                                                ? 'Batal'
+                                                : (pb.isHutang
+                                                      ? 'Hutang Tempo'
+                                                      : 'Lunas'),
+                                            tone: pb.isDibatalkan
+                                                ? BadgeTone.danger
+                                                : (pb.isHutang
+                                                      ? BadgeTone.warning
+                                                      : BadgeTone.success),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 4),
                                       Text(
-                                        'Sisa: ${CurrencyHelper.formatRupiah(pb.sisaHutang)}',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                          color: Color(0xFFB45309),
+                                        '${pb.nomorFaktur} • ${pb.tanggalFormatted}',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: cs.onSurfaceVariant,
                                         ),
                                       ),
-                                      FilledButton.tonal(
-                                        onPressed: () => _lunasiSupplier(pb),
-                                        child: const Text('Lunasi'),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        '${pb.totalItem} item • ${CurrencyHelper.formatRupiah(pb.grandTotal)} • ${pb.metodeLabel}',
+                                        style: const TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                       ),
+                                      if (pb.isHutang) ...[
+                                        const SizedBox(height: 8),
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Text(
+                                              'Sisa: ${CurrencyHelper.formatRupiah(pb.sisaHutang)}',
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                                color: Color(0xFFB45309),
+                                              ),
+                                            ),
+                                            FilledButton.tonal(
+                                              onPressed: () =>
+                                                  _lunasiSupplier(pb),
+                                              child: const Text('Lunasi'),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
                                     ],
                                   ),
-                                ],
-                              ],
-                            ),
+                                ),
+                              );
+                            },
                           ),
-                        );
-                      },
-                    ),
-                  ),
-          ),
-        ],
+                        ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

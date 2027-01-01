@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../core/utils/session_helper.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/printer_provider.dart';
@@ -128,6 +129,226 @@ class AkunTab extends StatelessWidget {
     final printer = context.watch<PrinterProvider>();
     final cs = Theme.of(context).colorScheme;
 
+    final profileCard = GlassCard(
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        children: [
+          AppAvatar(
+            imageUrl: user?.photo,
+            name: user?.name ?? 'Petugas Koperasi',
+            radius: 30,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  user?.name ?? 'Petugas Koperasi',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${user?.username ?? '-'} • ${user?.email ?? '-'}',
+                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children:
+                      (user?.roles.isNotEmpty == true
+                              ? user!.roles
+                              : ['petugas-koperasi'])
+                          .map(
+                            (r) => StatusBadgeChip(
+                              label: r.replaceAll('-', ' ').toUpperCase(),
+                              tone: r == 'petugas-koperasi'
+                                  ? BadgeTone.success
+                                  : BadgeTone.info,
+                              fontSize: 10,
+                            ),
+                          )
+                          .toList(),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final managementCard = GlassCard(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        children: [
+          ListTile(
+            leading: const Icon(Icons.print_rounded),
+            title: const Text('Printer Thermal Bluetooth'),
+            subtitle: Text(
+              printer.isConnected
+                  ? 'Terhubung: ${printer.connectedName} (${printer.paperSizeMm}mm)'
+                  : 'Belum terhubung',
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const PengaturanPrinterScreen(),
+                ),
+              );
+            },
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.bar_chart_rounded),
+            title: const Text('Laporan Laba Rugi & HPP'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const LaporanKoperasiScreen(),
+                ),
+              );
+            },
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.lock_reset_rounded),
+            title: const Text('Ubah Kata Sandi'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => _showChangePasswordDialog(context),
+          ),
+        ],
+      ),
+    );
+
+    final themeCard = GlassCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Tampilan & Tema (M3 Expressive)',
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+          ),
+          const SizedBox(height: 10),
+          SegmentedButton<ThemeMode>(
+            segments: const [
+              ButtonSegment(
+                value: ThemeMode.light,
+                icon: Icon(Icons.light_mode_outlined, size: 16),
+                label: Text('Terang'),
+              ),
+              ButtonSegment(
+                value: ThemeMode.dark,
+                icon: Icon(Icons.dark_mode_outlined, size: 16),
+                label: Text('Gelap'),
+              ),
+              ButtonSegment(
+                value: ThemeMode.system,
+                icon: Icon(Icons.brightness_auto_outlined, size: 16),
+                label: Text('Sistem'),
+              ),
+            ],
+            selected: {themeProv.themeMode},
+            onSelectionChanged: (s) {
+              HapticHelper.segmentTick();
+              themeProv.setThemeMode(s.first);
+            },
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: AppColors.presets.map((preset) {
+              final selected = themeProv.colorPresetKey == preset.key;
+              return GestureDetector(
+                onTap: () {
+                  HapticHelper.light();
+                  themeProv.setColorPreset(preset.key);
+                },
+                child: Tooltip(
+                  message: preset.name,
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: preset.previewColor,
+                      shape: BoxShape.circle,
+                      border: selected
+                          ? Border.all(color: cs.onSurface, width: 2.5)
+                          : null,
+                    ),
+                    child: selected
+                        ? const Icon(
+                            Icons.check_rounded,
+                            color: Colors.white,
+                            size: 18,
+                          )
+                        : null,
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+
+    final supportCard = GlassCard(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        children: [
+          ListTile(
+            leading: const Icon(Icons.support_agent_rounded),
+            title: const Text('Hubungi Admin & Bantuan'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const HubungiAdminScreen()),
+              );
+            },
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.info_outline_rounded),
+            title: const Text('Tentang Aplikasi'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const TentangAplikasiScreen(),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+
+    final logoutButton = FilledButton.icon(
+      onPressed: () => _handleLogout(context),
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.roseDanger,
+        foregroundColor: Colors.white,
+        minimumSize: const Size.fromHeight(50),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      ),
+      icon: const Icon(Icons.logout_rounded),
+      label: const Text(
+        'Keluar Akun',
+        style: TextStyle(fontWeight: FontWeight.w800),
+      ),
+    );
+
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -135,241 +356,73 @@ class AkunTab extends StatelessWidget {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          GlassCard(
-            padding: const EdgeInsets.all(18),
-            child: Row(
-              children: [
-                AppAvatar(
-                  imageUrl: user?.photo,
-                  name: user?.name ?? 'Petugas Koperasi',
-                  radius: 30,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        user?.name ?? 'Petugas Koperasi',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 16,
-                        ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final hPad = ResponsiveLayout.horizontalPadding(constraints.maxWidth);
+          final isTwoCol = constraints.maxWidth >= 740;
+
+          if (isTwoCol) {
+            return SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 32),
+              child: ResponsiveCenter(
+                maxWidth: 1080,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          profileCard,
+                          const SizedBox(height: 14),
+                          managementCard,
+                          const SizedBox(height: 18),
+                          logoutButton,
+                        ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${user?.username ?? '-'} • ${user?.email ?? '-'}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: cs.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        children: (user?.roles.isNotEmpty == true
-                                ? user!.roles
-                                : ['petugas-koperasi'])
-                            .map(
-                              (r) => StatusBadgeChip(
-                                label: r.replaceAll('-', ' ').toUpperCase(),
-                                tone: r == 'petugas-koperasi'
-                                    ? BadgeTone.success
-                                    : BadgeTone.info,
-                                fontSize: 10,
-                              ),
-                            )
-                            .toList(),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          GlassCard(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.print_rounded),
-                  title: const Text('Printer Thermal Bluetooth'),
-                  subtitle: Text(
-                    printer.isConnected
-                        ? 'Terhubung: ${printer.connectedName} (${printer.paperSizeMm}mm)'
-                        : 'Belum terhubung',
-                  ),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const PengaturanPrinterScreen(),
-                      ),
-                    );
-                  },
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.bar_chart_rounded),
-                  title: const Text('Laporan Laba Rugi & HPP'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const LaporanKoperasiScreen(),
-                      ),
-                    );
-                  },
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.lock_reset_rounded),
-                  title: const Text('Ubah Kata Sandi'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => _showChangePasswordDialog(context),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          // Tema & Warna Aksen (Seragam app_ustadz)
-          GlassCard(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Tampilan & Tema (M3 Expressive)',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
-                ),
-                const SizedBox(height: 10),
-                SegmentedButton<ThemeMode>(
-                  segments: const [
-                    ButtonSegment(
-                      value: ThemeMode.light,
-                      icon: Icon(Icons.light_mode_outlined, size: 16),
-                      label: Text('Terang'),
                     ),
-                    ButtonSegment(
-                      value: ThemeMode.dark,
-                      icon: Icon(Icons.dark_mode_outlined, size: 16),
-                      label: Text('AMOLED'),
-                    ),
-                    ButtonSegment(
-                      value: ThemeMode.system,
-                      icon: Icon(Icons.brightness_auto_outlined, size: 16),
-                      label: Text('Sistem'),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      flex: 5,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          themeCard,
+                          const SizedBox(height: 14),
+                          supportCard,
+                        ],
+                      ),
                     ),
                   ],
-                  selected: {themeProv.themeMode},
-                  onSelectionChanged: (s) {
-                    HapticHelper.segmentTick();
-                    themeProv.setThemeMode(s.first);
-                  },
                 ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  height: 36,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: AppColors.presets.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (_, i) {
-                      final preset = AppColors.presets[i];
-                      final selected = themeProv.colorPresetKey == preset.key;
-                      return GestureDetector(
-                        onTap: () {
-                          HapticHelper.light();
-                          themeProv.setColorPreset(preset.key);
-                        },
-                        child: Container(
-                          width: 34,
-                          height: 34,
-                          decoration: BoxDecoration(
-                            color: preset.previewColor,
-                            shape: BoxShape.circle,
-                            border: selected
-                                ? Border.all(
-                                    color: cs.onSurface,
-                                    width: 2.5,
-                                  )
-                                : null,
-                          ),
-                          child: selected
-                              ? const Icon(
-                                  Icons.check_rounded,
-                                  color: Colors.white,
-                                  size: 18,
-                                )
-                              : null,
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          GlassCard(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.support_agent_rounded),
-                  title: const Text('Hubungi Admin & Bantuan'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const HubungiAdminScreen(),
-                      ),
-                    );
-                  },
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.info_outline_rounded),
-                  title: const Text('Tentang Aplikasi'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const TentangAplikasiScreen(),
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-          FilledButton.icon(
-            onPressed: () => _handleLogout(context),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.roseDanger,
-              foregroundColor: Colors.white,
-              minimumSize: const Size.fromHeight(50),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
               ),
-            ),
-            icon: const Icon(Icons.logout_rounded),
-            label: const Text(
-              'Keluar Akun',
-              style: TextStyle(fontWeight: FontWeight.w800),
-            ),
-          ),
-        ],
+            );
+          }
+
+          return ListView(
+            padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 32),
+            children: [
+              ResponsiveCenter(
+                maxWidth: 640,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    profileCard,
+                    const SizedBox(height: 16),
+                    managementCard,
+                    const SizedBox(height: 14),
+                    themeCard,
+                    const SizedBox(height: 14),
+                    supportCard,
+                    const SizedBox(height: 18),
+                    logoutButton,
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
