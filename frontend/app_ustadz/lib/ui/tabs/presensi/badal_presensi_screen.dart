@@ -458,10 +458,12 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            'Alasan Penggantian Guru',
-                            style: TextStyle(
+                            item.isEvent
+                                ? 'Alasan Badal Hari Efektif / Kegiatan'
+                                : 'Alasan Penggantian Guru',
+                            style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),
@@ -490,16 +492,22 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                         children: [
                           Row(
                             children: [
-                              Text(
-                                item.mapel,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
+                              Expanded(
+                                child: Text(
+                                  item.mapel,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               const SizedBox(width: 6),
                               Text(
-                                '• ${item.jam}',
+                                item.isEvent
+                                    ? '• Sesi ${item.sesi ?? item.jamKe}'
+                                    : '• ${item.jam}',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: isDark
@@ -511,7 +519,7 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Guru Pengampu: ${item.guruPengampu}',
+                            '${item.isEvent ? "Wali Ruangan" : "Guru Pengampu"}: ${item.guruPengampu}',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
@@ -534,10 +542,12 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Pilihan Status Guru Utama
-                    const Text(
-                      'Status Kehadiran Guru Utama:',
-                      style: TextStyle(
+                    // Pilihan Status Guru Utama / Wali Ruangan
+                    Text(
+                      item.isEvent
+                          ? 'Status Kehadiran Wali Ruangan:'
+                          : 'Status Kehadiran Guru Utama:',
+                      style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                       ),
@@ -546,7 +556,10 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: ['Izin', 'Sakit', 'Alpha', 'Kosong'].map((st) {
+                      children: (item.isEvent
+                              ? ['Izin', 'Sakit', 'Alpha']
+                              : ['Izin', 'Sakit', 'Alpha', 'Kosong'])
+                          .map((st) {
                         final isSel = selectedStatus == st;
                         return ChoiceChip(
                           label: Text(st),
@@ -659,17 +672,37 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                             await ResponsiveLayout.openFormScreen<bool>(
                               context,
                               maxWidth: 620,
-                              builder: (_) => FormPresensiScreen(
-                                jadwalId: item.jadwalId,
-                                mapel: item.mapel,
-                                ruangan: ruanganName,
-                                jam: item.jam,
-                                tanggal: badal.selectedDate,
-                                isBadal: true,
-                                guruUtama: item.guruPengampu,
-                                statusUstadz: selectedStatus,
-                                alasanBadal: alasanText,
-                              ),
+                              builder: (_) => item.isEvent
+                                  ? FormPresensiScreen(
+                                      isEvent: true,
+                                      kalendarId: item.kalendarPendidikanId,
+                                      ruanganId:
+                                          item.ruanganId ??
+                                          badal.selectedRuangan?.id,
+                                      sesi: item.sesi ?? item.jamKe,
+                                      mapel: item.mapel,
+                                      ruangan: ruanganName,
+                                      jam:
+                                          'Sesi ${item.sesi ?? item.jamKe} • ${item.jam}',
+                                      tanggal: badal.selectedDate,
+                                      isBadal: true,
+                                      guruUtama: item.guruPengampu,
+                                      statusUstadz: selectedStatus,
+                                      alasanBadal: alasanText,
+                                      sudahAbsen: item.sudahAbsenMurid,
+                                    )
+                                  : FormPresensiScreen(
+                                      jadwalId: item.jadwalId,
+                                      mapel: item.mapel,
+                                      ruangan: ruanganName,
+                                      jam: item.jam,
+                                      tanggal: badal.selectedDate,
+                                      isBadal: true,
+                                      guruUtama: item.guruPengampu,
+                                      statusUstadz: selectedStatus,
+                                      alasanBadal: alasanText,
+                                      sudahAbsen: item.sudahAbsenMurid,
+                                    ),
                             );
                         if (updated == true && mounted) {
                           badal.fetchJadwalRuangan();
@@ -1236,13 +1269,81 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                 ),
               ),
             ] else ...[
+              if (badal.isEvent && badal.eventInfo != null) ...[
+                Container(
+                  margin: const EdgeInsets.only(bottom: 14),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? AppColors.primaryContainerDark.withValues(alpha: 0.3)
+                        : AppColors.primaryContainerLight.withValues(alpha: 0.6),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: isDark
+                          ? AppColors.primaryDark.withValues(alpha: 0.4)
+                          : AppColors.primaryLight.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? AppColors.primaryDark.withValues(alpha: 0.25)
+                              : AppColors.primaryLight.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: AppIcon(
+                          icon: HugeIcons.strokeRoundedParty,
+                          size: 22,
+                          color: isDark
+                              ? AppColors.primaryDark
+                              : AppColors.primaryLight,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              badal.eventInfo!.namaKegiatan,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: isDark
+                                    ? AppColors.onPrimaryContainerDark
+                                    : AppColors.onPrimaryContainerLight,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${badal.eventInfo!.kategori} • ${badal.eventInfo!.tipePresensi == 'multi_sesi' ? 'Multi Sesi (${badal.eventInfo!.sesiList.join(", ")})' : 'Hari Efektif Kegiatan'}',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: isDark
+                                    ? AppColors.primaryDark
+                                    : AppColors.primaryLight,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Row(
                     children: [
                       AppIcon(
-                        icon: HugeIcons.strokeRoundedTimeManagement,
+                        icon: badal.isEvent
+                            ? HugeIcons.strokeRoundedParty
+                            : HugeIcons.strokeRoundedTimeManagement,
                         size: 18,
                         color: isDark
                             ? AppColors.primaryDark
@@ -1250,7 +1351,9 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'Jadwal Pelajaran (${badal.jadwalList.length} Sesi)',
+                        badal.isEvent
+                            ? 'Sesi Hari Efektif / Kegiatan (${badal.jadwalList.length} Sesi)'
+                            : 'Jadwal Pelajaran (${badal.jadwalList.length} Sesi)',
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
@@ -1288,7 +1391,9 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: AppIcon(
-                              icon: HugeIcons.strokeRoundedBook02,
+                              icon: item.isEvent
+                                  ? HugeIcons.strokeRoundedParty
+                                  : HugeIcons.strokeRoundedBook02,
                               size: 20,
                               color: isDark
                                   ? AppColors.primaryDark
@@ -1300,12 +1405,46 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  item.mapel,
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        item.mapel,
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                    if (item.isEvent) ...[
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: (isDark
+                                                  ? AppColors.primaryDark
+                                                  : AppColors.primaryLight)
+                                              .withValues(alpha: 0.14),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          'Sesi ${item.sesi ?? item.jamKe}',
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.bold,
+                                            color: isDark
+                                                ? AppColors.primaryDark
+                                                : AppColors.primaryLight,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
                                 const SizedBox(height: 2),
                                 Row(
@@ -1348,7 +1487,9 @@ class _BadalPresensiScreenState extends State<BadalPresensiScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Guru Pengampu:',
+                                  item.isEvent
+                                      ? 'Wali Ruangan:'
+                                      : 'Guru Pengampu:',
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: isDark

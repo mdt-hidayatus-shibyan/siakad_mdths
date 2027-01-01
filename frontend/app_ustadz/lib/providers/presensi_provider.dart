@@ -121,6 +121,7 @@ class PresensiProvider extends ChangeNotifier {
     String sesi, [
     DateTime? customDate,
     bool clearDefaultStatus = false,
+    bool isBadal = false,
   ]) async {
     _isLoading = true;
     _errorMessage = null;
@@ -134,6 +135,7 @@ class PresensiProvider extends ChangeNotifier {
         ruanganId: ruanganId,
         tanggal: dateStr,
         sesi: sesi,
+        isBadal: isBadal,
       );
       if (clearDefaultStatus) {
         for (final murid in _muridList) {
@@ -220,6 +222,9 @@ class PresensiProvider extends ChangeNotifier {
     required int ruanganId,
     required String sesi,
     DateTime? customDate,
+    bool isBadal = false,
+    String? statusUstadz,
+    String? alasanBadal,
   }) async {
     _isSaving = true;
     notifyListeners();
@@ -233,6 +238,9 @@ class PresensiProvider extends ChangeNotifier {
         tanggal: dateStr,
         sesi: sesi,
         items: _muridList,
+        isBadal: isBadal,
+        statusUstadz: statusUstadz,
+        alasanBadal: alasanBadal,
       );
       if (success) {
         HapticHelper.confirmSuccess();

@@ -92,6 +92,7 @@ class PresensiRepository {
     required int ruanganId,
     required String tanggal,
     required String sesi,
+    bool isBadal = false,
   }) async {
     try {
       final response = await _client.dio.get(
@@ -101,6 +102,7 @@ class PresensiRepository {
           'ruangan_id': ruanganId,
           'tanggal': tanggal,
           'sesi': sesi,
+          if (isBadal) 'is_badal': 1,
         },
       );
       if (response.statusCode == 200 && response.data['success'] == true) {
@@ -125,15 +127,27 @@ class PresensiRepository {
     required String tanggal,
     required String sesi,
     required List<MuridPresensiItem> items,
+    bool isBadal = false,
+    String? statusUstadz,
+    String? alasanBadal,
   }) async {
     try {
-      final payload = {
+      final payload = <String, dynamic>{
         'kalendar_pendidikan_id': kalendarId,
         'ruangan_id': ruanganId,
         'tanggal': tanggal,
         'sesi': sesi,
         'presensi': items.map((e) => e.toJson()).toList(),
       };
+      if (isBadal) {
+        payload['is_badal'] = true;
+        if (statusUstadz != null && statusUstadz.isNotEmpty) {
+          payload['status_ustadz'] = statusUstadz;
+        }
+        if (alasanBadal != null && alasanBadal.isNotEmpty) {
+          payload['alasan_badal'] = alasanBadal;
+        }
+      }
 
       final response = await _client.dio.post(
         ApiConstants.presensiKegiatanSimpanMurid,

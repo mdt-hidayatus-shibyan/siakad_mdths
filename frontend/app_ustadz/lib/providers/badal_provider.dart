@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/utils/date_helper.dart';
 import '../core/utils/haptic_helper.dart';
 import '../data/models/badal_model.dart';
+import '../data/models/presensi_model.dart';
 import '../data/repositories/badal_repository.dart';
 
 class BadalProvider extends ChangeNotifier {
@@ -34,6 +35,8 @@ class BadalProvider extends ChangeNotifier {
   bool get isUjianImni => _jadwalData?.isUjianImni ?? false;
   String? get namaUjian => _jadwalData?.namaUjian;
   int? get ujianId => _jadwalData?.ujianId;
+  bool get isEvent => _jadwalData?.isEvent ?? false;
+  EventPresensiInfo? get eventInfo => _jadwalData?.eventInfo;
 
   /// Ambil daftar seluruh ruangan aktif
   Future<void> fetchRuanganList({String? query}) async {

@@ -1,4 +1,5 @@
 import '../../core/utils/jam_order_helper.dart';
+import 'presensi_model.dart';
 
 class BadalRuanganItem {
   final int id;
@@ -34,6 +35,10 @@ class BadalRuanganItem {
 
 class BadalJadwalItem {
   final int jadwalId;
+  final bool isEvent;
+  final int? kalendarPendidikanId;
+  final int? ruanganId;
+  final String? sesi;
   final String jamKe;
   final String jam;
   final String mapel;
@@ -62,6 +67,10 @@ class BadalJadwalItem {
 
   BadalJadwalItem({
     required this.jadwalId,
+    this.isEvent = false,
+    this.kalendarPendidikanId,
+    this.ruanganId,
+    this.sesi,
     required this.jamKe,
     required this.jam,
     required this.mapel,
@@ -88,7 +97,11 @@ class BadalJadwalItem {
   factory BadalJadwalItem.fromJson(Map<String, dynamic> json) {
     return BadalJadwalItem(
       jadwalId: json['jadwal_id'] ?? 0,
-      jamKe: json['jam_ke'] ?? '',
+      isEvent: json['is_event'] == true || json['is_event'] == 1,
+      kalendarPendidikanId: json['kalendar_pendidikan_id'],
+      ruanganId: json['ruangan_id'],
+      sesi: json['sesi']?.toString(),
+      jamKe: json['jam_ke']?.toString() ?? '',
       jam: json['jam'] ?? '',
       mapel: json['mapel'] ?? '',
       guruPengampu: json['guru_pengampu'] ?? 'Belum Diatur',
@@ -123,6 +136,8 @@ class BadalJadwalResponse {
   final bool isUjianImni;
   final String? namaUjian;
   final int? ujianId;
+  final bool isEvent;
+  final EventPresensiInfo? eventInfo;
   final List<BadalJadwalItem> data;
 
   BadalJadwalResponse({
@@ -135,13 +150,23 @@ class BadalJadwalResponse {
     this.isUjianImni = false,
     this.namaUjian,
     this.ujianId,
+    this.isEvent = false,
+    this.eventInfo,
     required this.data,
   });
 
   factory BadalJadwalResponse.fromJson(Map<String, dynamic> json) {
+    final bool isEvent = json['is_event'] == true || json['is_event'] == 1;
     final rawList = json['data'] as List? ?? [];
     final list = rawList.map((e) => BadalJadwalItem.fromJson(e)).toList();
     list.sort((a, b) {
+      if (isEvent || a.isEvent || b.isEvent) {
+        const sesiOrder = {'pagi': 1, 'siang': 2, 'malam': 3, 'harian': 4};
+        final sA = sesiOrder[(a.sesi ?? a.jamKe).toLowerCase()] ?? 9;
+        final sB = sesiOrder[(b.sesi ?? b.jamKe).toLowerCase()] ?? 9;
+        if (sA != sB) return sA.compareTo(sB);
+        return a.mapel.toLowerCase().compareTo(b.mapel.toLowerCase());
+      }
       final wA = JamOrderHelper.getWeight(a.jam, a.jamKe);
       final wB = JamOrderHelper.getWeight(b.jam, b.jamKe);
       if (wA != wB) return wA.compareTo(wB);
@@ -159,6 +184,10 @@ class BadalJadwalResponse {
       isUjianImni: json['is_ujian_imni'] ?? false,
       namaUjian: json['nama_ujian'],
       ujianId: json['ujian_id'],
+      isEvent: isEvent,
+      eventInfo: json['event_info'] != null
+          ? EventPresensiInfo.fromJson(json['event_info'])
+          : null,
       data: list,
     );
   }

@@ -69,6 +69,7 @@ class _FormPresensiScreenState extends State<FormPresensiScreen> {
           widget.sesi!,
           widget.tanggal,
           !widget.sudahAbsen,
+          widget.isBadal,
         );
       } else {
         context.read<PresensiProvider>().fetchMurid(
@@ -152,15 +153,24 @@ class _FormPresensiScreenState extends State<FormPresensiScreen> {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  const Text(
-                    'Status Kehadiran Guru Utama:',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                  Text(
+                    widget.isEvent
+                        ? 'Status Kehadiran Wali Ruangan:'
+                        : 'Status Kehadiran Guru Utama:',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
-                    children: ['Izin', 'Sakit', 'Alpha', 'Kosong'].map((st) {
+                    children:
+                        (widget.isEvent
+                                ? ['Izin', 'Sakit', 'Alpha']
+                                : ['Izin', 'Sakit', 'Alpha', 'Kosong'])
+                            .map((st) {
                       final isSel = tempStatus == st;
                       return ChoiceChip(
                         label: Text(st),
@@ -311,6 +321,11 @@ class _FormPresensiScreenState extends State<FormPresensiScreen> {
         ruanganId: widget.ruanganId!,
         sesi: widget.sesi!,
         customDate: widget.tanggal,
+        isBadal: widget.isBadal,
+        statusUstadz: widget.isBadal ? _statusUstadz : null,
+        alasanBadal: widget.isBadal && _alasanBadal.isNotEmpty
+            ? _alasanBadal
+            : null,
       );
     } else {
       success = await presensi.simpanPresensi(
@@ -325,7 +340,9 @@ class _FormPresensiScreenState extends State<FormPresensiScreen> {
     if (!mounted) return;
     if (success) {
       final msg = widget.isEvent
-          ? 'Presensi ${widget.mapel} (${widget.ruangan}) sesi ${widget.sesi} berhasil disimpan!'
+          ? (widget.isBadal
+                ? 'Presensi ${widget.mapel} (${widget.ruangan}) sesi ${widget.sesi} berhasil disimpan sebagai Guru Pengganti (Badal)!'
+                : 'Presensi ${widget.mapel} (${widget.ruangan}) sesi ${widget.sesi} berhasil disimpan!')
           : (widget.isBadal
                 ? 'Presensi kelas ${widget.ruangan} berhasil disimpan sebagai Guru Pengganti (Badal)!'
                 : 'Presensi kelas ${widget.ruangan} berhasil disimpan!');

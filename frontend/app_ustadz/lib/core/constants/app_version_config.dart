@@ -41,7 +41,7 @@ class AppVersionConfig {
   // ---------------------------------------------------------------------------
   static const String appTitle = 'Ustadz - MDTHS';
   static const String appSubtitle = 'MDT Hidayatus Shibyan';
-  static const String version = '3.8.3';
+  static const String version = '3.8.4';
   static const String buildNumber = '2027.01.02';
   static const String releaseDate = 'Januari 2027';
   static const String statusBadge = 'Versi Stabil';
