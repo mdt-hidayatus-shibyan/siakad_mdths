@@ -13,6 +13,7 @@ import '../../widgets/segmented_tab_bar.dart';
 import '../../widgets/shimmer_loading.dart';
 import '../../widgets/status_badge_chip.dart';
 import 'form_produk_screen.dart';
+import 'kategori_screen.dart';
 import 'pembelian_screen.dart';
 
 class InventarisTab extends StatefulWidget {
@@ -218,6 +219,19 @@ class _InventarisTabState extends State<InventarisTab> {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         actions: [
+          TextButton.icon(
+            onPressed: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const KategoriScreen()),
+              );
+              if (context.mounted) {
+                context.read<ProdukProvider>().fetchAll();
+              }
+            },
+            icon: const Icon(Icons.category_outlined, size: 18),
+            label: const Text('Kategori'),
+          ),
           TextButton.icon(
             onPressed: () {
               Navigator.push(

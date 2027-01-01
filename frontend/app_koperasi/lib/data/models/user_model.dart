@@ -58,7 +58,9 @@ class UserModel {
       permissions: rawPerms,
       isPetugasKoperasi: json['is_petugas_koperasi'] == true ||
           rawRoles.contains('petugas-koperasi') ||
-          json['role'] == 'petugas-koperasi',
+          rawRoles.contains('administrator') ||
+          json['role'] == 'petugas-koperasi' ||
+          json['role'] == 'administrator',
       photo: ApiClient.resolveImageUrl(
         json['foto_url']?.toString() ?? json['photo']?.toString(),
       ),

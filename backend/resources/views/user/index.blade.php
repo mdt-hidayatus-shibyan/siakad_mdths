@@ -213,7 +213,8 @@
     // BUKA MODAL EDIT USER
     function openEditUserModal(userId) {
         showLoadingState();
-        fetch(`{{ url('pengguna') }}/${userId}/edit?modal=1`, {
+        fetch(`{{ url('pengguna') }}/${userId}/edit?modal=1&_t=${Date.now()}`, {
+                cache: 'no-store',
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest'
                 }
@@ -223,6 +224,7 @@
                 hideLoadingState();
                 document.getElementById('modalContainer').innerHTML = html;
                 bindUserFormSubmit();
+                handleRoleChange();
             })
             .catch(err => {
                 hideLoadingState();
@@ -294,13 +296,32 @@
         });
     }
 
-    // TOGGLE KONDISIONAL TINGKAT BERDASARKAN ROLE
-    function handleRoleChange(role) {
+    // TOGGLE KONDISIONAL TINGKAT & HIGHLIGHT CHECKBOX BERDASARKAN MULTI-ROLE
+    function handleRoleChange() {
+        const checkboxes = document.querySelectorAll('#userForm input[name="roles[]"]');
+        checkboxes.forEach(cb => {
+            const label = cb.closest('label');
+            if (!label) return;
+            if (cb.checked) {
+                label.classList.add('bg-primary/10', 'border-primary/40', 'dark:bg-primary-dark/15', 'dark:border-primary-dark/40');
+                label.classList.remove('bg-zinc-50/70', 'dark:bg-zinc-800/40', 'border-zinc-200/80', 'dark:border-zinc-700/80');
+            } else {
+                label.classList.remove('bg-primary/10', 'border-primary/40', 'dark:bg-primary-dark/15', 'dark:border-primary-dark/40');
+                label.classList.add('bg-zinc-50/70', 'dark:bg-zinc-800/40', 'border-zinc-200/80', 'dark:border-zinc-700/80');
+            }
+        });
+
         const tingkatContainer = document.getElementById('tingkatContainer');
         const tingkatSelect = document.getElementById('tingkatSelect');
         if (!tingkatContainer) return;
 
-        if (['administrator', 'petugas-tabungan', 'bendahara'].includes(role)) {
+        const checkedRoles = Array.from(document.querySelectorAll('#userForm input[name="roles[]"]:checked'))
+            .map(el => el.value);
+        const globalOnly = ['administrator', 'petugas-tabungan', 'petugas-koperasi', 'bendahara'];
+        const hide = checkedRoles.includes('administrator')
+            || (checkedRoles.length > 0 && checkedRoles.every(r => globalOnly.includes(r)));
+
+        if (hide) {
             tingkatContainer.classList.add('hidden');
             if (tingkatSelect) tingkatSelect.value = '';
         } else {
@@ -604,7 +625,8 @@
             else btnReset.classList.add('hidden');
         }
 
-        fetch(url, {
+        fetch(url + (url.includes('?') ? '&' : '?') + `_t=${Date.now()}`, {
+                cache: 'no-store',
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest'
                 }

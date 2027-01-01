@@ -61,7 +61,7 @@ class AuthRepository {
 
         if (!user.isPetugasKoperasi) {
           throw Exception(
-            'Akses Ditolak! Hanya akun dengan role petugas-koperasi yang dapat masuk ke aplikasi ini.',
+            'Akses Ditolak! Hanya akun dengan role petugas-koperasi atau administrator yang dapat masuk ke aplikasi ini.',
           );
         }
 

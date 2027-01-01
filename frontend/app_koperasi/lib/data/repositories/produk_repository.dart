@@ -24,21 +24,81 @@ class ProdukRepository {
     }
   }
 
-  Future<void> createKategori(String nama, {String? keterangan}) async {
+  Future<String> createKategori(
+    String nama, {
+    String? keterangan,
+    bool isActive = true,
+  }) async {
     try {
       final response = await _client.dio.post(
         ApiConstants.kategoriList,
         data: {
-          'nama_kategori': nama,
-          if (keterangan != null && keterangan.isNotEmpty)
-            'keterangan': keterangan,
+          'nama_kategori': nama.trim(),
+          if (keterangan != null && keterangan.trim().isNotEmpty)
+            'keterangan': keterangan.trim(),
+          'is_active': isActive,
         },
       );
-      if (response.data['success'] != true) {
-        throw Exception(
-          response.data['message'] ?? 'Gagal menambahkan kategori.',
-        );
+      if (response.data['success'] == true) {
+        return response.data['message']?.toString() ??
+            'Kategori berhasil ditambahkan.';
       }
+      throw Exception(
+        response.data['message'] ?? 'Gagal menambahkan kategori.',
+      );
+    } on DioException catch (e) {
+      throw Exception(ApiClient.extractErrorMessage(e));
+    }
+  }
+
+  Future<String> updateKategori({
+    required int id,
+    required String nama,
+    String? keterangan,
+    required bool isActive,
+  }) async {
+    try {
+      final response = await _client.dio.post(
+        ApiConstants.kategoriUpdate(id),
+        data: {
+          'nama_kategori': nama.trim(),
+          'keterangan': keterangan?.trim(),
+          'is_active': isActive,
+        },
+      );
+      if (response.data['success'] == true) {
+        return response.data['message']?.toString() ??
+            'Kategori berhasil diperbarui.';
+      }
+      throw Exception(response.data['message'] ?? 'Gagal memperbarui kategori.');
+    } on DioException catch (e) {
+      throw Exception(ApiClient.extractErrorMessage(e));
+    }
+  }
+
+  Future<String> toggleKategoriStatus(int id) async {
+    try {
+      final response = await _client.dio.post(ApiConstants.kategoriToggle(id));
+      if (response.statusCode == 200 && response.data['success'] == true) {
+        return response.data['message']?.toString() ??
+            'Status kategori berhasil diperbarui.';
+      }
+      throw Exception(
+        response.data['message'] ?? 'Gagal mengubah status kategori.',
+      );
+    } on DioException catch (e) {
+      throw Exception(ApiClient.extractErrorMessage(e));
+    }
+  }
+
+  Future<String> deleteKategori(int id) async {
+    try {
+      final response = await _client.dio.delete(ApiConstants.kategoriDelete(id));
+      if (response.statusCode == 200 && response.data['success'] == true) {
+        return response.data['message']?.toString() ??
+            'Kategori berhasil dihapus.';
+      }
+      throw Exception(response.data['message'] ?? 'Gagal menghapus kategori.');
     } on DioException catch (e) {
       throw Exception(ApiClient.extractErrorMessage(e));
     }

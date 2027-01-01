@@ -87,12 +87,24 @@
 
                     <span class="text-zinc-300 dark:text-zinc-700 text-[10px]">•</span>
 
-                    {{-- Role Badge --}}
-                    <span
-                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider border shadow-2xs {{ $roleBadgeClass }}">
-                        <i class="bi {{ $roleIcon }} text-[9px]"></i>
-                        {{ strtoupper(str_replace('-', ' ', $roleName)) }}
-                    </span>
+                    {{-- Role Badges (Multi-Role) --}}
+                    @forelse ($user->roles as $r)
+                        @php
+                            $rBadgeClass = $roleColors[$r->name] ?? 'bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border-zinc-500/20';
+                            $rIcon = $roleIcons[$r->name] ?? 'bi-person';
+                        @endphp
+                        <span
+                            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider border shadow-2xs {{ $rBadgeClass }}">
+                            <i class="bi {{ $rIcon }} text-[9px]"></i>
+                            {{ strtoupper(str_replace('-', ' ', $r->name)) }}
+                        </span>
+                    @empty
+                        <span
+                            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider border shadow-2xs bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border-zinc-500/20">
+                            <i class="bi bi-person text-[9px]"></i>
+                            TANPA ROLE
+                        </span>
+                    @endforelse
 
                     {{-- Tingkat Badge (Jika Ada) --}}
                     @if ($user->tingkat)

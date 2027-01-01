@@ -4,9 +4,9 @@ class ApiConstants {
   static const String appSource = 'app_koperasi';
 
   // Backend API URL
-  static const String defaultBaseUrl = 'http://127.0.0.1:8000/api';
-  // static const String defaultBaseUrl =
-  //     'https://mdt-hidayatus-shibyan.sch.id/api';
+  // static const String defaultBaseUrl = 'http://127.0.0.1:8000/api';
+  static const String defaultBaseUrl =
+      'https://mdt-hidayatus-shibyan.sch.id/api';
 
   // Auth & Akun
   static const String login = '/login';
@@ -44,6 +44,8 @@ class ApiConstants {
 
   // Koperasi — Inventaris (Kategori, Produk, Paket)
   static const String kategoriList = '/koperasi/kategori';
+  static String kategoriUpdate(int id) => '/koperasi/kategori/$id';
+  static String kategoriDelete(int id) => '/koperasi/kategori/$id';
   static String kategoriToggle(int id) =>
       '/koperasi/kategori/$id/toggle-status';
   static const String produkList = '/koperasi/produk';
@@ -56,9 +58,11 @@ class ApiConstants {
   static const String stokRestock = '/koperasi/stok/restock';
   static const String stokOpname = '/koperasi/stok/opname';
 
-  // Koperasi — Pembelian / Kulakan Supplier
+  // Koperasi — Pembelian / Kulakan Supplier (Full CRUD)
   static const String pembelianList = '/koperasi/pembelian';
   static String pembelianDetail(int id) => '/koperasi/pembelian/$id';
+  static String pembelianUpdate(int id) => '/koperasi/pembelian/$id';
+  static String pembelianDelete(int id) => '/koperasi/pembelian/$id';
   static String pembelianLunasi(int id) => '/koperasi/pembelian/$id/lunasi';
   static String pembelianBatal(int id) => '/koperasi/pembelian/$id/batal';
 

@@ -12,10 +12,10 @@ class EnsurePetugasKoperasiRole
     {
         $user = $request->user();
 
-        if (!$user || !$user->hasRole('petugas-koperasi')) {
+        if (!$user || !$user->hasAnyRole(['petugas-koperasi', 'administrator'])) {
             return response()->json([
                 'success' => false,
-                'message' => 'Akses ditolak. Fitur ini khusus untuk akun Petugas Koperasi.',
+                'message' => 'Akses ditolak. Fitur ini khusus untuk akun Petugas Koperasi atau Administrator.',
             ], 403);
         }
 

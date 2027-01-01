@@ -832,4 +832,226 @@ class KoperasiService
             return $pembelian;
         });
     }
+
+    /**
+     * Memperbarui Faktur Pembelian / Kulakan Barang dari Supplier (Atomik + Koreksi Stok)
+     */
+    public function updatePembelian(int $pembelianId, array $data, int $petugasId, $fotoFaktur = null): PembelianKoperasi
+    {
+        return DB::transaction(function () use ($pembelianId, $data, $petugasId, $fotoFaktur) {
+            $pembelian = PembelianKoperasi::with('details')->where('id', $pembelianId)->lockForUpdate()->firstOrFail();
+
+            if ($pembelian->status === 'Dibatalkan') {
+                throw new \Exception("Faktur pembelian '{$pembelian->nomor_faktur}' sudah dibatalkan dan tidak dapat diedit.");
+            }
+
+            $items = $data['items'] ?? [];
+            if (empty($items)) {
+                throw new \InvalidArgumentException('Daftar barang kulakan tidak boleh kosong.');
+            }
+
+            // 1. Kembalikan stok lama dari rincian sebelumnya
+            foreach ($pembelian->details as $oldDetail) {
+                $oldProd = ProdukKoperasi::where('id', $oldDetail->produk_id)->lockForUpdate()->first();
+                if ($oldProd) {
+                    $stokSebelum = $oldProd->stok;
+                    $stokSesudah = max(0, $stokSebelum - $oldDetail->jumlah);
+                    $oldProd->update(['stok' => $stokSesudah]);
+
+                    MutasiStokKoperasi::create([
+                        'produk_id' => $oldProd->id,
+                        'jenis_mutasi' => 'Penyesuaian_Opname',
+                        'jumlah' => -$oldDetail->jumlah,
+                        'stok_sebelum' => $stokSebelum,
+                        'stok_sesudah' => $stokSesudah,
+                        'referensi' => $pembelian->nomor_faktur,
+                        'keterangan' => "Revisi Kulakan (Rollback Item Lama Faktur {$pembelian->nomor_faktur})",
+                        'petugas_id' => $petugasId,
+                    ]);
+                }
+            }
+
+            $pembelian->details()->delete();
+
+            // 2. Terapkan rincian item baru & tambahkan stok baru
+            $supplier = trim($data['supplier'] ?? $pembelian->supplier);
+            $nomorFakturSupplier = isset($data['nomor_faktur_supplier']) && trim((string) $data['nomor_faktur_supplier']) !== ''
+                ? trim((string) $data['nomor_faktur_supplier'])
+                : null;
+            $tglTransaksi = $data['tanggal'] ?? $pembelian->tanggal;
+            $updateHargaProduk = isset($data['update_harga_produk']) ? (bool) $data['update_harga_produk'] : true;
+
+            $totalItem = 0;
+            $totalNominal = 0.00;
+            $processedDetails = [];
+
+            foreach ($items as $item) {
+                $produkId = (int) ($item['produk_id'] ?? 0);
+                $qty = (int) ($item['jumlah'] ?? 1);
+                if ($qty <= 0) continue;
+
+                $hargaBeli = (float) ($item['harga_beli'] ?? $item['harga_beli_satuan'] ?? 0);
+                $hargaJual = (float) ($item['harga_jual'] ?? $item['harga_jual_satuan'] ?? 0);
+                $subtotal = $hargaBeli * $qty;
+
+                $prod = ProdukKoperasi::where('id', $produkId)->lockForUpdate()->firstOrFail();
+                $stokSebelum = $prod->stok;
+                $stokSesudah = $stokSebelum + $qty;
+
+                $updateProd = ['stok' => $stokSesudah];
+                if ($updateHargaProduk) {
+                    if ($hargaBeli > 0) $updateProd['harga_beli'] = $hargaBeli;
+                    if ($hargaJual > 0) $updateProd['harga_jual'] = $hargaJual;
+                }
+                $prod->update($updateProd);
+
+                MutasiStokKoperasi::create([
+                    'produk_id' => $prod->id,
+                    'jenis_mutasi' => 'Stok_Masuk',
+                    'jumlah' => $qty,
+                    'stok_sebelum' => $stokSebelum,
+                    'stok_sesudah' => $stokSesudah,
+                    'referensi' => $pembelian->nomor_faktur,
+                    'keterangan' => "Revisi Kulakan dari Supplier: {$supplier}" . ($nomorFakturSupplier ? " (Faktur: {$nomorFakturSupplier})" : ''),
+                    'petugas_id' => $petugasId,
+                ]);
+
+                $totalItem += $qty;
+                $totalNominal += $subtotal;
+
+                $processedDetails[] = [
+                    'pembelian_id' => $pembelian->id,
+                    'produk_id' => $prod->id,
+                    'kode_produk' => $prod->kode_produk,
+                    'nama_produk' => $prod->nama_produk,
+                    'satuan' => $prod->satuan,
+                    'jumlah' => $qty,
+                    'harga_beli_satuan' => $hargaBeli,
+                    'harga_jual_satuan' => $hargaJual > 0 ? $hargaJual : (float) $prod->harga_jual,
+                    'subtotal' => $subtotal,
+                ];
+            }
+
+            $ongkir = (float) ($data['ongkir'] ?? 0.00);
+            $diskon = (float) ($data['diskon'] ?? 0.00);
+            $grandTotal = max(0, $totalNominal + $ongkir - $diskon);
+
+            $metodeBayar = $data['metode_pembayaran'] ?? $pembelian->metode_pembayaran;
+            $nominalBayar = (float) ($data['nominal_bayar'] ?? 0.00);
+            $kembalian = 0.00;
+            $sisaHutang = 0.00;
+            $statusPembayaran = 'Lunas';
+            $tanggalPelunasan = $pembelian->tanggal_pelunasan;
+            $metodePelunasan = $pembelian->metode_pelunasan;
+            $petugasPelunasanId = $pembelian->petugas_pelunasan_id;
+            $tanggalJatuhTempo = !empty($data['tanggal_jatuh_tempo']) ? $data['tanggal_jatuh_tempo'] : null;
+
+            if (in_array($metodeBayar, ['Hutang_Tempo', 'Hutang_Supplier', 'Hutang'])) {
+                $sisaHutang = max(0, $grandTotal - $nominalBayar);
+                if ($sisaHutang <= 0) {
+                    $statusPembayaran = 'Lunas';
+                    $tanggalPelunasan = $tanggalPelunasan ?? now();
+                    $metodePelunasan = $metodePelunasan ?? $metodeBayar;
+                    $petugasPelunasanId = $petugasPelunasanId ?? $petugasId;
+                } else {
+                    $statusPembayaran = 'Belum_Lunas';
+                    $tanggalPelunasan = null;
+                    $metodePelunasan = null;
+                    $petugasPelunasanId = null;
+                }
+            } else {
+                if ($nominalBayar <= 0) $nominalBayar = $grandTotal;
+                $kembalian = max(0, $nominalBayar - $grandTotal);
+                $sisaHutang = max(0, $grandTotal - $nominalBayar);
+                if ($sisaHutang > 0) {
+                    $statusPembayaran = 'Belum_Lunas';
+                    $tanggalPelunasan = null;
+                    $metodePelunasan = null;
+                    $petugasPelunasanId = null;
+                } else {
+                    $statusPembayaran = 'Lunas';
+                    $tanggalPelunasan = $tanggalPelunasan ?? now();
+                    $metodePelunasan = $metodeBayar;
+                    $petugasPelunasanId = $petugasId;
+                }
+            }
+
+            $fotoPath = $pembelian->foto_faktur;
+            if ($fotoFaktur) {
+                if ($fotoPath && Storage::disk('public')->exists($fotoPath)) {
+                    Storage::disk('public')->delete($fotoPath);
+                }
+                $fotoPath = $fotoFaktur->store('koperasi/faktur_kulakan', 'public');
+            }
+
+            $pembelian->update([
+                'nomor_faktur_supplier' => $nomorFakturSupplier,
+                'supplier' => $supplier,
+                'tanggal' => $tglTransaksi,
+                'total_item' => $totalItem,
+                'total_nominal' => $totalNominal,
+                'ongkir' => $ongkir,
+                'diskon' => $diskon,
+                'metode_pembayaran' => $metodeBayar,
+                'nominal_bayar' => $nominalBayar,
+                'kembalian' => $kembalian,
+                'sisa_hutang' => $sisaHutang,
+                'status_pembayaran' => $statusPembayaran,
+                'tanggal_jatuh_tempo' => $tanggalJatuhTempo,
+                'tanggal_pelunasan' => $tanggalPelunasan,
+                'metode_pelunasan' => $metodePelunasan,
+                'petugas_pelunasan_id' => $petugasPelunasanId,
+                'foto_faktur' => $fotoPath,
+                'catatan' => $data['catatan'] ?? null,
+            ]);
+
+            foreach ($processedDetails as $detail) {
+                PembelianDetailKoperasi::create($detail);
+            }
+
+            return $pembelian->fresh(['details.produk', 'petugas', 'petugasPelunasan']);
+        });
+    }
+
+    /**
+     * Menghapus Permanen Faktur Pembelian / Kulakan (Otomatis Kembalikan Stok Jika Belum Dibatalkan)
+     */
+    public function hapusPembelian(int $pembelianId, int $petugasId): string
+    {
+        return DB::transaction(function () use ($pembelianId, $petugasId) {
+            $pembelian = PembelianKoperasi::with('details')->where('id', $pembelianId)->lockForUpdate()->firstOrFail();
+            $nomorFaktur = $pembelian->nomor_faktur;
+
+            if ($pembelian->status !== 'Dibatalkan') {
+                foreach ($pembelian->details as $detail) {
+                    $prod = ProdukKoperasi::where('id', $detail->produk_id)->lockForUpdate()->first();
+                    if ($prod) {
+                        $stokSebelum = $prod->stok;
+                        $stokSesudah = max(0, $stokSebelum - $detail->jumlah);
+                        $prod->update(['stok' => $stokSesudah]);
+
+                        MutasiStokKoperasi::create([
+                            'produk_id' => $prod->id,
+                            'jenis_mutasi' => 'Pembatalan_Transaksi',
+                            'jumlah' => -$detail->jumlah,
+                            'stok_sebelum' => $stokSebelum,
+                            'stok_sesudah' => $stokSesudah,
+                            'referensi' => $nomorFaktur,
+                            'keterangan' => "Hapus Faktur Kulakan {$nomorFaktur}",
+                            'petugas_id' => $petugasId,
+                        ]);
+                    }
+                }
+            }
+
+            if ($pembelian->foto_faktur && Storage::disk('public')->exists($pembelian->foto_faktur)) {
+                Storage::disk('public')->delete($pembelian->foto_faktur);
+            }
+
+            $pembelian->details()->delete();
+            $pembelian->delete();
+
+            return $nomorFaktur;
+        });
+    }
 }

@@ -35,20 +35,81 @@ class KoperasiInventarisApiController extends Controller
         $validated = $request->validate([
             'nama_kategori' => 'required|string|max:100|unique:kategori_produks,nama_kategori',
             'keterangan' => 'nullable|string|max:255',
+            'is_active' => 'nullable|boolean',
         ]);
 
         $kategori = KategoriProduk::create([
-            'nama_kategori' => $validated['nama_kategori'],
+            'nama_kategori' => trim($validated['nama_kategori']),
             'slug' => Str::slug($validated['nama_kategori']),
             'keterangan' => $validated['keterangan'] ?? null,
-            'is_active' => true,
+            'is_active' => array_key_exists('is_active', $validated) ? (bool) $validated['is_active'] : true,
         ]);
 
         return response()->json([
             'success' => true,
             'message' => "Kategori '{$kategori->nama_kategori}' berhasil ditambahkan.",
-            'data' => $kategori,
+            'data' => [
+                'id' => $kategori->id,
+                'nama_kategori' => $kategori->nama_kategori,
+                'slug' => $kategori->slug,
+                'keterangan' => $kategori->keterangan,
+                'is_active' => (bool) $kategori->is_active,
+                'produks_count' => 0,
+            ],
         ], 201);
+    }
+
+    public function updateKategori(Request $request, int $id)
+    {
+        $kategori = KategoriProduk::withCount('produks')->findOrFail($id);
+
+        $validated = $request->validate([
+            'nama_kategori' => 'required|string|max:100|unique:kategori_produks,nama_kategori,' . $kategori->id,
+            'keterangan' => 'nullable|string|max:255',
+            'is_active' => 'nullable|boolean',
+        ]);
+
+        $kategori->update([
+            'nama_kategori' => trim($validated['nama_kategori']),
+            'slug' => Str::slug($validated['nama_kategori']),
+            'keterangan' => $validated['keterangan'] ?? null,
+            'is_active' => array_key_exists('is_active', $validated)
+                ? (bool) $validated['is_active']
+                : $kategori->is_active,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Kategori '{$kategori->nama_kategori}' berhasil diperbarui.",
+            'data' => [
+                'id' => $kategori->id,
+                'nama_kategori' => $kategori->nama_kategori,
+                'slug' => $kategori->slug,
+                'keterangan' => $kategori->keterangan,
+                'is_active' => (bool) $kategori->is_active,
+                'produks_count' => (int) ($kategori->produks_count ?? 0),
+            ],
+        ]);
+    }
+
+    public function destroyKategori(int $id)
+    {
+        $kategori = KategoriProduk::withCount('produks')->findOrFail($id);
+
+        if ($kategori->produks_count > 0) {
+            return response()->json([
+                'success' => false,
+                'message' => "Kategori '{$kategori->nama_kategori}' tidak dapat dihapus karena masih digunakan oleh {$kategori->produks_count} produk.",
+            ], 422);
+        }
+
+        $nama = $kategori->nama_kategori;
+        $kategori->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => "Kategori '{$nama}' berhasil dihapus.",
+        ]);
     }
 
     public function toggleKategori(int $id)

@@ -25,19 +25,11 @@ class ApiClient {
       ),
     );
 
-    _initBaseUrl();
-
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
-          final customUrl =
-              StorageService.getCachedBaseUrl() ??
-              await StorageService.getBaseUrl();
-          if (customUrl != null && customUrl.isNotEmpty) {
-            options.baseUrl = customUrl;
-            baseUrl = customUrl;
-          }
-
+          options.baseUrl = ApiConstants.defaultBaseUrl;
+          baseUrl = ApiConstants.defaultBaseUrl;
           options.headers['X-App-Source'] = ApiConstants.appSource;
 
           final token =
@@ -102,21 +94,6 @@ class ApiClient {
         },
       ),
     );
-  }
-
-  Future<void> _initBaseUrl() async {
-    final customUrl =
-        StorageService.getCachedBaseUrl() ?? await StorageService.getBaseUrl();
-    if (customUrl != null && customUrl.isNotEmpty) {
-      baseUrl = customUrl;
-      dio.options.baseUrl = customUrl;
-    }
-  }
-
-  Future<void> updateBaseUrl(String newUrl) async {
-    baseUrl = newUrl;
-    dio.options.baseUrl = newUrl;
-    await StorageService.saveBaseUrl(newUrl);
   }
 
   static String? resolveImageUrl(String? rawUrl) {

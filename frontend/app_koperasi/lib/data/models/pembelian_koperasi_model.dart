@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import '../../core/network/api_client.dart';
 
 class PembelianDetailModel {
@@ -56,6 +57,8 @@ class PembelianKoperasiModel {
   final String statusPembayaran;
   final String? tanggalJatuhTempo;
   final String? tanggalPelunasan;
+  final String? metodePelunasan;
+  final String? petugasPelunasanNama;
   final String? fotoFakturUrl;
   final String status;
   final String? catatan;
@@ -79,6 +82,8 @@ class PembelianKoperasiModel {
     required this.statusPembayaran,
     this.tanggalJatuhTempo,
     this.tanggalPelunasan,
+    this.metodePelunasan,
+    this.petugasPelunasanNama,
     this.fotoFakturUrl,
     required this.status,
     this.catatan,
@@ -87,6 +92,32 @@ class PembelianKoperasiModel {
 
   bool get isHutang => status == 'Selesai' && statusPembayaran == 'Belum_Lunas';
   bool get isDibatalkan => status == 'Dibatalkan';
+  bool get isLunas => status == 'Selesai' && statusPembayaran == 'Lunas';
+
+  String get metodeLabel {
+    switch (metodePembayaran) {
+      case 'Transfer_Bank':
+        return 'Transfer Bank';
+      case 'Hutang_Tempo':
+      case 'Hutang_Supplier':
+      case 'Hutang':
+        return 'Hutang Tempo';
+      default:
+        return 'Tunai Kas';
+    }
+  }
+
+  String get tanggalFormatted {
+    final dt = DateTime.tryParse(tanggal);
+    if (dt == null) return tanggal;
+    return DateFormat('dd/MM/yyyy HH:mm').format(dt);
+  }
+
+  String get tanggalDateOnly {
+    final dt = DateTime.tryParse(tanggal);
+    if (dt == null) return tanggal.length >= 10 ? tanggal.substring(0, 10) : tanggal;
+    return DateFormat('yyyy-MM-dd').format(dt);
+  }
 
   factory PembelianKoperasiModel.fromJson(Map<String, dynamic> json) {
     final rawDetails = (json['details'] as List<dynamic>?) ?? [];
@@ -108,7 +139,11 @@ class PembelianKoperasiModel {
       statusPembayaran: json['status_pembayaran']?.toString() ?? 'Lunas',
       tanggalJatuhTempo: json['tanggal_jatuh_tempo']?.toString(),
       tanggalPelunasan: json['tanggal_pelunasan']?.toString(),
-      fotoFakturUrl: ApiClient.resolveImageUrl(json['foto_faktur_url']?.toString()),
+      metodePelunasan: json['metode_pelunasan']?.toString(),
+      petugasPelunasanNama: json['petugas_pelunasan_nama']?.toString(),
+      fotoFakturUrl: ApiClient.resolveImageUrl(
+        json['foto_faktur_url']?.toString(),
+      ),
       status: json['status']?.toString() ?? 'Selesai',
       catatan: json['catatan']?.toString(),
       details: rawDetails

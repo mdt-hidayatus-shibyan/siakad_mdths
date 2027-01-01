@@ -58,7 +58,7 @@ class AppVersionConfig {
     ChangelogEntry(
       title: 'Perbaikan Presensi Kegiatan',
       description:
-          'Fitur ini memungkinkan guru untuk memantau progres input nilai ujian IMNI secara real-time, sehingga memudahkan pengawasan dan evaluasi hasil ujian.',
+          'Perbaikan pada fitur Presensi Kegiatan agar lebih akurat dan responsif terhadap perubahan jadwal.',
     ),
   ];
 

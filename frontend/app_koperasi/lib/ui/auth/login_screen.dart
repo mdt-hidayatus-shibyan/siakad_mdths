@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../core/constants/api_constants.dart';
-import '../../core/network/api_client.dart';
-import '../../core/storage/storage_service.dart';
 import '../../core/utils/haptic_helper.dart';
 import '../../core/utils/session_helper.dart';
 import '../../providers/auth_provider.dart';
@@ -73,50 +70,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  Future<void> _showServerConfigDialog() async {
-    final currentUrl =
-        await StorageService.getBaseUrl() ?? ApiConstants.defaultBaseUrl;
-    final ctrl = TextEditingController(text: currentUrl);
-
-    if (!mounted) return;
-    await showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Konfigurasi Server API'),
-        content: TextField(
-          controller: ctrl,
-          decoration: const InputDecoration(
-            labelText: 'Base URL API',
-            hintText: 'https://mdt-hidayatus-shibyan.sch.id/api',
-            prefixIcon: Icon(Icons.dns_rounded),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              ctrl.text = ApiConstants.defaultBaseUrl;
-            },
-            child: const Text('Reset Default'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final url = ctrl.text.trim();
-              if (url.isNotEmpty) {
-                await ApiClient().updateBaseUrl(url);
-              }
-              if (ctx.mounted) Navigator.pop(ctx);
-            },
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -132,15 +85,7 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: IconButton.filledTonal(
-                      onPressed: _showServerConfigDialog,
-                      tooltip: 'Konfigurasi Server API',
-                      icon: const Icon(Icons.dns_rounded, size: 20),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 16),
                   Center(
                     child: Container(
                       width: 84,
@@ -199,7 +144,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            'Khusus Role: petugas-koperasi',
+                            'Role: Petugas Koperasi / Administrator',
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,

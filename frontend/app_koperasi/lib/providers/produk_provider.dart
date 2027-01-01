@@ -99,6 +99,85 @@ class ProdukProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
+  Future<void> fetchKategoris() async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      _kategoris = await _repo.getKategoris();
+    } catch (e) {
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> saveKategori({
+    int? id,
+    required String nama,
+    String? keterangan,
+    bool isActive = true,
+  }) async {
+    if (_isSubmitting) return null;
+    _isSubmitting = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      final msg = id == null
+          ? await _repo.createKategori(
+              nama,
+              keterangan: keterangan,
+              isActive: isActive,
+            )
+          : await _repo.updateKategori(
+              id: id,
+              nama: nama,
+              keterangan: keterangan,
+              isActive: isActive,
+            );
+      _kategoris = await _repo.getKategoris();
+      return msg;
+    } catch (e) {
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      return null;
+    } finally {
+      _isSubmitting = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> toggleKategoriStatus(int id) async {
+    try {
+      final msg = await _repo.toggleKategoriStatus(id);
+      _kategoris = await _repo.getKategoris();
+      notifyListeners();
+      return msg;
+    } catch (e) {
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      notifyListeners();
+      return null;
+    }
+  }
+
+  Future<String?> deleteKategori(int id) async {
+    if (_isSubmitting) return null;
+    _isSubmitting = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      final msg = await _repo.deleteKategori(id);
+      _kategoris = await _repo.getKategoris();
+      return msg;
+    } catch (e) {
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      return null;
+    } finally {
+      _isSubmitting = false;
+      notifyListeners();
+    }
+  }
+
   Future<bool> saveProduk({
     int? id,
     required int kategoriId,

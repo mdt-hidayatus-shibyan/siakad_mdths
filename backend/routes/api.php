@@ -285,6 +285,8 @@ Route::middleware(['auth:sanctum', 'throttle:120,1', 'check_mobile_maintenance']
         // Master Kategori, Produk & Paket Bundling
         Route::get('/kategori', [KoperasiInventarisApiController::class, 'getKategori']);
         Route::post('/kategori', [KoperasiInventarisApiController::class, 'storeKategori']);
+        Route::post('/kategori/{id}', [KoperasiInventarisApiController::class, 'updateKategori']);
+        Route::delete('/kategori/{id}', [KoperasiInventarisApiController::class, 'destroyKategori']);
         Route::post('/kategori/{id}/toggle-status', [KoperasiInventarisApiController::class, 'toggleKategori']);
         Route::get('/produk', [KoperasiInventarisApiController::class, 'getProduk']);
         Route::post('/produk', [KoperasiInventarisApiController::class, 'storeProduk']);
@@ -297,10 +299,12 @@ Route::middleware(['auth:sanctum', 'throttle:120,1', 'check_mobile_maintenance']
         Route::post('/stok/restock', [KoperasiStokApiController::class, 'restock']);
         Route::post('/stok/opname', [KoperasiStokApiController::class, 'opname']);
 
-        // Pembelian / Kulakan Supplier
+        // Pembelian / Kulakan Supplier (Full CRUD + Pelunasan + Void)
         Route::get('/pembelian', [KoperasiPembelianApiController::class, 'index']);
         Route::get('/pembelian/{id}', [KoperasiPembelianApiController::class, 'show']);
         Route::post('/pembelian', [KoperasiPembelianApiController::class, 'store']);
+        Route::post('/pembelian/{id}', [KoperasiPembelianApiController::class, 'update']);
+        Route::delete('/pembelian/{id}', [KoperasiPembelianApiController::class, 'destroy']);
         Route::post('/pembelian/{id}/lunasi', [KoperasiPembelianApiController::class, 'lunasi']);
         Route::post('/pembelian/{id}/batal', [KoperasiPembelianApiController::class, 'batal']);
 

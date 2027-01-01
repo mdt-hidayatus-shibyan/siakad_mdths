@@ -1,7 +1,12 @@
 @php
     $isEdit = isset($user) && $user->exists;
     $actionUrl = $isEdit ? route('pengguna.update', $user->id) : route('pengguna.store');
-    $userRole = $isEdit ? $user->roles->first()->name ?? '' : 'staff';
+    $userRoles = old('roles', $isEdit ? $user->roles->pluck('name')->toArray() : ['staff']);
+    if (!is_array($userRoles)) {
+        $userRoles = [$userRoles];
+    }
+    $globalOnlyRoles = ['administrator', 'petugas-tabungan', 'petugas-koperasi', 'bendahara'];
+    $hideTingkat = in_array('administrator', $userRoles, true) || empty(array_diff($userRoles, $globalOnlyRoles));
 @endphp
 
 <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md transition-opacity duration-300 animate-in fade-in"
@@ -96,35 +101,35 @@
                 </div>
             </div>
 
-            <!-- 3. Peran / Role (RBAC) -->
+            <!-- 3. Peran / Role (RBAC Multi-Role) -->
             <div>
                 <label
                     class="block text-xs font-black text-zinc-700 dark:text-zinc-300 uppercase tracking-wider mb-1.5">
-                    Peran Pengguna (Role RBAC) <span class="text-rose-500">*</span>
+                    Peran Pengguna (Multi-Role RBAC) <span class="text-rose-500">*</span>
                 </label>
-                <div class="relative">
-                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-400">
-                        <i class="bi bi-shield-lock text-sm"></i>
-                    </div>
-                    <select name="role" id="roleSelect" required onchange="handleRoleChange(this.value)"
-                        class="m3-input-glass w-full !pl-10 text-xs font-black uppercase tracking-wider cursor-pointer">
-                        <option value="">-- Pilih Peran / Role --</option>
-                        @foreach ($roles as $r)
-                            <option value="{{ $r->name }}"
-                                {{ old('role', $userRole) === $r->name ? 'selected' : '' }}>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    @foreach ($roles as $r)
+                        @php $isChecked = in_array($r->name, $userRoles, true); @endphp
+                        <label
+                            class="flex items-center gap-2.5 p-2.5 rounded-2xl border cursor-pointer transition-all
+                            {{ $isChecked ? 'bg-primary/10 border-primary/40 dark:bg-primary-dark/15 dark:border-primary-dark/40' : 'bg-zinc-50/70 dark:bg-zinc-800/40 border-zinc-200/80 dark:border-zinc-700/80 hover:border-primary/30' }}">
+                            <input type="checkbox" name="roles[]" value="{{ $r->name }}"
+                                onchange="handleRoleChange()"
+                                {{ $isChecked ? 'checked' : '' }}
+                                class="w-4 h-4 rounded-md text-primary focus:ring-primary border-zinc-300 dark:border-zinc-600">
+                            <span class="text-[11px] font-black uppercase tracking-wider text-zinc-800 dark:text-zinc-200">
                                 {{ strtoupper(str_replace('-', ' ', $r->name)) }}
-                            </option>
-                        @endforeach
-                    </select>
+                            </span>
+                        </label>
+                    @endforeach
                 </div>
-                <p class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1 font-medium">
-                    Hak akses menu dan fitur akan ditentukan secara otomatis berdasarkan peran yang dipilih.
+                <p class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1.5 font-medium">
+                    Bisa memilih lebih dari 1 role (misal: <strong>USTADZ + PETUGAS KOPERASI</strong>) agar 1 akun bisa login ke Aplikasi Ustadz sekaligus POS Koperasi.
                 </p>
             </div>
 
             <!-- 4. Penugasan Tingkat (Kondisional) -->
-            <div id="tingkatContainer"
-                class="{{ in_array(old('role', $userRole), ['administrator', 'petugas-tabungan', 'petugas-koperasi']) ? 'hidden' : '' }}">
+            <div id="tingkatContainer" class="{{ $hideTingkat ? 'hidden' : '' }}">
                 <label
                     class="block text-xs font-black text-zinc-700 dark:text-zinc-300 uppercase tracking-wider mb-1.5">
                     Penugasan Tingkat Madrasah

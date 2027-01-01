@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../../core/constants/api_constants.dart';
-import '../../../core/network/api_client.dart';
-import '../../../core/storage/storage_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptic_helper.dart';
 import '../../../core/utils/session_helper.dart';
@@ -88,42 +85,6 @@ class AkunTab extends StatelessWidget {
     );
   }
 
-  Future<void> _showServerConfigDialog(BuildContext context) async {
-    final currentUrl =
-        await StorageService.getBaseUrl() ?? ApiConstants.defaultBaseUrl;
-    final ctrl = TextEditingController(text: currentUrl);
-
-    if (!context.mounted) return;
-    await showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Alamat Server API'),
-        content: TextField(
-          controller: ctrl,
-          decoration: const InputDecoration(labelText: 'Base URL API'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => ctrl.text = ApiConstants.defaultBaseUrl,
-            child: const Text('Reset Default'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final u = ctrl.text.trim();
-              if (u.isNotEmpty) await ApiClient().updateBaseUrl(u);
-              if (ctx.mounted) Navigator.pop(ctx);
-            },
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
-    );
-  }
-
   Future<void> _handleLogout(BuildContext context) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -139,6 +100,10 @@ class AkunTab extends StatelessWidget {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.roseDanger,
+              foregroundColor: Colors.white,
+            ),
             child: const Text('Keluar'),
           ),
         ],
@@ -203,9 +168,22 @@ class AkunTab extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      const StatusBadgeChip(
-                        label: 'Role: petugas-koperasi',
-                        tone: BadgeTone.success,
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: (user?.roles.isNotEmpty == true
+                                ? user!.roles
+                                : ['petugas-koperasi'])
+                            .map(
+                              (r) => StatusBadgeChip(
+                                label: r.replaceAll('-', ' ').toUpperCase(),
+                                tone: r == 'petugas-koperasi'
+                                    ? BadgeTone.success
+                                    : BadgeTone.info,
+                                fontSize: 10,
+                              ),
+                            )
+                            .toList(),
                       ),
                     ],
                   ),
@@ -256,13 +234,6 @@ class AkunTab extends StatelessWidget {
                   title: const Text('Ubah Kata Sandi'),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => _showChangePasswordDialog(context),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.dns_rounded),
-                  title: const Text('Konfigurasi Server API'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => _showServerConfigDialog(context),
                 ),
               ],
             ),
@@ -382,10 +353,11 @@ class AkunTab extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
-          FilledButton.tonalIcon(
+          FilledButton.icon(
             onPressed: () => _handleLogout(context),
             style: FilledButton.styleFrom(
-              foregroundColor: cs.error,
+              backgroundColor: AppColors.roseDanger,
+              foregroundColor: Colors.white,
               minimumSize: const Size.fromHeight(50),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(18),

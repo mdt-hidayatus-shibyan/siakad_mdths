@@ -154,6 +154,7 @@ class UserPermissionController extends Controller
         }
 
         $user->syncRoles($roles);
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 
         $msg = "Penetapan peran untuk pengguna {$user->name} berhasil diperbarui!";
 

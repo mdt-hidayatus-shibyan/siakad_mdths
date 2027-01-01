@@ -14,6 +14,9 @@ class PembelianProvider extends ChangeNotifier {
   double _totalHutangSupplier = 0;
   int _countHutangSupplier = 0;
 
+  int _filterTab = 0; // 0: Semua, 1: Hutang Tempo, 2: Dibatalkan
+  String _search = '';
+
   bool get isLoading => _isLoading;
   bool get isSubmitting => _isSubmitting;
   String? get errorMessage => _errorMessage;
@@ -21,14 +24,28 @@ class PembelianProvider extends ChangeNotifier {
   double get totalBelanjaBulanIni => _totalBelanjaBulanIni;
   double get totalHutangSupplier => _totalHutangSupplier;
   int get countHutangSupplier => _countHutangSupplier;
+  int get filterTab => _filterTab;
+  String get search => _search;
 
   void reset() {
     _items = [];
     _totalBelanjaBulanIni = 0;
     _totalHutangSupplier = 0;
     _countHutangSupplier = 0;
+    _filterTab = 0;
+    _search = '';
     _errorMessage = null;
     notifyListeners();
+  }
+
+  void setFilterTab(int tab) {
+    _filterTab = tab;
+    fetchList();
+  }
+
+  void setSearch(String value) {
+    _search = value;
+    fetchList();
   }
 
   Future<void> fetchList({String? search, String? statusPembayaran}) async {
@@ -36,9 +53,21 @@ class PembelianProvider extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
     try {
+      String? resolvedStatusPembayaran = statusPembayaran;
+      String? resolvedStatus;
+      if (resolvedStatusPembayaran == null) {
+        if (_filterTab == 1) {
+          resolvedStatus = 'Selesai';
+          resolvedStatusPembayaran = 'Belum_Lunas';
+        } else if (_filterTab == 2) {
+          resolvedStatus = 'Dibatalkan';
+        }
+      }
+
       final res = await _repo.getList(
-        search: search,
-        statusPembayaran: statusPembayaran,
+        search: search ?? _search,
+        statusPembayaran: resolvedStatusPembayaran,
+        status: resolvedStatus,
       );
       _items = res.items;
       _totalBelanjaBulanIni = res.totalBelanjaBulanIni;
@@ -97,6 +126,70 @@ class PembelianProvider extends ChangeNotifier {
       );
       await fetchList();
       return pb;
+    } catch (e) {
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      return null;
+    } finally {
+      _isSubmitting = false;
+      notifyListeners();
+    }
+  }
+
+  Future<PembelianKoperasiModel?> updatePembelian({
+    required int id,
+    required String supplier,
+    String? nomorFakturSupplier,
+    required String tanggal,
+    required String metodePembayaran,
+    double ongkir = 0,
+    double diskon = 0,
+    double nominalBayar = 0,
+    String? tanggalJatuhTempo,
+    bool updateHargaProduk = true,
+    String? catatan,
+    required List<Map<String, dynamic>> items,
+    String? fotoFakturPath,
+  }) async {
+    if (_isSubmitting) return null;
+    _isSubmitting = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      final pb = await _repo.updatePembelian(
+        id: id,
+        supplier: supplier,
+        nomorFakturSupplier: nomorFakturSupplier,
+        tanggal: tanggal,
+        metodePembayaran: metodePembayaran,
+        ongkir: ongkir,
+        diskon: diskon,
+        nominalBayar: nominalBayar,
+        tanggalJatuhTempo: tanggalJatuhTempo,
+        updateHargaProduk: updateHargaProduk,
+        catatan: catatan,
+        items: items,
+        fotoFakturPath: fotoFakturPath,
+      );
+      await fetchList();
+      return pb;
+    } catch (e) {
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      return null;
+    } finally {
+      _isSubmitting = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> deletePembelian(int id) async {
+    if (_isSubmitting) return null;
+    _isSubmitting = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      final msg = await _repo.deletePembelian(id);
+      await fetchList();
+      return msg;
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');
       return null;

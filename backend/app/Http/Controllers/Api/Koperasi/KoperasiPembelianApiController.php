@@ -134,6 +134,36 @@ class KoperasiPembelianApiController extends Controller
         }
     }
 
+    public function update(PembelianKoperasiRequest $request, int $id)
+    {
+        try {
+            $foto = $request->hasFile('foto_faktur') ? $request->file('foto_faktur') : null;
+            $pb = $this->koperasiService->updatePembelian($id, $request->validated(), $request->user()->id, $foto);
+
+            return response()->json([
+                'success' => true,
+                'message' => "Faktur pembelian {$pb->nomor_faktur} berhasil diperbarui.",
+                'data' => $this->formatPembelian($pb, true),
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    public function destroy(Request $request, int $id)
+    {
+        try {
+            $nomorFaktur = $this->koperasiService->hapusPembelian($id, $request->user()->id);
+
+            return response()->json([
+                'success' => true,
+                'message' => "Faktur kulakan {$nomorFaktur} berhasil dihapus dan stok telah disesuaikan.",
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
     private function formatPembelian(PembelianKoperasi $pb, bool $includeDetails = false): array
     {
         $grandTotal = max(0, (float) $pb->total_nominal + (float) $pb->ongkir - (float) $pb->diskon);
@@ -156,6 +186,8 @@ class KoperasiPembelianApiController extends Controller
             'status_pembayaran' => $pb->status_pembayaran,
             'tanggal_jatuh_tempo' => $pb->tanggal_jatuh_tempo ? (string) $pb->tanggal_jatuh_tempo : null,
             'tanggal_pelunasan' => $pb->tanggal_pelunasan?->format('Y-m-d H:i:s'),
+            'metode_pelunasan' => $pb->metode_pelunasan,
+            'petugas_pelunasan_nama' => $pb->petugasPelunasan?->name,
             'foto_faktur_url' => $pb->foto_faktur ? asset('storage/' . $pb->foto_faktur) : null,
             'status' => $pb->status,
             'catatan' => $pb->catatan,

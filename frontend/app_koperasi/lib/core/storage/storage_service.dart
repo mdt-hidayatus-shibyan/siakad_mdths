@@ -6,7 +6,6 @@ class StorageService {
   static const String _keyUser = 'auth_user';
   static const String _keyTheme = 'app_theme_mode';
   static const String _keyColorPreset = 'app_color_preset';
-  static const String _keyBaseUrl = 'custom_base_url';
   static const String _keyPrinterMac = 'printer_mac_address';
   static const String _keyPrinterName = 'printer_name';
   static const String _keyPrinterPaper = 'printer_paper_size';
@@ -17,14 +16,12 @@ class StorageService {
   static Map<String, dynamic>? _cachedUser;
   static String? _cachedTheme;
   static String? _cachedColorPreset;
-  static String? _cachedBaseUrl;
 
   static Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
     _cachedToken = _prefs?.getString(_keyToken);
     _cachedTheme = _prefs?.getString(_keyTheme);
     _cachedColorPreset = _prefs?.getString(_keyColorPreset);
-    _cachedBaseUrl = _prefs?.getString(_keyBaseUrl);
 
     final userStr = _prefs?.getString(_keyUser);
     if (userStr != null) {
@@ -112,22 +109,6 @@ class StorageService {
   }
 
   static String? getCachedColorPreset() => _cachedColorPreset;
-
-  // --- BASE URL ---
-  static Future<void> saveBaseUrl(String url) async {
-    _cachedBaseUrl = url;
-    final prefs = await _getPrefs();
-    await prefs.setString(_keyBaseUrl, url);
-  }
-
-  static Future<String?> getBaseUrl() async {
-    if (_cachedBaseUrl != null) return _cachedBaseUrl;
-    final prefs = await _getPrefs();
-    _cachedBaseUrl = prefs.getString(_keyBaseUrl);
-    return _cachedBaseUrl;
-  }
-
-  static String? getCachedBaseUrl() => _cachedBaseUrl;
 
   // --- THERMAL PRINTER SETTINGS ---
   static Future<void> savePrinterConfig({

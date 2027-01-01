@@ -140,9 +140,11 @@ class UserController extends Controller
     {
         $request->validate([
             'name'                  => 'required|string|max:150',
-            'username'              => 'required|string|max:50|alpha_dash|unique:users,username',
+            'username'              => ['required', 'string', 'max:50', 'regex:/^[a-zA-Z0-9._-]+$/', 'unique:users,username'],
             'email'                 => 'nullable|email|max:150|unique:users,email',
-            'role'                  => 'required|exists:roles,name',
+            'roles'                 => 'required_without:role|array|min:1',
+            'roles.*'               => 'string|exists:roles,name',
+            'role'                  => 'required_without:roles|nullable|exists:roles,name',
             'password'              => 'required|string|min:6|confirmed',
             'tingkat_id'            => 'nullable|exists:tingkats,id',
             'is_active'             => 'nullable|boolean',
@@ -150,19 +152,25 @@ class UserController extends Controller
             'name.required'         => 'Nama lengkap wajib diisi.',
             'username.required'     => 'Username wajib diisi.',
             'username.unique'       => 'Username sudah digunakan oleh akun lain.',
-            'username.alpha_dash'   => 'Username hanya boleh berisi huruf, angka, strip, dan garis bawah.',
+            'username.regex'        => 'Username hanya boleh berisi huruf, angka, titik, strip, dan garis bawah.',
             'email.email'           => 'Format email tidak valid.',
             'email.unique'          => 'Email sudah terdaftar di sistem.',
-            'role.required'         => 'Peran/Role wajib dipilih.',
+            'roles.required_without'=> 'Minimal pilih 1 peran/role pengguna.',
+            'roles.min'             => 'Minimal pilih 1 peran/role pengguna.',
+            'role.required_without' => 'Minimal pilih 1 peran/role pengguna.',
             'password.required'     => 'Password wajib diisi.',
             'password.min'          => 'Password minimal 6 karakter.',
             'password.confirmed'    => 'Konfirmasi password tidak cocok.',
         ]);
 
-        $selectedRole = $request->input('role');
-        $tingkatId = in_array($selectedRole, ['administrator', 'petugas-tabungan', 'bendahara'])
-            ? null
-            : $request->input('tingkat_id');
+        $selectedRoles = $request->filled('roles')
+            ? array_values(array_unique((array) $request->input('roles')))
+            : [$request->input('role')];
+
+        $globalOnlyRoles = ['administrator', 'petugas-tabungan', 'petugas-koperasi', 'bendahara'];
+        $isGlobalOnly = in_array('administrator', $selectedRoles, true)
+            || empty(array_diff($selectedRoles, $globalOnlyRoles));
+        $tingkatId = $isGlobalOnly ? null : $request->input('tingkat_id');
 
         $user = User::create([
             'name'              => strtoupper($request->input('name')),
@@ -174,7 +182,8 @@ class UserController extends Controller
             'email_verified_at' => now(),
         ]);
 
-        $user->syncRoles([$selectedRole]);
+        $user->syncRoles($selectedRoles);
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 
         if ($request->ajax()) {
             return response()->json([
@@ -212,9 +221,11 @@ class UserController extends Controller
 
         $request->validate([
             'name'                  => 'required|string|max:150',
-            'username'              => ['required', 'string', 'max:50', 'alpha_dash', Rule::unique('users', 'username')->ignore($user->id)],
+            'username'              => ['required', 'string', 'max:50', 'regex:/^[a-zA-Z0-9._-]+$/', Rule::unique('users', 'username')->ignore($user->id)],
             'email'                 => ['nullable', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
-            'role'                  => 'required|exists:roles,name',
+            'roles'                 => 'required_without:role|array|min:1',
+            'roles.*'               => 'string|exists:roles,name',
+            'role'                  => 'required_without:roles|nullable|exists:roles,name',
             'password'              => 'nullable|string|min:6|confirmed',
             'tingkat_id'            => 'nullable|exists:tingkats,id',
             'is_active'             => 'nullable|boolean',
@@ -222,18 +233,24 @@ class UserController extends Controller
             'name.required'         => 'Nama lengkap wajib diisi.',
             'username.required'     => 'Username wajib diisi.',
             'username.unique'       => 'Username sudah digunakan oleh akun lain.',
-            'username.alpha_dash'   => 'Username hanya boleh berisi huruf, angka, strip, dan garis bawah.',
+            'username.regex'        => 'Username hanya boleh berisi huruf, angka, titik, strip, dan garis bawah.',
             'email.email'           => 'Format email tidak valid.',
             'email.unique'          => 'Email sudah terdaftar di sistem.',
-            'role.required'         => 'Peran/Role wajib dipilih.',
+            'roles.required_without'=> 'Minimal pilih 1 peran/role pengguna.',
+            'roles.min'             => 'Minimal pilih 1 peran/role pengguna.',
+            'role.required_without' => 'Minimal pilih 1 peran/role pengguna.',
             'password.min'          => 'Password minimal 6 karakter.',
             'password.confirmed'    => 'Konfirmasi password baru tidak cocok.',
         ]);
 
-        $selectedRole = $request->input('role');
-        $tingkatId = in_array($selectedRole, ['administrator', 'petugas-tabungan', 'bendahara'])
-            ? null
-            : $request->input('tingkat_id');
+        $selectedRoles = $request->filled('roles')
+            ? array_values(array_unique((array) $request->input('roles')))
+            : [$request->input('role')];
+
+        $globalOnlyRoles = ['administrator', 'petugas-tabungan', 'petugas-koperasi', 'bendahara'];
+        $isGlobalOnly = in_array('administrator', $selectedRoles, true)
+            || empty(array_diff($selectedRoles, $globalOnlyRoles));
+        $tingkatId = $isGlobalOnly ? null : $request->input('tingkat_id');
 
         $updateData = [
             'name'       => strtoupper($request->input('name')),
@@ -252,7 +269,8 @@ class UserController extends Controller
         }
 
         $user->update($updateData);
-        $user->syncRoles([$selectedRole]);
+        $user->syncRoles($selectedRoles);
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 
         if ($request->ajax()) {
             return response()->json([

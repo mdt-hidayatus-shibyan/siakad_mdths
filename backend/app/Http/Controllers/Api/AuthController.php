@@ -59,7 +59,7 @@ class AuthController extends Controller
         // 3. Coba Autentikasi
         if (Auth::attempt($credentials)) {
             $user = Auth::user();
-            $user->load(['ustadz', 'waliMurid.kampung', 'waliMurid.murids']);
+            $user->load(['administrator', 'ustadz', 'waliMurid.kampung', 'waliMurid.murids']);
 
             // ====================================================
             // GERBANG SERVER: Cek Status Aktif Akun
@@ -85,8 +85,13 @@ class AuthController extends Controller
 
             // ====================================================
             // GERBANG SERVER: Tolak Administrator dan Staff
+            // (Kecuali role administrator di aplikasi POS Koperasi)
             // ====================================================
-            if ($user->hasAnyRole(['administrator', 'staff'])) {
+            $isBlockedAdminStaff = $appSource === 'app_koperasi'
+                ? ($user->hasRole('staff') && !$user->hasAnyRole(['administrator', 'petugas-koperasi']))
+                : $user->hasAnyRole(['administrator', 'staff']);
+
+            if ($isBlockedAdminStaff) {
                 if ($user->currentAccessToken()) {
                     $user->currentAccessToken()->delete();
                 }
@@ -168,18 +173,18 @@ class AuthController extends Controller
             }
             // Gerbang Khusus Aplikasi Koperasi Madrasah (POS Kasir)
             elseif ($appSource === 'app_koperasi') {
-                if (!$user->hasRole('petugas-koperasi')) {
+                if (!$user->hasAnyRole(['petugas-koperasi', 'administrator'])) {
                     ActivityLogService::recordFailedLogin(
                         $request,
                         'app_koperasi',
                         $request->login_id,
-                        'Akun tidak memiliki role petugas-koperasi.',
+                        'Akun tidak memiliki role petugas-koperasi atau administrator.',
                         $user->id
                     );
 
                     return response()->json([
                         'success' => false,
-                        'message' => 'Akses Ditolak! Akun ini tidak terdaftar dengan role Petugas Koperasi.',
+                        'message' => 'Akses Ditolak! Akun ini tidak terdaftar dengan role Petugas Koperasi atau Administrator.',
                     ], 403);
                 }
             } else {
@@ -998,18 +1003,21 @@ class AuthController extends Controller
         }
 
         $photoUrl = null;
-        if ($user->ustadz && $user->ustadz->foto) {
+        if ($user->administrator && $user->administrator->foto) {
+            $photoUrl = asset('storage/' . $user->administrator->foto);
+        } elseif ($user->ustadz && $user->ustadz->foto) {
             $photoUrl = asset('storage/' . $user->ustadz->foto);
         } elseif ($muridSekretaris && $muridSekretaris->foto) {
             $photoUrl = asset('storage/' . $muridSekretaris->foto);
         }
 
-        $displayName = $user->ustadz->nama_lengkap
+        $displayName = $user->administrator->nama_lengkap
+            ?? $user->ustadz->nama_lengkap
             ?? $muridSekretaris?->nama_lengkap
             ?? $waliMurid?->nama_kepala_keluarga
             ?? $user->name;
 
-        $isPetugasKoperasi = $user->hasRole('petugas-koperasi');
+        $isPetugasKoperasi = $user->hasAnyRole(['petugas-koperasi', 'administrator']);
         $rolesList = $user->getRoleNames()->values()->toArray();
         $permissionsList = $user->getAllPermissions()->pluck('name')->values()->toArray();
         $primaryRole = $user->roles->first()->name
